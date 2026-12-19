@@ -52,3 +52,11 @@ test('updated widget uses new IDs for replaced presets and recognises old intent
   assert.match(read('app/src/main/java/com/prana/breath/MainActivity.java'), /p >= 0 && p < 6/)
   assert.doesNotMatch(read('app/src/main/res/values/strings.xml'), /Box|7.8 Relax/)
 })
+
+test('Android re-entry preserves the running WebView, forwarding only bounded widget IDs', () => {
+  const src = read('app/src/main/java/com/prana/breath/MainActivity.java')
+  const resume = src.slice(src.indexOf('void onNewIntent'))
+  assert.doesNotMatch(resume, /\bload\(|loadUrl/)
+  assert.match(resume, /p >= 0 && p < 6/)
+  assert.match(resume, /window\.openPreset/)
+})

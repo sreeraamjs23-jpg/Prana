@@ -1,6 +1,6 @@
 # Prāṇa · privacy and safety
 
-This notice covers the 1.5 preview, including the Android app, standalone HTML and browser preview.
+This notice covers the 1.6 preview, including the Android app, standalone HTML and browser preview.
 
 ## What stays on the device
 

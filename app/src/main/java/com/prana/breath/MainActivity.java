@@ -86,5 +86,13 @@ public class MainActivity extends Activity {
         int p = i == null ? -1 : i.getIntExtra("preset", -1);
         w.loadUrl("file:///android_asset/index.html?t=" + System.nanoTime() + (p >= 0 && p < 6 ? "#preset=" + p : ""));
     }
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); load(i); }
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        // Reopening the app must not reload the player or discard a paused practice.
+        int p = i == null ? -1 : i.getIntExtra("preset", -1);
+        if (p >= 0 && p < 6) {
+            w.evaluateJavascript("window.openPreset && window.openPreset(" + p + ")", null);
+        }
+    }
 }

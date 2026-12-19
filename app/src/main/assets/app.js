@@ -287,13 +287,31 @@ function welcome(now) {
 
 function modal(id, title) {
   if (session && !session.timer.paused) pause()
-  press = null
-  for (const item of ['preferences', 'choices', 'details']) $(item).hidden = item !== id
+  cancelGesture()
+  for (const item of ['preferences', 'choices', 'details', 'presets']) $(item).hidden = item !== id
   content('sheetTitle', title)
   sheet.showModal()
   sheet.scrollTop = 0
 }
-$('settings').onclick = () => modal('preferences', 'Settings')
+function selectPage(button) {
+  for (const option of button.parentElement.querySelectorAll('[data-page]')) {
+    option.setAttribute('aria-pressed', option === button)
+    $(option.dataset.page).hidden = option !== button
+  }
+  const scroller = button.closest('.scroll, dialog')
+  if (scroller) scroller.scrollTop = 0
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-page]')
+  if (b) selectPage(b)
+})
+$('settings').onclick = () => {
+  selectPage($('comfortPage'))
+  modal('preferences', 'Settings')
+}
+$('closeGuide').onclick = () => changeTab('explore')
+$('closeRhythm').onclick = () => changeTab(editorOrigin)
+$('pickRhythm').onclick = () => modal('presets', 'Choose a rhythm')
 $('dismiss').onclick = () => sheet.close()
 sheet.onclick = (e) => {
   if (e.target !== sheet) return
@@ -320,7 +338,7 @@ $('about').onclick = () => {
     practiceInstructions() +
     '</p><p>' +
     caution +
-    '</p><p class="note">Tap the guide to pause or resume. Hold for two seconds to end. Double-tap to dim the screen.' +
+    '</p><p class="note">Tap the guide to pause or resume. Swipe across a counted guide to switch views. Tap the moon to dim or the square to end.' +
     (pathChoice.quiet ? '' : ' Swipe vertically to adjust volume.') +
     '</p>'
   modal('details', $('name').textContent)
@@ -365,21 +383,34 @@ function choosePractice(retired) {
   }
   modal('choices', 'Choose practice')
 }
+let editorOrigin = 'sanctuary'
 function changeTab(next) {
-  if (tab === next) return
+  if (tab === next) {
+    if (next === 'practice') selectPage($('showToday'))
+    if (next === 'explore') selectPage($('showMoments'))
+    return
+  }
+  const previous = tab
+  if (next === 'studio') editorOrigin = previous
+  $('guidePage').hidden = next !== 'guidePage'
   if (session && !session.timer.paused) pause()
-  press = null
+  cancelGesture()
   tab = next
   $('studio').hidden = next !== 'studio'
   for (const el of document.querySelectorAll('nav button')) {
     const match = el.dataset.tab === tab
     $(el.dataset.tab).hidden = !match
-    if (match || (tab === 'studio' && el.dataset.tab === 'sanctuary'))
+    if (
+      match ||
+      (tab === 'guidePage' && el.dataset.tab === 'explore') ||
+      (tab === 'studio' && el.dataset.tab === 'sanctuary')
+    )
       el.setAttribute('aria-current', 'page')
     else el.removeAttribute('aria-current')
   }
   document.body.classList.toggle('inside', next !== 'sanctuary')
   if (next === 'studio') {
+    $('presets').removeAttribute('data-active')
     draft = { ...config, pattern: [...config.pattern] }
     updateStudio()
     $('apply').textContent = session ? 'End session and use rhythm' : 'Use this rhythm'
@@ -388,7 +419,14 @@ function changeTab(next) {
     trail.home()
     updateHistory()
   }
-  if (next === 'explore') trail.explore()
+  if (next === 'explore') {
+    const fromChild = ['guidePage', 'studio', 'sanctuary'].includes(previous)
+    const group =
+      fromChild && $('showTechniques')?.getAttribute('aria-pressed') === 'true'
+        ? 'techniques'
+        : 'moments'
+    trail.explore(group)
+  }
   if (next === 'sanctuary') render()
   $(next).scrollTop = 0
 }
@@ -412,10 +450,16 @@ function updateStudio() {
   if ($('presets').dataset.active !== String(draft.id)) {
     $('presets').dataset.active = String(draft.id)
     presetList($('presets'), draft.id, (id) => {
+      sheet.close()
       draft = preset(id)
       updateStudio()
     })
   }
+  $('pickRhythm').innerHTML = '<span>' + (practices[draft.id] || custom).name + '</span>' + icon('down')
+  content(
+    'paceNotice',
+    pathChoice.paced ? '' : 'Counts are off. Turn them on in Settings to use this rhythm.',
+  )
   Array.from($('sliders').children).forEach((row, slot) => {
     const i = slot * 2
     row.querySelector('input').value = draft.pattern[i]
@@ -481,6 +525,7 @@ function updateControls() {
   $('visual').style.cursor = session ? 'pointer' : 'default'
 }
 function end() {
+  cancelGesture()
   cancelAnimationFrame(frameId)
   if (session?.trial || session?.entry) plan = buildPlan(config)
   session = null
@@ -737,8 +782,7 @@ if (window.ResizeObserver) new ResizeObserver(resizeGuide).observe($('visual'))
 function background() {
   journey.interrupt()
   cancelAnimationFrame(idleFrame)
-  press = null
-  clearTimeout(tapTimer)
+  cancelGesture()
   pause()
   silence()
 }
@@ -746,11 +790,27 @@ PranaFactory.bindLifecycle(window, background, () => {
   if (sheet.open) sheet.close()
   else if ($('discovery').open) journey.back()
   else if (!$('dim').hidden) $('dim').hidden = true
-  else if (tab === 'studio' || (session && tab !== 'sanctuary')) changeTab('sanctuary')
+  else if (tab === 'guidePage') changeTab('explore')
+  else if (tab === 'studio') changeTab(editorOrigin)
+  else if (tab === 'practice' && $('today').hidden) selectPage($('showToday'))
+  else if (tab === 'explore' && $('moments').hidden) selectPage($('showMoments'))
+  else if (session && tab !== 'sanctuary') changeTab('sanctuary')
   else if (tab === 'explore') changeTab('practice')
   else if (tab === 'sanctuary' && !session) changeTab('practice')
-  else if (session) session.timer.paused ? stopPractice() : pause()
-  else return false
+  else if (session) {
+    if (!session.timer.paused) pause()
+    else {
+      $('details').innerHTML =
+        '<p>This practice is paused. Ending now will leave it out of your history.</p><button class="primary wide" id="keepPaused">Stay paused</button><button class="chip wide" id="endPaused">End practice</button>'
+      modal('details', 'End this practice?')
+      $('keepPaused').onclick = () => sheet.close()
+      $('endPaused').onclick = () => {
+        sheet.close()
+        stopPractice()
+      }
+      $('keepPaused').focus()
+    }
+  } else return false
   return true
 })
 document.addEventListener('keydown', (event) => {
@@ -762,61 +822,124 @@ document.addEventListener('keydown', (event) => {
   }
 })
 
+// One pointer, one action. Vertical list scrolling and pinch zoom stay native.
 let press,
-  lastTap = 0,
-  tapTimer,
-  holdToEnd
-$('visual').onpointerdown = (e) => {
-  if (!session) return
-  $('visual').setPointerCapture(e.pointerId)
-  press = { y: e.clientY, volume: settings.volume, moved: false, session }
-  clearTimeout(holdToEnd)
-  const initial = press
-  holdToEnd = setTimeout(() => {
-    if (press === initial && !press.moved && press.session === session) {
-      press = null
-      stopPractice()
-      announce('Practice ended')
+  blockClick = false
+function cancelGesture() {
+  if (press?.kind === 'sheet') sheet.style.removeProperty('translate')
+  press = null
+}
+function adjacent(container, delta, selector = '[data-page]') {
+  const items = Array.from(container.querySelectorAll(selector)).filter((b) => !b.hidden)
+  const index = items.findIndex((b) => b.matches('[aria-pressed=true],[aria-current=page]'))
+  if (index !== -1) items[index + delta]?.click()
+}
+function swipePage(dir) {
+  if ($('discovery').open) {
+    if (dir < 0 && $('backStep')) journey.back()
+  } else if (sheet.open) {
+    if (!$('preferences').hidden) adjacent($('settingsPages'), dir)
+  } else if (tab === 'practice') adjacent($('pathPages'), dir)
+  else if (tab === 'explore') adjacent($('libraryPages'), dir)
+  else if (tab === 'guidePage' || tab === 'studio') {
+    if (dir < 0) window.handleBack()
+  } else if (!session) adjacent(document.querySelector('nav'), dir, 'button')
+}
+document.addEventListener(
+  'pointerdown',
+  (e) => {
+    cancelGesture()
+    blockClick = false
+    if (!e.isPrimary || e.button !== 0 || e.target.closest('input,select,textarea,label,#ember,#dim'))
+      return
+    const target = e.target
+    let kind
+    if (target.closest('#visual') && session) kind = 'guide'
+    else if (e.pointerType !== 'mouse' && target.closest('nav') && !session) kind = 'tabs'
+    else if (sheet.open && target.closest('#sheet > .row') && !target.closest('button')) kind = 'sheet'
+    else if (
+      e.pointerType !== 'mouse' &&
+      target.closest('#practice,#explore,#guidePage,#sanctuary,#discovery,#preferences')
+    )
+      kind = 'page'
+    if (!kind) return
+    if (kind === 'sheet' || kind === 'guide') target.setPointerCapture(e.pointerId)
+    press = {
+      kind,
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      time: e.timeStamp,
+      session,
+      tab,
+      axis: null,
     }
-  }, 2000)
-}
-$('visual').onpointermove = (e) => {
-  if (!press || press.session !== session || pathChoice.quiet) return
-  const dy = press.y - e.clientY
-  if (!press.moved && Math.abs(dy) < 15) return
-  press.moved = true
-  settings.muted = false
-  settings.volume = Math.round(Math.max(0, Math.min(100, press.volume + dy / 2)))
-  if (master) master.gain.setTargetAtTime(settings.volume / 100, context.currentTime, 0.03)
-  announce('Volume ' + settings.volume + '%')
-}
-$('visual').onpointercancel = () => {
-  press = null
-}
-$('visual').onpointerup = () => {
-  const gesture = press
-  press = null
-  if (!gesture || gesture.session !== session) return
-  if (gesture.moved) return refreshSettings()
-  const now = performance.now()
-  if (lastTap && now - lastTap < 275) {
-    clearTimeout(tapTimer)
-    lastTap = 0
-    $('dim').hidden = false
-  } else {
-    lastTap = now
-    const wasPaused = session.timer.paused
-    tapTimer = setTimeout(() => {
-      if (
-        gesture.session === session &&
-        session.timer.paused === wasPaused &&
-        tab === 'sanctuary' &&
-        !sheet.open
-      )
-        toggle()
-    }, 275)
+  },
+  true,
+)
+document.addEventListener('pointermove', (e) => {
+  if (!press || press.id !== e.pointerId) return
+  const dx = e.clientX - press.x,
+    dy = e.clientY - press.y
+  if (!press.axis) {
+    if (Math.hypot(dx, dy) < 12) return
+    press.axis =
+      Math.abs(dx) > Math.abs(dy) * 1.35 ? 'x' : Math.abs(dy) > Math.abs(dx) * 1.35 ? 'y' : 'diagonal'
   }
-}
+  if (press.kind === 'sheet' && press.axis === 'y' && !reduced())
+    sheet.style.translate = '0 ' + Math.max(0, dy) + 'px'
+})
+document.addEventListener('pointercancel', cancelGesture)
+document.addEventListener(
+  'click',
+  (e) => {
+    if (blockClick && e.detail) {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      blockClick = false
+    }
+  },
+  true,
+)
+document.addEventListener('pointerup', (e) => {
+  const start = press
+  if (!start || start.id !== e.pointerId) return
+  const dx = e.clientX - start.x,
+    dy = e.clientY - start.y
+  const duration = e.timeStamp - start.time
+  cancelGesture()
+  if (start.session !== session || tab !== start.tab) return
+  if (!start.axis && Math.hypot(dx, dy) < 12) {
+    if (start.kind === 'guide' && duration < 550) toggle()
+    return
+  }
+  blockClick = true
+  if (start.kind === 'sheet') {
+    if (start.axis === 'y' && dy >= 72) sheet.close()
+    return
+  }
+  if (
+    start.kind === 'guide' &&
+    start.axis === 'y' &&
+    Math.abs(dy) >= 20 &&
+    !pathChoice.quiet &&
+    !plan.silent
+  ) {
+    settings.volume = Math.round(Math.max(0, Math.min(100, settings.volume - dy / 2)))
+    settings.muted = settings.volume === 0
+    if (master) master.gain.setTargetAtTime(settings.volume / 100, context.currentTime, 0.03)
+    refreshSettings()
+    announce('Volume ' + settings.volume + '%')
+    return
+  }
+  if (start.axis !== 'x' || Math.abs(dx) < 54 || Math.abs(dx) < Math.abs(dy) * 1.35) return
+  const dir = dx < 0 ? 1 : -1
+  if (start.kind === 'guide') {
+    if (!$('views').hidden) adjacent($('views'), dir, 'button')
+  } else if (start.kind === 'tabs') adjacent(document.querySelector('nav'), dir, 'button')
+  else swipePage(dir)
+})
+sheet.addEventListener('close', cancelGesture)
 $('dim').onclick = () => ($('dim').hidden = true)
 
 function updateHistory() {
@@ -870,9 +993,7 @@ $('reset').onclick = () => {
 
 // Widget IDs 0 and 1 are permanently retired. All links wait for Begin.
 // An invalid saved rhythm takes precedence over shortcut requests.
-function launch(review) {
-  const widget = /^#preset=([0-5])$/.exec(location.hash)
-  const id = widget ? Number(widget[1]) : -1
+function launch(review, id) {
   const retired = review || id === 0 || id === 1
   const practiceId = [null, null, 1, 4, 0, 3][id]
   apply(
@@ -881,19 +1002,21 @@ function launch(review) {
   if (retired) choosePractice(true)
 }
 refreshSettings()
-launch(reviewRhythm)
-window.addEventListener('hashchange', () => {
-  if (!/^#preset=[0-5]$/.test(location.hash)) return
-  if ($('discovery').open) journey.reset()
+const widgetId = () => Number(/^#preset=([0-5])$/.exec(location.hash)?.[1] ?? -1)
+launch(reviewRhythm, widgetId())
+window.openPreset = (id) => {
+  if (!Number.isInteger(id) || id < 0 || id > 5) return
   if (session) {
     pause()
     announce('End this practice before choosing another.')
     return
   }
+  if ($('discovery').open) journey.reset()
   sheet.close()
   changeTab('sanctuary')
-  launch(false)
-})
+  launch(false, id)
+}
+window.addEventListener('hashchange', () => window.openPreset(widgetId()))
 const arrival = performance.now()
 if (!session && !reduced() && settings.view === 'bloom') idleFrame = requestAnimationFrame(welcome)
 

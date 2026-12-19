@@ -17,11 +17,17 @@ Use a current browser or up-to-date Android System WebView. The app bundles both
 
 ## Character Discovery
 
-Choose **Breathe now** for a quiet, uncounted practice. **Explore practices** opens the full library. Skip the whole introduction or individual prompts, or browse the six portraits directly. Reopen the experience from the brand at top left or the card under My Path. From a saved character use Choose another → Start discovery again. The web entries `#discover` and `#characters` open the introduction and gallery.
+Choose **Breathe now** for a quiet, uncounted practice. **Explore practices** opens the full library. Skip the whole introduction or individual prompts, or browse the six portraits directly. Reopen the experience from the brand at top left or the character card in Settings → Practice. From a saved character use Choose another → Start discovery again. The web entries `#discover` and `#characters` open the introduction and gallery.
 
 The ember records only the time between touch and release or two taps. Cancelling, leaving the screen or switching apps discards it. Your intention selects the suggested character, with the first prompt as a fallback. You can override it. The app saves no individual answers or ember samples. Your preferred daily time is saved for My Path.
 
 **Follow easy counts** offers three in/out pairs lasting 18, 21 or 24 seconds, depending on the character. Own pace and unsure use a still guide with no countdown. Confirm when you have taken three breaths, or stop early without marking a completion. The first completed trial earns a Spark. Morning and Evening are optional local preferences with no notifications.
+
+## Finding your way
+
+My Path opens on Today. Choose **21 days** to see a week at a time, or **History** to see your practice days. The clock next to Begin sets your daily ritual. Explore separates Quick breaks and Techniques. Swipe sideways between these views or tap their names. Swipe on the bottom bar to switch main tabs while idle. Drag down on a sheet heading to dismiss it, or use Close. Sound, vibration and display settings have their own groups.
+
+For a private release check, read [Release review](RELEASE_REVIEW.md) and [Pilot guide](PILOT.md). The blank observation template contains no participant data.
 
 ## My Path and Explore
 
@@ -37,10 +43,10 @@ The original invitations and practice compiler are in `app/library.mts`. Local d
 
 ## First Studio practice
 
-1. Sit somewhere comfortable. Choose Settings → Follow easy counts to try **Sama Vritti** for ten gentle cycles, four seconds in and four seconds out. Stop if the timing feels uncomfortable. You can shorten the counts in **Studio**.
+1. Sit somewhere comfortable. Choose Settings → Practice → Follow easy counts to try **Sama Vritti** for ten gentle cycles, four seconds in and four seconds out. Stop if the timing feels uncomfortable. You can shorten the counts in **Studio**.
 2. Tap the practice title to choose a technique. Tap its description for instructions. Switch between Bloom, Classic and Wave during a counted practice. The moon dims the screen. The right opens Studio before you begin and stops an active session.
-3. Tap the centre to pause or resume. Hold it for two seconds to end. Double-tap to dim the guide, then tap to wake. Swipe up or down over the guide for volume.
-4. Open **My Path** for your recent sessions, background and safety guidance. Settings includes sound, light mode, haptics, Sanskrit labels and a reduced-motion option. Quiet practice disables sound and humming. The system's reduced-motion preference takes priority.
+3. Tap the centre to pause or resume. Swipe sideways on a counted guide to change views without pausing. Swipe up or down for volume. Tap the moon to dim, tap the dimmed screen to wake and tap the square to end. A second Back while paused asks before ending.
+4. Open **My Path → History** for recent sessions or **Explore → Practice guide** for background and safety guidance. Settings includes sound, light mode, haptics, Sanskrit labels and a reduced-motion option. Quiet practice disables sound and humming. The system's reduced-motion preference takes priority.
 
 A minute target includes the last full cycle. For example, a one-minute target in Anulom Vilom takes 64 seconds. Switching tabs or putting the app in the background pauses the timer. Slider edits create a custom inhale and exhale from 3 to 6 seconds each in half-second steps, without technique-specific cues.
 

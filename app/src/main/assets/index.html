@@ -188,51 +188,62 @@
         </div>
       </section>
       <section id="studio" hidden class="scroll">
-        <div class="content">
+        <div class="content narrow">
+          <button class="back-link" id="closeRhythm">
+            <svg><use href="#arrow" /></svg> Back
+          </button>
           <h1>Rhythm Studio</h1>
-          <p>Choose a practice or shape your own rhythm.</p>
-          <div class="columns">
-            <div>
-              <h2>Practices</h2>
-              <div id="presets" class="panel"></div>
-            </div>
-            <div>
-              <h2>Rhythm in seconds</h2>
-              <div class="panel" id="sliders"></div>
-              <div class="panel">
-                <div class="row">Session target <button id="unit" class="chip">Cycles</button></div>
-                <div class="row">
-                  <span id="estimate"></span>
-                  <div class="stepper">
-                    <button id="minus" aria-label="Decrease target">−</button
-                    ><input
-                      type="number"
-                      min="1"
-                      max="99"
-                      id="target"
-                      aria-label="Target"
-                      value="10"
-                    /><button id="plus" aria-label="Increase target">+</button>
-                  </div>
-                </div>
+          <button id="pickRhythm" class="preset panel" aria-haspopup="dialog"></button>
+          <h2>Rhythm in seconds</h2>
+          <div class="panel" id="sliders"></div>
+          <div class="panel">
+            <div class="row">Session target <button id="unit" class="chip">Cycles</button></div>
+            <div class="row">
+              <span id="estimate"></span>
+              <div class="stepper">
+                <button id="minus" aria-label="Decrease target">−</button
+                ><input
+                  type="number"
+                  min="1"
+                  max="99"
+                  id="target"
+                  aria-label="Target"
+                  value="10"
+                /><button id="plus" aria-label="Increase target">+</button>
               </div>
-              <p class="note" id="tip"></p>
-              <button id="apply" class="primary wide">Use this rhythm</button>
             </div>
           </div>
+          <p id="paceNotice"></p>
+          <button id="apply" class="primary wide">Use this rhythm</button>
+          <details>
+            <summary>Instructions &amp; safety</summary>
+            <p class="note" id="tip"></p>
+          </details>
         </div>
       </section>
       <section id="explore" class="scroll" hidden aria-label="Explore"></section>
       <section id="practice" hidden class="scroll" aria-label="My Path">
+        <div id="pathPages" class="segments" role="group" aria-label="My Path views">
+          <button id="showToday" data-page="today" aria-pressed="true">Today</button>
+          <button id="showMap" data-page="calendar">21 days</button>
+          <button id="showHistory" data-page="recent">History</button>
+        </div>
         <div id="today"></div>
-        <div class="content narrow path-more">
-          <div id="calendar"></div>
-          <h2>My character</h2>
-          <button id="pathCard" class="preset panel"></button>
-          <h2>Recent practice</h2>
-          <p>Your sessions stay on this device.</p>
+        <div id="calendar" class="content narrow" hidden></div>
+        <div id="recent" class="content narrow" hidden>
+          <h1>History</h1>
+          <div id="weekLog"></div>
+          <h2>Recent practices</h2>
           <div class="panel" id="history"></div>
-          <h2>Practice guide</h2>
+          <p>Your sessions stay on this device.</p>
+        </div>
+      </section>
+      <section id="guidePage" hidden class="scroll" aria-label="Practice guide">
+        <div class="content narrow">
+          <button id="closeGuide" class="back-link">
+            <svg><use href="#arrow" /></svg> Explore
+          </button>
+          <h1>Practice guide</h1>
           <div class="panel">
             <details>
               <summary>Kaya Kalpa</summary>
@@ -300,55 +311,65 @@
           <svg><use href="#close" /></svg>
         </button>
       </div>
+      <div id="presets" hidden class="panel"></div>
       <div id="choices" hidden></div>
       <div id="details" hidden></div>
       <div id="preferences" hidden>
-        <h2>Practice comfort</h2>
-        <div class="panel">
-          <label class="row"
-            ><span>Follow easy counts<small>Leave off to breathe at your own pace.</small></span
-            ><input type="checkbox" id="paced"
-          /></label>
-          <label class="row"
-            ><span>Quiet practice<small>No sound or humming</small></span
-            ><input type="checkbox" id="quiet"
-          /></label>
+        <div id="settingsPages" role="group" class="segments" aria-label="Settings views">
+          <button id="comfortPage" data-page="comfort" aria-pressed="true">Practice</button>
+          <button id="soundPage" data-page="sounds">Sound</button>
+          <button id="displayPage" data-page="display">Display</button>
         </div>
-        <p class="note">
-          Sit somewhere safe. If pregnant, recovering from surgery or managing a health condition, ask a
-          clinician about paced breathing.
-        </p>
-        <h2>Sound</h2>
-        <div class="panel">
-          <label class="row"
-            >Cue
-            <select id="sound">
-              <option>Singing bowls</option>
-              <option>Sine</option>
-              <option>Binaural</option>
-              <option>Ocean</option>
-            </select></label
-          >
-          <label class="row"
-            >Volume<input id="volume" type="range" min="0" max="100" aria-label="Volume"
-          /></label>
-          <label class="row"
-            ><span>Stereo nostril cues<small>For Anulom Vilom with earphones</small></span
-            ><input type="checkbox" id="pan"
-          /></label>
+        <div id="comfort">
+          <button id="pathCard" class="preset panel"></button>
+          <div class="panel">
+            <label class="row"
+              ><span>Follow easy counts<small>Leave off to breathe at your own pace.</small></span
+              ><input type="checkbox" id="paced"
+            /></label>
+            <label class="row"
+              ><span>Quiet practice<small>No sound or humming</small></span
+              ><input type="checkbox" id="quiet"
+            /></label>
+          </div>
+          <p class="note">
+            Sit somewhere safe. If pregnant, recovering from surgery or managing a health condition, ask
+            a clinician about paced breathing.
+          </p>
         </div>
-        <h2>Guidance</h2>
-        <div class="panel">
-          <label class="row">Haptics<input type="checkbox" id="haptic" /></label>
-          <label class="row">Sanskrit phase names<input type="checkbox" id="sanskrit" /></label>
-          <label class="row">Light mode<input type="checkbox" id="light" /></label>
-          <label class="row"
-            ><span>Reduce motion<small>Keep the guide still and count down</small></span
-            ><input type="checkbox" id="reduce"
-          /></label>
+        <div id="sounds" hidden>
+          <div class="panel">
+            <label class="row"
+              >Cue
+              <select id="sound">
+                <option>Singing bowls</option>
+                <option>Sine</option>
+                <option>Binaural</option>
+                <option>Ocean</option>
+              </select></label
+            >
+            <label class="row"
+              >Volume<input id="volume" type="range" min="0" max="100" aria-label="Volume"
+            /></label>
+            <label class="row"
+              ><span>Stereo nostril cues<small>For Anulom Vilom with earphones</small></span
+              ><input type="checkbox" id="pan" /></label
+            ><label class="row">Haptics<input type="checkbox" id="haptic" /></label>
+          </div>
         </div>
-        <button class="chip wide" id="privacy">Privacy &amp; safety</button>
-        <button class="chip wide" id="reset">Reset local data</button>
+        <div id="display" hidden>
+          <div class="panel">
+            <label class="row">Sanskrit phase names<input type="checkbox" id="sanskrit" /></label>
+            <label class="row">Light mode<input type="checkbox" id="light" /></label>
+            <label class="row"
+              ><span>Reduce motion<small>Keep the guide still and count down</small></span
+              ><input type="checkbox" id="reduce"
+            /></label>
+          </div>
+        </div>
+        <div class="path-links">
+          <button id="privacy">Privacy &amp; safety</button> <button id="reset">Reset local data</button>
+        </div>
         <p class="foot">Prāṇa · Free forever</p>
       </div>
     </dialog>

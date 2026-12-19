@@ -743,7 +743,7 @@ test('discovery every intention reaches its own three-breath duration without ch
       if (document.getElementById('discovery').open) throw Error('trial ended early')
       window.frame(1)
       results.push([JSON.parse(localStorage.sessions)[0].character, localStorage.rhythm === rhythm])
-      click('stopHere')
+      click('skipDiscovery')
     }
     return results
   })
@@ -1032,4 +1032,248 @@ test('explore links from the open introduction and quiet humming alternative', a
   })
   assert.match(text, /Quiet practice/)
   assert.doesNotMatch(text, /hum gently/)
+})
+
+test('pages keep today, one week, history and guide separate and support Back', async (t) => {
+  const p = await returning(t)
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    const visible = (id) => !!el(id)?.getClientRects().length
+    const click = (id) => el(id).click()
+    const out = [visible('today'), visible('calendar'), visible('history'), visible('guidePage')]
+    click('showMap')
+    out.push(visible('today'), visible('calendar'), document.querySelectorAll('.chapter[open]').length)
+    document.querySelectorAll('.chapter summary')[1].click()
+    out.push(document.querySelectorAll('.chapter[open]').length)
+    window.handleBack()
+    out.push(visible('today'))
+    click('showHistory')
+    out.push(visible('history'), visible('calendar'), visible('weekLog'))
+    click('showToday')
+    click('allPractices')
+    const count = () => document.querySelectorAll('[data-entry]').length
+    out.push(
+      count(),
+      Array.from(document.querySelectorAll('[data-entry]')).filter((b) => b.offsetWidth).length,
+    )
+    click('showTechniques')
+    out.push(visible('minuteCard'), !!document.querySelector('[data-entry=bhramari]').offsetWidth)
+    click('guides')
+    out.push(visible('guidePage'))
+    window.handleBack()
+    out.push(visible('explore'), visible('minuteCard'))
+    return out
+  })
+  assert.deepEqual(r, [
+    true,
+    false,
+    false,
+    false,
+    false,
+    true,
+    1,
+    1,
+    true,
+    true,
+    false,
+    true,
+    11,
+    6,
+    false,
+    true,
+    true,
+    true,
+    false,
+  ])
+})
+test('pages split comfort, sound, display, and rhythm choices without losing settings', async (t) => {
+  const p = await returning(t)
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    const visible = (id) => !!el(id)?.getClientRects().length
+    const click = (id) => el(id).click()
+    click('settings')
+    const out = [visible('quiet'), visible('volume'), visible('light')]
+    click('soundPage')
+    out.push(visible('volume'), visible('quiet'))
+    click('displayPage')
+    click('light')
+    out.push(visible('light'), visible('volume'))
+    click('dismiss')
+    click('allPractices')
+    click('tuneNow')
+    out.push(visible('sliders'), visible('presets'))
+    click('pickRhythm')
+    out.push(visible('presets'))
+    document.querySelector('#presets button').click()
+    out.push(el('sheet').open, visible('sliders'))
+    window.handleBack()
+    out.push(visible('explore'))
+    return out
+  })
+  assert.deepEqual(r, [
+    true,
+    false,
+    false,
+    true,
+    false,
+    true,
+    false,
+    true,
+    false,
+    true,
+    false,
+    true,
+    true,
+  ])
+})
+async function finger(p, selector, dx, dy, cancel = false) {
+  const box = await p.locator(selector).first().boundingBox()
+  assert.ok(box, selector)
+  const cdp = await p.context().newCDPSession(p)
+  try {
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2
+    for (let i = 0; i <= 6; i++)
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: i ? 'touchMove' : 'touchStart',
+        touchPoints: [{ x: x + (i * dx) / 6, y: y + (i * dy) / 6 }],
+      })
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: cancel ? 'touchCancel' : 'touchEnd',
+      touchPoints: [],
+    })
+  } finally {
+    await cdp.detach()
+  }
+}
+test('gestures swipe between pages, ignore cancellations, keep clicks and dismiss the sheet by its handle', async (t) => {
+  const p = await returning(t)
+  await finger(p, '.jewel', -120, 3, true)
+  assert.ok(await p.locator('#today').isVisible())
+  await finger(p, '.jewel', -120, 3)
+  assert.ok(await p.locator('#calendar').isVisible())
+  await finger(p, '.chapter[open] button', 110, 4)
+  assert.ok(await p.locator('#today').isVisible())
+  assert.equal(await p.locator('#sheet').isVisible(), false)
+  await p.locator('#allPractices').dispatchEvent('click')
+  await finger(p, '#minuteCard', -102, 1)
+  assert.ok(await p.locator('#techniques').isVisible())
+  assert.equal(await p.locator('#sheet').isVisible(), false)
+  await p.locator('[data-entry=bhramari]').dispatchEvent('click')
+  await finger(p, '#sheetTitle', 0, 36)
+  assert.ok(await p.locator('#sheet').isVisible())
+  await finger(p, '#sheetTitle', 0, 113)
+  assert.equal(await p.locator('#sheet').isVisible(), false)
+  assert.ok(await p.locator('#techniques').isVisible())
+})
+test('gestures on a running guide change view without pausing or changing volume and a tap pauses immediately', async (t) => {
+  const p = await open(t)
+  await p.evaluate(() => {
+    document.getElementById('toggle').click()
+    window.frame(1000)
+  })
+  const volume = await p.locator('#volume').inputValue()
+  await finger(p, '#visual', -108, 24)
+  assert.equal(await p.locator('#classicView').getAttribute('aria-pressed'), 'true')
+  assert.equal(await p.locator('#volume').inputValue(), volume)
+  assert.equal(await p.locator('#phase').textContent(), 'Inhale')
+  await finger(p, '#visual', 0, -42, true)
+  assert.equal(await p.locator('#volume').inputValue(), volume)
+  await finger(p, '#visual', 0, 0)
+  assert.equal(await p.locator('#phase').textContent(), 'Paused')
+  await p.evaluate(() => window.frame(5000))
+  assert.equal(await p.locator('#number').textContent(), '3')
+})
+test('interruptions from widgets and repeated Back preserve paused practice until explicitly ended', async (t) => {
+  const p = await open(t, { android: true })
+  const state = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    el('toggle').click()
+    window.frame(1500)
+    window.openPreset('3')
+    const running = el('phase').textContent
+    window.openPreset(3)
+    const paused = el('phase').textContent
+    window.handleBack()
+    const confirm = el('sheet').open
+    window.handleBack()
+    el('toggle').click()
+    window.frame(2499)
+    const restored = el('number').textContent
+    el('adjust').click()
+    window.openPreset(3)
+    const next = el('name').textContent
+    window.openPreset(0)
+    return [running, paused, confirm, restored, next, el('sheet').open, localStorage.getItem('sessions')]
+  })
+  assert.deepEqual(state, ['Inhale', 'Paused', true, '1', 'Resonance', true, null])
+})
+test('compact session plans keep safety visible and all Today buttons clear of navigation', async (t) => {
+  const p = await returning(t)
+  for (const [width, height] of [
+    [320, 568],
+    [568, 320],
+    [390, 844],
+  ]) {
+    await p.setViewportSize({ width, height })
+    const result = await p.evaluate(() => {
+      const el = (id) => document.getElementById(id)
+      const visible = Array.from(el('today').querySelectorAll('button')).every(
+        (b) => b.getBoundingClientRect().bottom <= el('practice').getBoundingClientRect().bottom + 1,
+      )
+      el('planDay').click()
+      const out = [
+        visible,
+        el('skipOpening').getClientRects().length,
+        el('details').innerText.includes('Stop if'),
+        el('beginPlan').innerText,
+      ]
+      el('dismiss').click()
+      return out
+    })
+    assert.deepEqual(result, [true, 0, true, 'Begin · 5:00'])
+  }
+})
+test('compact reveal keeps the trial in reach and the weekly plan optional, with one completion exit', async (t) => {
+  const p = await open(t, { fresh: true })
+  await p.setViewportSize({ width: 320, height: 568 })
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    el('find').click()
+    for (const i of [0, 2, 2, 0]) document.querySelectorAll('[data-answer]')[i].click()
+    const out = [
+      el('trial').getBoundingClientRect().bottom <= innerHeight,
+      !!document.querySelector('.reveal details:not([open]) .weeks'),
+    ]
+    el('trial').click()
+    window.frame(24000)
+    out.push(!!el('keepPace'), !!el('stopHere'))
+    return out
+  })
+  assert.deepEqual(r, [true, true, true, false])
+})
+test('pages refresh after a change of local day without skipping lessons', async (t) => {
+  const p = await returning(t)
+  const result = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    el('planDay').click()
+    el('minute1').click()
+    el('beginPlan').click()
+    window.frame(60000)
+    el('done').click()
+    const before = el('today').innerText
+    const Original = Date
+    window.Date = class extends Original {
+      constructor(...args) {
+        if (args.length) super(...args)
+        else super(Original.now() + 86400000)
+      }
+    }
+    document.dispatchEvent(new Event('visibilitychange'))
+    return [before, el('today').innerText, JSON.parse(localStorage.path).lessons.length]
+  })
+  assert.match(result[0], /Day 2 complete/i)
+  assert.match(result[1], /Day 3 of 21/i)
+  assert.equal(result[2], 2)
 })

@@ -48,15 +48,19 @@ const trail = (() => {
     ${tier ? Array.from({ length: 42 }, (_, i) => `<path class="ray" transform="rotate(${(i * 360) / 42} 180 180)" d="M180 33Q${tier === 1 ? 185 : 195} ${tier === 1 ? 21 : 15} 180 ${tier === 1 ? 14 : 3}Q${tier === 1 ? 175 : 165} 15 180 33Z"/>`).join('') : ''}
     ${stars}</svg></div>`
   }
+  let shownDay
   function home() {
     const c = character(),
       n = pathChoice.lessons.length,
       today = localDay(),
       done = pathChoice.advanced.includes(today)
+    shownDay = today
     const day = Math.min(21, Math.max(1, n + (done ? 0 : 1)))
     const entry = c ? describe(lesson(c.id, day)) : standalone[0]
     const minutes = c ? pathChoice.minutes : 1
     const completed = n === 21
+    $('showMap').hidden = !c
+    selectPage($('showToday'))
     const label = c
       ? completed
         ? 'Constellation · 21 of 21'
@@ -68,9 +72,9 @@ const trail = (() => {
    <div class="path-intro"><div class="strand">${c ? c.practice : 'Rediscover the art of breathing'}${c && pathChoice.anchor ? ' · ' + pathChoice.anchor : ''}</div>
     <h1>${completed ? 'A full constellation' : entry.title}</h1>
     <p>${completed ? 'You’ve made room for 21 practices. Revisit this path or choose a new direction.' : done ? 'You’ve practised today. Repeat this session whenever you like.' : entry.prompt}</p>
-    ${session ? '<button class="primary wide" id="returnSession">Return to practice</button>' : completed ? '<button class="primary wide" id="repeatPath">Repeat the path</button>' : `<button class="primary wide" id="planDay">${icon('play')}${done ? 'Practise again' : 'Begin'} · ${minutes} min</button>`}
+    <div class="begin-row">${session ? '<button class="primary wide" id="returnSession">Return to practice</button>' : completed ? '<button class="primary wide" id="repeatPath">Repeat the path</button>' : `<button class="primary wide" id="planDay">${icon('play')}${done ? 'Practise again' : 'Begin'} · ${minutes} min</button>`}
+    ${c && !session ? '<button id="schedule" class="round" aria-label="Time and daily ritual" title="Time and daily ritual">' + icon('clock') + '</button>' : ''}</div>
     <div class="path-links"><button id="breatheHere">Breathe now</button><button id="allPractices">Explore all practices</button></div>
-    ${c ? '<button id="schedule">' + icon('clock') + 'Time &amp; daily ritual</button>' : ''}
    </div></div>`
     $('breatheHere').onclick = () => {
       if (!blocked()) start(null, true)
@@ -99,14 +103,14 @@ const trail = (() => {
       const active = pathChoice.active.includes(localDay(d))
       return `<span class="${active ? 'visited' : ''}" aria-label="${d.toLocaleDateString()} ${active ? 'practised' : 'open'}">${d.toLocaleDateString(undefined, { weekday: 'short' })}<b>${active ? '✦' : d.getDate()}</b></span>`
     })
-    $('calendar').innerHTML =
-      `<h2>Last seven days</h2><div class="week">${dates.join('')}</div><p>${pathChoice.active.length} practice day${pathChoice.active.length === 1 ? '' : 's'} · Take time off whenever you need.</p>
-    ${
+    $('weekLog').innerHTML =
+      `<h2>Last seven days</h2><div class="week">${dates.join('')}</div><p>${pathChoice.active.length} practice day${pathChoice.active.length === 1 ? '' : 's'} · Take time off whenever you need.</p>`
+    $('calendar').innerHTML = `${
       c
-        ? `<h2>Your 21 practices</h2>${[0, 1, 2]
+        ? `<h1>Your 21 practices</h1><p>${n} complete · ${c.name}</p>${[0, 1, 2]
             .map(
               (w) =>
-                `<details class="chapter" ${Math.floor((day - 1) / 7) === w ? 'open' : ''}><summary>${['Spark', 'Flame', 'Radiant'][w]} · ${pathChoice.quiet && c.id === 'sentinel' && w === 1 ? 'Listen gently' : c.weeks[w]}</summary>${Array.from(
+                `<details name="weeks" class="chapter" ${Math.floor((day - 1) / 7) === w ? 'open' : ''}><summary>${['Spark', 'Flame', 'Radiant'][w]} · ${pathChoice.quiet && c.id === 'sentinel' && w === 1 ? 'Listen gently' : c.weeks[w]}</summary>${Array.from(
                   { length: 7 },
                   (_, i) => {
                     const j = i + 7 * w + 1
@@ -117,6 +121,13 @@ const trail = (() => {
             .join('')}`
         : ''
     }`
+    for (const chapter of $('calendar').querySelectorAll('.chapter')) {
+      chapter.ontoggle = () => {
+        if (chapter.open)
+          for (const sibling of $('calendar').querySelectorAll('.chapter[open]'))
+            if (sibling !== chapter) sibling.open = false
+      }
+    }
     for (const b of $('calendar').querySelectorAll('[data-day]'))
       b.onclick = () => {
         const i = Number(b.dataset.day),
@@ -150,22 +161,25 @@ const trail = (() => {
       home()
     }
   }
-  function explore() {
+  function explore(group = 'moments') {
     const row = (item) =>
       `<button class="library-item" data-entry="${item.id}">${image(item.symbol)}<span>${item.title}<small>${item.id === 'bhramari' && pathChoice.quiet ? 'Quiet exhale' : item.prompt.split('.')[0]}</small></span><span class="duration">${item.minutes} min</span>${icon('arrow')}</button>`
     $('explore').innerHTML =
       `<div class="content library"><div class="lib-title"><div><div class="strand">Prāṇa · Breath Studio</div><h1>Explore</h1></div><button id="tuneNow" class="chip">${icon('tune')}Rhythm</button></div>
-   <button id="minuteCard" data-entry="minute"><span><strong>One quiet minute</strong><small>At your own pace</small><span class="start-link">${icon('play')} Breathe now</span></span>${image('ember')}</button>
-   <div class="shelves"><div><h2>For this moment</h2>${quick.map(row).join('')}</div><div><h2>Breathing techniques</h2>${standalone.slice(1).map(row).join('')}</div></div>
+   <div class="segments" id="libraryPages" role="group" aria-label="Practice groups">
+<button id="showMoments" data-page="moments">Quick breaks</button>
+<button id="showTechniques" data-page="techniques">Techniques</button></div>
+<div id="moments"><button id="minuteCard" data-entry="minute"><span><strong>One quiet minute</strong><small>At your own pace</small><span class="start-link">${icon('play')} Breathe now</span></span>${image('ember')}</button>
+   ${quick.map(row).join('')}</div><div id="techniques" hidden>${standalone.slice(1).map(row).join('')}</div>
    <div class="path-links"><button id="guides">Practice guide</button><button id="readPrivacy">Privacy &amp; safety</button></div>
    </div>`
     for (const el of $('explore').querySelectorAll('[data-entry]'))
       el.onclick = () => preview(lookup(el.dataset.entry))
-    $('tuneNow').onclick = () => changeTab('studio')
-    $('guides').onclick = () => {
-      changeTab('practice')
-      $('history').nextElementSibling.scrollIntoView()
+    selectPage(group === 'techniques' ? $('showTechniques') : $('showMoments'))
+    $('tuneNow').onclick = () => {
+      if (!blocked()) changeTab('studio')
     }
+    $('guides').onclick = () => changeTab('guidePage')
     $('readPrivacy').onclick = privacy
   }
   function preferencesFor(item) {
@@ -199,8 +213,10 @@ const trail = (() => {
    ${!options.paced && (choice || item.mode !== 'natural') && !(options.quiet && item.mode === 'hum') ? check('useCounts', 'Try counts for this session') : ''}
    ${choice ? check('variation', variationText) : ''}
    ${options.paced && (item.mode !== 'natural' || choice) && !(options.quiet && item.mode === 'hum') ? check('noCounts', 'Use my own pace') : ''}
-   ${check('extra', 'Include more short sets with rests')}${check('skipOpening', 'Skip settling in')}
-   <button id="beginPlan" class="primary wide"></button><p class="note">${caution}</p>`
+   <details class="tweaks"><summary>More options</summary>${check('extra', 'Include more short sets with rests')}${check('skipOpening', 'Skip settling in')}
+   </details>
+   <p class="note">Sit somewhere safe. Stop if dizzy, breathless or uncomfortable. Return to ordinary breathing.</p>
+   <button id="beginPlan" class="primary wide"></button><details><summary>Practice precautions</summary><p class="note">${caution}</p></details>`
     function update() {
       const built = compilePractice(item, options)
       for (const b of $('details').querySelectorAll('[data-minutes]'))
@@ -384,6 +400,23 @@ const trail = (() => {
     modal('details', 'Privacy & safety')
   }
   function init() {
+    function refreshToday() {
+      if (
+        !document.hidden &&
+        tab === 'practice' &&
+        !session &&
+        !sheet.open &&
+        !$('discovery').open &&
+        shownDay !== localDay()
+      ) {
+        const current = $('pathPages').querySelector('[aria-pressed=true]')
+        home()
+        if (current && !current.hidden) selectPage(current)
+      }
+    }
+    document.addEventListener('visibilitychange', refreshToday)
+    window.addEventListener('focus', refreshToday)
+    sheet.addEventListener('close', refreshToday)
     $('privacy').onclick = privacy
     $('letGo').onclick = () => {
       if (!session?.entry) return
@@ -401,7 +434,10 @@ const trail = (() => {
       }
       if (location.hash === '#explore' || (location.hash.startsWith('#practice=') && item)) {
         changeTab('explore')
-        if (item) preview(item)
+        if (item) {
+          selectPage(standalone.slice(1).includes(item) ? $('showTechniques') : $('showMoments'))
+          preview(item)
+        }
       } else if (location.hash === '#path' || (!location.hash && pathChoice.character))
         changeTab('practice')
       else if (location.hash === '#studio') changeTab('sanctuary')

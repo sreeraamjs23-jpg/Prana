@@ -279,12 +279,13 @@ const journey = (() => {
     <div class="portrait-block"><div class="kicker">Your Prāṇa character</div>${photo(c)}
     <h1 id="journeyTitle">${c.name}</h1><p>${c.line}</p></div>
     <div class="invitation"><h2>${c.practice}</h2><p>${reason} ${hint ? hint + '.' : ''}</p><strong>${timing}</strong>
-    <div class="weeks">${weeks.map((w, i) => '<span><small>Week ' + (i + 1) + '</small>' + w + '</span>').join('')}</div>
-    <div class="preference">${selection.minutes} min daily · ${selection.quiet ? 'Quiet practice' : 'Optional sound'}</div>
     ${button('changeComfort', selection.paced ? 'Use my own pace' : 'Change pace or sound', 'link')}
     <div class="journey-actions">${button('trial', 'Try three breaths ' + arrow, 'primary wide')}
-    ${button('keepCharacter', 'Keep this character', 'link')}
-    <div class="routes">${button('another', 'Choose another')}${button('exploreCard', 'Explore')}</div></div></div>`
+    <div class="routes">${button('keepCharacter', 'Keep character')}${button('another', 'Choose another')}</div></div>
+    <details class="path-preview"><summary>Preview your 21 days</summary>
+    <div class="weeks">${weeks.map((w, i) => '<span><small>Week ' + (i + 1) + '</small>' + w + '</span>').join('')}</div>
+    <div class="preference">${selection.minutes} min daily · ${selection.quiet ? 'Quiet practice' : 'Optional sound'}</div>
+</details></div>`
     $('changeComfort').onclick = () => {
       if (selection.paced) {
         selection.paced = false
@@ -295,7 +296,6 @@ const journey = (() => {
       }
     }
     $('another').onclick = () => show('gallery')
-    $('exploreCard').onclick = explore
     $('keepCharacter').onclick = () => {
       storePath(selection)
       leave()
@@ -327,7 +327,7 @@ const journey = (() => {
     <h1 id="journeyTitle">What felt comfortable?</h1><p>Take a moment. Let your breath settle.</p></div>
     <div><h2>Choose a time to return</h2><p>Optional · Saved here, without notifications</p>
     <div class="anchors">${button('morning', 'Morning', 'chip')}${button('evening', 'Evening', 'chip')}</div></div>
-    <div class="journey-actions">${button('keepPace', 'Keep this pace', 'primary wide')}${button('easier', 'Go easier · Use my own pace', 'link')}${button('stopHere', 'Stop here')}</div>`
+    <div class="journey-actions">${button('keepPace', 'Keep this pace', 'primary wide')}${button('easier', 'Go easier · Use my own pace', 'link')}</div>`
     trail.offerShare($('journeyBody').querySelector('.journey-actions'))
     const mark = () => {
       for (const id of ['morning', 'evening'])
@@ -339,14 +339,18 @@ const journey = (() => {
         mark()
       }
     mark()
-    $('keepPace').onclick = $('stopHere').onclick = leave
+    $('keepPace').onclick = leave
     $('easier').onclick = () => {
       storePath({ paced: false })
       leave()
     }
   }
   function init() {
-    $('identity').onclick = $('pathCard').onclick = open
+    $('identity').onclick = open
+    $('pathCard').onclick = () => {
+      sheet.close()
+      open()
+    }
     dialog.oncancel = (e) => {
       e.preventDefault()
       back()

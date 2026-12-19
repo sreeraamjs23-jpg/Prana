@@ -2256,3 +2256,272 @@ body.inside:has(#practice:not([hidden])) #landscape:after {
 #previewInvite {
   margin-top: 8px;
 }
+
+/* One task at a time */
+.segments {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0 auto 14px;
+  width: 100%;
+  max-width: 420px;
+  border-bottom: 1px solid var(--edge);
+}
+.segments button,
+.back-link {
+  min-height: 48px;
+  min-width: 48px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 500;
+}
+.segments button {
+  flex: 1;
+  position: relative;
+}
+.segments button[aria-pressed='true'] {
+  color: var(--ac);
+}
+.segments button[aria-pressed='true']:after {
+  content: '';
+  position: absolute;
+  inset: auto 18% -1px;
+  height: 2px;
+  background: var(--ac);
+  border-radius: 4px;
+}
+#pathPages {
+  width: 90%;
+  margin-bottom: 0;
+}
+#today {
+  min-height: min(640px, calc(100% - 49px));
+}
+.back-link {
+  color: var(--ac);
+  margin-bottom: 12px;
+}
+.back-link svg {
+  transform: rotate(180deg);
+  width: 18px;
+}
+#pickRhythm {
+  display: flex;
+  justify-content: space-between;
+  padding: 14px 18px;
+}
+#paceNotice:empty {
+  display: none;
+}
+#libraryPages {
+  margin: 12px auto 10px;
+  max-width: none;
+}
+.library {
+  max-width: 640px;
+}
+#minuteCard {
+  margin-top: 8px;
+}
+#settingsPages button {
+  font-size: 14px;
+}
+#settingsPages {
+  margin-bottom: 8px;
+}
+#preferences .path-links {
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+#preferences .path-links button {
+  min-height: 48px;
+}
+#preferences .foot {
+  margin-top: 6px;
+}
+#practice:has(#today[hidden]) {
+  background: var(--veil);
+}
+#guidePage summary {
+  font-size: 16px;
+}
+#calendar .chapter summary {
+  color: var(--ac);
+}
+#calendar .chapter button {
+  padding: 4px 8px;
+}
+#weekLog p {
+  font-size: 14px;
+}
+#studio details {
+  margin-top: 12px;
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  #today {
+    padding-top: 6px;
+  }
+  #today .jewel {
+    width: clamp(86px, 18vh, 135px);
+  }
+  #pathPages button {
+    font-size: 14px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #today .jewel {
+    width: 36vh;
+  }
+  #today {
+    padding-top: 0;
+  }
+  #today .change {
+    font-size: 16px;
+  }
+  .path-intro .path-links {
+    margin-top: 0;
+  }
+  #today .path-front {
+    align-items: start;
+  }
+  #today .path-intro p {
+    margin-top: 2px;
+  }
+}
+#practice,
+#explore,
+#guidePage,
+#discovery,
+#preferences,
+nav,
+#sanctuary {
+  touch-action: pan-y pinch-zoom;
+}
+#visual,
+#ember {
+  touch-action: none;
+}
+#sheet > .row {
+  touch-action: none;
+  cursor: grab;
+  position: relative;
+  padding-top: 10px;
+  user-select: none;
+}
+#sheet > .row:before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: calc(50% - 20px);
+  width: 40px;
+  height: 4px;
+  background: var(--soft);
+  opacity: 0.55;
+  border-radius: 4px;
+}
+#sheet > .row:active {
+  cursor: grabbing;
+}
+#sheetTitle {
+  overflow-wrap: anywhere;
+}
+#sheet[open] {
+  overflow: auto;
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  #sheet {
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+    margin: auto auto 0;
+    border-radius: 26px 26px 0 0;
+    padding: 10px 22px calc(24px + env(safe-area-inset-bottom));
+  }
+  #sheet > .row {
+    position: sticky;
+    top: -10px;
+    background: var(--surface);
+    padding: 16px 0 8px;
+    z-index: 2;
+  }
+  #sheet > .row:before {
+    top: 8px;
+  }
+  #sheetTitle {
+    font-size: 26px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.reduce) [data-page][aria-pressed='true']:after {
+    animation: enter var(--ease);
+  }
+}
+.begin-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.begin-row .primary {
+  min-width: 0;
+}
+#schedule {
+  width: 52px;
+  height: 52px;
+  color: var(--ac);
+}
+#schedule svg {
+  width: 21px;
+}
+#details .tweaks {
+  border-block: 1px solid var(--edge);
+}
+#details .tweaks summary {
+  min-height: 48px;
+}
+#beginPlan {
+  margin-top: 8px;
+}
+#beginPlan + details {
+  font-size: 14px;
+  color: var(--muted);
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  #schedule {
+    width: 48px;
+    height: 48px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #schedule {
+    width: 48px;
+    height: 48px;
+  }
+  #today {
+    padding-top: 10px;
+  }
+}
+#details .tweaks:not([open]) .row {
+  display: none;
+}
+.path-preview summary {
+  justify-content: center;
+  min-height: 48px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.path-preview summary:after {
+  color: var(--tone);
+  font-size: 18px;
+}
+#discovery .complete img {
+  width: min(50vw, 23vh, 240px);
+}
+#discovery .complete #previewInvite {
+  background: none;
+  border: 0;
+  margin: 0;
+}
+#discovery .reveal .routes button {
+  font-size: clamp(14px, 3.65vw, 16px);
+}
