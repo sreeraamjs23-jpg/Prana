@@ -5,33 +5,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Test breathing timelines
+        run: node --test tests/rhythm.test.js
       - name: Assemble project
         run: |
           set -euo pipefail
           B=proj/app/src/main
-          get() {
-            local name="$1" dest="$2" f=""
-            if [ -f "./$name" ]; then
-              f="./$name"
-            else
-              f=$(find . \( -path ./proj -o -path ./build -o -path ./app/build -o -path ./.gradle -o -path ./.build-outputs \) -prune -o -name "$name" -type f -print -quit)
-            fi
-            [ -n "$f" ] || { echo "MISSING FILE: $name"; exit 1; }
-            mkdir -p "$dest"
-            cp "$f" "$dest/$name"
-          }
-          get AndroidManifest.xml "$B"
-          get MainActivity.java "$B/java/com/prana/breath"
-          get BreathWidget.java "$B/java/com/prana/breath"
-          get index.html "$B/assets"
-          get widget.xml "$B/res/layout"
-          get styles.xml "$B/res/values"
-          get colors.xml "$B/res/values"
-          get widget_bg.xml "$B/res/drawable"
-          get btn_bg.xml "$B/res/drawable"
-          get ic_fg.xml "$B/res/drawable"
-          get widget_info.xml "$B/res/xml"
-          get ic_launcher.xml "$B/res/mipmap-anydpi-v26"
+          mkdir -p "$B"
+          cp -R app/src/main/. "$B/"
           cat > proj/settings.gradle <<'E'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositories { google(); mavenCentral() } }
@@ -50,7 +31,7 @@ jobs:
           android {
               namespace 'com.prana.breath'
               compileSdk 34
-              defaultConfig { applicationId 'com.prana.breath'; minSdk 26; targetSdk 34; versionCode 1; versionName '1.0' }
+              defaultConfig { applicationId 'com.prana.breath'; minSdk 26; targetSdk 34; versionCode 2; versionName '1.1' }
               compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
           }
           E
