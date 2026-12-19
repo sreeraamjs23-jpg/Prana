@@ -32,13 +32,15 @@ async function open(t, options = {}) {
     }
     return route.fulfill({ path: file })
   })
-  await page.addInitScript(({ denyStorage, android, corrupt }) => {
+  await page.addInitScript(({ denyStorage, android, corrupt, fresh }) => {
     if (denyStorage)
       Object.defineProperty(window, 'localStorage', {
         get() {
           throw new Error('denied')
         },
       })
+    if (!fresh && !denyStorage && !localStorage.getItem('path'))
+      localStorage.setItem('path', JSON.stringify({ version: 1, paced: true }))
     if (corrupt) {
       localStorage.setItem('sessions', '{"bad":true}')
       localStorage.setItem('bolt', '42')
@@ -71,6 +73,10 @@ async function open(t, options = {}) {
 
 test('Classic starts offline, skips stale cues and resumes mid-phase without repeating a pulse', async (t) => {
   const page = await open(t, { denyStorage: true })
+  await page.evaluate(() => {
+    for (const id of ['skipDiscovery', 'settings', 'paced', 'dismiss'])
+      document.getElementById(id).click()
+  })
   const check = await page.evaluate(() => {
     const click = (id) => document.getElementById(id).click()
     const text = (id) => document.getElementById(id).textContent
@@ -421,4 +427,355 @@ test('touch targets, count and long side cues fit small, rotated and tablet scre
     })
     assert.deepEqual(defects, [], width + 'x' + height)
   }
+})
+
+test('discovery ember measures an intentional press and cancels on interruption', async (t) => {
+  const p = await open(t, { fresh: true, android: true })
+  assert.equal(await p.locator('#discovery').isVisible(), true)
+  const result = await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    const report = () => document.getElementById('emberReport').textContent
+    click('mark')
+    window.frame(60)
+    click('mark')
+    const slip = report()
+    click('mark')
+    window.frame(3200)
+    window.pausePractice()
+    const cancel = report()
+    click('mark')
+    window.frame(4210)
+    click('mark')
+    const marked = report()
+    click('find')
+    window.handleBack()
+    return [slip, cancel, marked, report(), window.pulses, JSON.stringify(localStorage)]
+  })
+  assert.doesNotMatch(result[0] + result[1] + result[3], /seconds/)
+  assert.match(result[2], /4.2 seconds/)
+  assert.equal(result[4].length, 5)
+  assert.doesNotMatch(result[5], /4\.2|4210|answers/)
+})
+test('discovery offers all six portraits after skipped prompts, and manual selection wins', async (t) => {
+  const p = await open(t, { fresh: true })
+  const result = await p.evaluate(async () => {
+    const click = (id) => document.getElementById(id).click()
+    click('find')
+    for (let i = 0; i < 4; i++) click('skipQuestion')
+    const entries = [...document.querySelectorAll('[data-character] img')]
+    await Promise.all(entries.map((img) => img.decode()))
+    const titles = []
+    for (let i = 0; i < 6; i++) {
+      document.querySelectorAll('[data-character]')[i].click()
+      titles.push(document.getElementById('journeyTitle').textContent)
+      click('another')
+    }
+    document.querySelectorAll('[data-character]')[4].click()
+    click('keepCharacter')
+    return [titles, JSON.parse(localStorage.path)]
+  })
+  assert.deepEqual(result[0], [
+    'Racing Spark',
+    'Foggy Giant',
+    'Scattered Alchemist',
+    'Quiet Sentinel',
+    'Driven Architect',
+    'Timeless Vessel',
+  ])
+  assert.equal(result[1].character, 'architect')
+  assert.equal(result[1].paced, false)
+  assert.equal(result[1].spark, null)
+})
+test('discovery gives a reason, three real cycles, a single Spark and a local anchor', async (t) => {
+  const p = await open(t, { fresh: true })
+  const result = await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    const text = (id) => document.getElementById(id).textContent
+    click('find')
+    for (const i of [1, 0, 2, 0]) document.querySelectorAll('[data-answer]')[i].click()
+    const card = text('discovery')
+    click('trial')
+    const steps = []
+    for (const delay of [0, 3000, 4000, 3000, 4000, 3000, 3999]) {
+      window.frame(delay)
+      steps.push([text('phase'), text('number')])
+    }
+    const before = JSON.parse(localStorage.path).spark
+    window.frame(1)
+    window.frame(10000)
+    const done = text('discovery')
+    click('evening')
+    click('keepPace')
+    return {
+      card,
+      steps,
+      before,
+      done,
+      path: JSON.parse(localStorage.path),
+      history: JSON.parse(localStorage.sessions),
+    }
+  })
+  assert.match(result.card, /Racing Spark/)
+  assert.match(result.card, /Switch off/)
+  assert.match(result.card, /Sit tall/)
+  assert.match(result.card, /21 sec/)
+  assert.deepEqual(result.steps, [
+    ['Inhale', '3'],
+    ['Exhale', '4'],
+    ['Inhale', '3'],
+    ['Exhale', '4'],
+    ['Inhale', '3'],
+    ['Exhale', '4'],
+    ['Exhale', '1'],
+  ])
+  assert.equal(result.before, null)
+  assert.match(result.done, /Spark/)
+  assert.equal(result.path.anchor, 'evening')
+  assert.ok(result.path.spark)
+  assert.equal(result.path.minutes, 12)
+  assert.equal(result.history.length, 1)
+  assert.equal(result.history[0].length, 21)
+  assert.equal(result.history[0].character, 'spark')
+  await p.reload()
+  assert.equal(await p.locator('#discovery').isVisible(), false)
+  await p.locator('#identity').dispatchEvent('click')
+  assert.equal(await p.locator('#journeyTitle').textContent(), 'Racing Spark')
+})
+test('discovery own pace ignores the timer and never grants credit for stopping early', async (t) => {
+  const p = await open(t, { fresh: true })
+  const result = await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    click('breatheNow')
+    window.frame(81000)
+    const phase = document.getElementById('phase').textContent
+    click('adjust')
+    click('identity')
+    click('browse')
+    document.querySelector('[data-character]').click()
+    click('trial')
+    window.frame(100000)
+    const empty = localStorage.getItem('sessions')
+    click('adjust')
+    const spark = JSON.parse(localStorage.path).spark
+    click('trial')
+    window.frame(20000)
+    click('completeFree')
+    click('easier')
+    return [phase, empty, spark, JSON.parse(localStorage.path), window.pulses]
+  })
+  assert.equal(result[0], 'Breathe')
+  assert.deepEqual(result.slice(1, 3), [null, null])
+  assert.ok(result[3].spark)
+  assert.equal(result[3].paced, false)
+  assert.deepEqual(result[4], [])
+})
+test('discovery quiet practice suppresses sound and humming across settings and shortcuts', async (t) => {
+  const p = await open(t, { fresh: true })
+  const result = await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    click('find')
+    for (const i of [3, 3, 1]) document.querySelectorAll('[data-answer]')[i].click()
+    click('quietChoice')
+    document.querySelector('[data-answer]').click()
+    click('keepCharacter')
+    click('picker')
+    document.querySelectorAll('#choices .preset')[2].click()
+    click('toggle')
+    window.frame(4100)
+    return [
+      document.getElementById('phase').textContent,
+      document.getElementById('message').textContent,
+      document.getElementById('audio').disabled,
+    ]
+  })
+  assert.deepEqual(result, ['Exhale', '', true])
+  await p.reload()
+  assert.equal(await p.locator('#quiet').isChecked(), true)
+})
+test('discovery has reachable exits and clean keyboard focus on every screen', async (t) => {
+  const p = await open(t, { fresh: true })
+  for (const [width, height] of [
+    [320, 568],
+    [568, 320],
+    [390, 844],
+    [1280, 800],
+  ]) {
+    await p.setViewportSize({ width, height })
+    const errors = await p.evaluate(() => {
+      const errors = []
+      const click = (id) => document.getElementById(id).click()
+      const inspect = () => {
+        const dialog = document.getElementById('discovery')
+        if (document.activeElement.id !== 'journeyTitle' || dialog.scrollWidth > dialog.clientWidth)
+          errors.push('focus or scroll')
+        for (const el of dialog.querySelectorAll('button')) {
+          const rect = el.getBoundingClientRect()
+          if (rect.height < 47.9 || rect.width < 47.9 || rect.left < 0 || rect.right > innerWidth)
+            errors.push(el.id || el.textContent)
+        }
+        if (document.getElementById('skipDiscovery').getBoundingClientRect().bottom > innerHeight)
+          errors.push('exit')
+      }
+      inspect()
+      click('find')
+      for (let i = 0; i < 4; i++) {
+        inspect()
+        click('skipQuestion')
+      }
+      inspect()
+      document.querySelectorAll('[data-character]')[2].click()
+      inspect()
+      click('skipDiscovery')
+      click('identity')
+      return errors
+    })
+    assert.deepEqual(errors, [], width + 'x' + height)
+  }
+})
+test('discovery preserves manual choice when editing comfort and restores the previous card on Back', async (t) => {
+  const p = await open(t, { fresh: true })
+  const result = await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    const answer = (i) => document.querySelectorAll('[data-answer]')[i].click()
+    const title = () => document.getElementById('journeyTitle').textContent
+    click('find')
+    ;[0, 0, 3, 2].forEach(answer)
+    const initial = title()
+    click('another')
+    document.querySelectorAll('[data-character]')[5].click()
+    click('changeComfort')
+    answer(0)
+    const manual = title()
+    click('backStep')
+    click('backStep')
+    click('backStep')
+    click('backStep')
+    return [initial, manual, title()]
+  })
+  assert.deepEqual(result, ['Racing Spark', 'Timeless Vessel', 'Racing Spark'])
+})
+test('discovery heading focus is announced without a decorative outline, exits fit on first use', async (t) => {
+  const p = await open(t, { fresh: true })
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [1280, 800],
+  ]) {
+    await p.setViewportSize({ width, height })
+    const result = await p.evaluate(() => [
+      getComputedStyle(document.activeElement).outlineStyle,
+      document.getElementById('exploreNow').getBoundingClientRect().bottom <= innerHeight,
+    ])
+    assert.deepEqual(result, ['none', true])
+  }
+})
+test('discovery keeps the selected practice visible at an uncounted pace', async (t) => {
+  const p = await open(t, { fresh: true })
+  const result = await p.evaluate(() => {
+    document.getElementById('exploreNow').click()
+    document.querySelectorAll('#choices .preset')[1].click()
+    document.getElementById('toggle').click()
+    window.frame(9000)
+    return ['name', 'phase', 'number'].map((id) => document.getElementById(id).textContent)
+  })
+  assert.deepEqual(result, ['Anulom Vilom', 'Breathe', ''])
+})
+test('discovery can be retaken, and skipping at any stage leaves a working player', async (t) => {
+  const p = await open(t, { fresh: true })
+  const state = await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    for (let n = 0; n < 6; n++) {
+      if (n) click('find')
+      for (let i = 1; i < n; i++) document.querySelector('[data-answer]').click()
+      click('skipDiscovery')
+      if (document.getElementById('discovery').open || document.getElementById('toggle').disabled)
+        return 'blocked'
+      click('identity')
+    }
+    click('browse')
+    document.querySelector('[data-character]').click()
+    click('keepCharacter')
+    click('identity')
+    click('another')
+    click('retake')
+    return [document.getElementById('journeyTitle').textContent, JSON.parse(localStorage.path).character]
+  })
+  assert.deepEqual(state, ['Find your rhythm', 'spark'])
+})
+test('discovery free practice and trial info avoid stale rhythm instructions', async (t) => {
+  const p = await open(t, { fresh: true })
+  const state = await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    click('browse')
+    document.querySelectorAll('[data-character]')[5].click()
+    click('trial')
+    click('about')
+    return [
+      document.getElementById('sheetTitle').textContent,
+      document.getElementById('phase').textContent,
+    ]
+  })
+  assert.deepEqual(state, ['Daily Rhythm', 'Paused'])
+})
+test('discovery character collection link works for returning users without changing a profile', async (t) => {
+  const p = await open(t, { hash: '#characters' })
+  assert.equal(await p.locator('#discovery').isVisible(), true)
+  assert.equal(await p.locator('[data-character]').count(), 6)
+  await p.locator('#skipDiscovery').dispatchEvent('click')
+  assert.equal(await p.evaluate(() => JSON.parse(localStorage.path).paced), true)
+})
+test('discovery every intention reaches its own three-breath duration without changing Studio', async (t) => {
+  const p = await open(t, { fresh: true })
+  const checks = await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    const results = []
+    const rhythm = localStorage.rhythm
+    for (let i = 0; i < 6; i++) {
+      if (i) {
+        click('identity')
+        click('another')
+        click('retake')
+      }
+      click('find')
+      ;[1, i, 0, 0].forEach((j) => document.querySelectorAll('[data-answer]')[j].click())
+      click('trial')
+      window.frame([21000, 18000, 24000, 21000, 24000, 24000][i] - 1)
+      if (document.getElementById('discovery').open) throw Error('trial ended early')
+      window.frame(1)
+      results.push([JSON.parse(localStorage.sessions)[0].character, localStorage.rhythm === rhythm])
+      click('stopHere')
+    }
+    return results
+  })
+  assert.deepEqual(
+    checks,
+    ['spark', 'giant', 'alchemist', 'sentinel', 'architect', 'vessel'].map((id) => [id, true]),
+  )
+})
+test('discovery honours dawn and reduced motion, restores keyboard access and never stores quiz answers', async (t) => {
+  const p = await open(t, { fresh: true })
+  await p.emulateMedia({ reducedMotion: 'reduce' })
+  await p.locator('#find').press('Enter')
+  await p.keyboard.press('Escape')
+  assert.equal(await p.locator('#ember').isVisible(), true)
+  const state = await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    click('skipDiscovery')
+    click('settings')
+    click('light')
+    click('dismiss')
+    click('identity')
+    click('browse')
+    document.querySelector('[data-character]').click()
+    const scene = document.getElementById('discovery')
+    const style = getComputedStyle(scene, ':before').backgroundImage
+    const motion = getComputedStyle(scene.querySelector('.portrait-block img')).animationName
+    click('keepCharacter')
+    click('settings')
+    click('reset')
+    click('confirmReset')
+    return [style, motion, localStorage.getItem('path')]
+  })
+  assert.match(state[0], /dawn.webp/)
+  assert.deepEqual(state.slice(1), ['none', null])
 })

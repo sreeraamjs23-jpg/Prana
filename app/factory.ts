@@ -2,3 +2,5 @@
 export { SessionClock } from '@factory/core'
 export { bindLifecycle, pulse } from '@factory/device'
 export { Bloom } from './bloom'
+export { characters, suggest, restorePath, Ember } from './discovery.mjs'
+export { art } from './portraits.mjs'

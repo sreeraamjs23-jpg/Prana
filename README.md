@@ -11,16 +11,24 @@ npm ci
 npm run build:web
 ```
 
-The web output lives in `app/build/web`. Serve that directory or open the local HTML. Edit the inputs in `app/src/main/assets` and the TypeScript workspaces. Rebuild after changes. New previews open on Bloom. A previous Classic or Wave selection is preserved.
+The web output lives in `app/build/web`. Serve that directory or open the local HTML. Edit the inputs in `app/src/main/assets` and the TypeScript workspaces. Rebuild after changes. First launch offers optional Character Discovery. Bloom is the default counted guide. A previous Classic or Wave selection is preserved.
 
-Use a current browser or up-to-date Android System WebView. The app bundles both landscapes, its vector art and its fonts. Audio is synthesised locally. Only vibration permission is requested on Android. Local storage holds preferences, your last rhythm, and up to 100 completed sessions. Settings → Reset local data also clears older hold records.
+Use a current browser or up-to-date Android System WebView. The app bundles both landscapes, its vector art and its fonts. Audio is synthesised locally. Only vibration permission is requested on Android. Local storage holds your chosen character, time and comfort preferences, the date of the first Spark, your last rhythm and up to 100 completed sessions. Settings → Reset local data also clears older hold records.
+
+## Character Discovery
+
+Choose **Breathe now** for a quiet, uncounted practice. **Explore practices** opens the five current techniques. Skip the whole introduction or individual prompts, or browse the six portraits directly. Reopen the experience from the brand at top left or the card under Practice. From a saved character use Choose another → Start discovery again. The web entries `#discover` and `#characters` open the introduction and gallery.
+
+The ember records only the time between touch and release or two taps. Cancelling, leaving the screen or switching apps discards it. Your intention selects the suggested character, with the first prompt as a fallback. You can override it. The app saves no individual answers or ember samples. Your preferred daily time is saved for the upcoming path. This preview shows three weekly themes and offers the first trial.
+
+**Follow easy counts** offers three in/out pairs lasting 18, 21 or 24 seconds, depending on the character. Own pace and unsure use a still guide with no countdown. Confirm when you have taken three breaths, or stop early without marking a completion. The first completed trial earns a Spark. Morning and Evening are optional local preferences with no notifications.
 
 ## First practice
 
-1. Sit somewhere comfortable. Start with **Sama Vritti** for ten gentle cycles, four seconds in and four seconds out. Stop if the timing feels uncomfortable. You can shorten the counts in **Studio**.
-2. Tap the practice title to choose a technique. Tap its description for instructions. Switch between Bloom, Classic and Wave above the guide at any time. The moon dims the screen. The right opens Studio before you begin and stops an active session.
+1. Sit somewhere comfortable. Choose Settings → Follow easy counts to try **Sama Vritti** for ten gentle cycles, four seconds in and four seconds out. Stop if the timing feels uncomfortable. You can shorten the counts in **Studio**.
+2. Tap the practice title to choose a technique. Tap its description for instructions. Switch between Bloom, Classic and Wave during a counted practice. The moon dims the screen. The right opens Studio before you begin and stops an active session.
 3. Tap the centre to pause or resume. Hold it for two seconds to end. Double-tap to dim the guide, then tap to wake. Swipe up or down over the guide for volume.
-4. Open **Practice** for your recent sessions, background and safety guidance. Settings includes sound, light mode, haptics, Sanskrit labels and a reduced-motion option. The system's reduced-motion preference takes priority.
+4. Open **Practice** for your recent sessions, background and safety guidance. Settings includes sound, light mode, haptics, Sanskrit labels and a reduced-motion option. Quiet practice disables sound and humming. The system's reduced-motion preference takes priority.
 
 A minute target includes the last full cycle. For example, a one-minute target in Anulom Vilom takes 64 seconds. Switching tabs or putting the app in the background pauses the timer. Slider edits create a custom inhale and exhale from 3 to 6 seconds each in half-second steps, without technique-specific cues.
 

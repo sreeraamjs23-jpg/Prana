@@ -13,6 +13,13 @@ function save(key, value) {
     localStorage.setItem(key, JSON.stringify(value))
   } catch {}
 }
+const savedPath = read('path', null)
+let pathChoice = PranaFactory.restorePath(savedPath)
+function storePath(changes) {
+  pathChoice = PranaFactory.restorePath({ ...pathChoice, ...changes })
+  save('path', pathChoice)
+  journey.badge()
+}
 const stored = read('preferences', {})
 const initialSettings = {
   light: localStorageTheme(),
@@ -108,7 +115,7 @@ function cue(step, seconds, preview = false) {
   if (!preview && settings.haptic) {
     PranaFactory.pulse(window, step.kind === 2 ? 'double' : 'single')
   }
-  if (settings.muted || !settings.volume || seconds < 0.1) return
+  if (pathChoice.quiet || settings.muted || !settings.volume || seconds < 0.1) return
   try {
     context ??= new AudioContext()
     if (context.state === 'suspended') context.resume().catch(() => {})
@@ -181,11 +188,26 @@ function refreshSettings() {
   $('reduce').checked = reduced()
   $('sound').value = settings.sound
   $('volume').value = settings.muted ? 0 : settings.volume
-  const quiet = settings.muted || !settings.volume
+  $('paced').checked = pathChoice.paced
+  $('paced').disabled = !!session
+  $('quiet').checked = pathChoice.quiet
+  for (const id of ['volume', 'audio', 'sound', 'pan']) $(id).disabled = pathChoice.quiet
+  const quiet = pathChoice.quiet || settings.muted || !settings.volume
   button('audio', quiet ? 'silent' : 'speaker', quiet ? 'Enable sound' : 'Mute sound')
+  if (pathChoice.quiet) button('audio', 'silent', 'Quiet practice enabled in Settings')
   syncView()
   save('preferences', settings)
   if (plan) render()
+}
+$('quiet').onchange = () => {
+  silence()
+  storePath({ quiet: $('quiet').checked })
+  refreshSettings()
+}
+$('paced').onchange = () => {
+  if (session) return
+  storePath({ paced: $('paced').checked })
+  refreshSettings()
 }
 $('audio').onclick = () => {
   settings.muted = !settings.muted && settings.volume > 0
@@ -228,11 +250,13 @@ $('night').onclick = () => {
 }
 function syncView() {
   cancelAnimationFrame(idleFrame)
-  const wave = settings.view === 'wave'
+  const free = session?.free ?? !pathChoice.paced
+  $('views').hidden = free
+  const wave = settings.view === 'wave' && !free
   $('orb').hidden = wave
   $('trace').hidden = !wave
   $('visual').classList.toggle('wave', wave)
-  $('silk').hidden = settings.view !== 'classic'
+  $('silk').hidden = settings.view !== 'classic' && !(free && settings.view === 'wave')
   $('bloom').hidden = settings.view !== 'bloom'
   for (const el of views) el.setAttribute('aria-pressed', el.dataset.view === settings.view)
 }
@@ -273,14 +297,26 @@ sheet.onclick = (e) => {
   if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)
     sheet.close()
 }
+function practiceInstructions() {
+  if (session?.trial)
+    return 'Let your shoulders settle. Take three easy breaths. Stop whenever you need to.'
+  const free = session?.free ?? !pathChoice.paced
+  if (!session?.natural) {
+    if (config.id === 1 || (config.id === 2 && !pathChoice.quiet)) return technique().guide
+    if (!free && config.id !== 2) return technique().guide
+  }
+  return 'Relax your shoulders. Let your breath move naturally, without trying to match a count.'
+}
 $('about').onclick = () => {
   $('details').innerHTML =
     '<p>' +
-    technique().guide +
+    practiceInstructions() +
     '</p><p>' +
     caution +
-    '</p><p class="note">Tap the guide to pause or resume. Hold for two seconds to end. Double-tap to dim the screen. Swipe vertically to adjust volume.</p>'
-  modal('details', technique().name)
+    '</p><p class="note">Tap the guide to pause or resume. Hold for two seconds to end. Double-tap to dim the screen.' +
+    (pathChoice.quiet ? '' : ' Swipe vertically to adjust volume.') +
+    '</p>'
+  modal('details', $('name').textContent)
 }
 function presetList(container, current, select) {
   container.replaceChildren()
@@ -292,7 +328,7 @@ function presetList(container, current, select) {
       '<span>' +
       item.name +
       '<small>' +
-      item.label +
+      (pathChoice.quiet && id === 2 ? 'Quiet exhale' : item.label) +
       '</small></span><span class="times">' +
       item.pattern.filter(Boolean).join(' · ') +
       '</span>'
@@ -381,8 +417,11 @@ function updateStudio() {
   )
   content(
     'tip',
-    (draft.mode === 'minutes' ? 'Finish the full cycle, even if it runs past your target. ' : '') +
-      (practices[draft.id] || custom).guide +
+    (!pathChoice.paced ? 'Counts are off. Turn them on in Settings to use this rhythm. ' : '') +
+      (draft.mode === 'minutes' ? 'Finish the full cycle, even if it runs past your target. ' : '') +
+      (pathChoice.quiet && draft.id === 2
+        ? 'Breathe gently without humming.'
+        : (practices[draft.id] || custom).guide) +
       ' ' +
       caution,
   )
@@ -411,8 +450,15 @@ function apply(next) {
   end()
 }
 function updateControls() {
+  syncView()
   const running = session && !session.timer.paused
   $('picker').disabled = !!session
+  $('identity').disabled = !!session
+  $('pathCard').disabled = !!session
+  $('completeFree').hidden = !session?.free || session.timer.paused
+  content('completeFree', session?.trial ? 'Three breaths done' : 'Finish practice')
+  document.body.classList.toggle('trial', !!session?.trial)
+  $('visual').classList.toggle('free', !!session?.free)
   $('toggle').innerHTML =
     icon(running ? 'pause' : 'play') + (session ? (running ? 'Pause' : 'Resume') : 'Begin practice')
   button('adjust', session ? 'stop' : 'tune', session ? 'End session' : 'Adjust rhythm')
@@ -421,6 +467,7 @@ function updateControls() {
 }
 function end() {
   cancelAnimationFrame(frameId)
+  if (session?.trial) plan = buildPlan(config)
   session = null
   silence()
   $('dim').hidden = true
@@ -428,11 +475,27 @@ function end() {
   render()
 }
 function finish() {
-  const record = { id: config.id, time: Date.now(), length: plan.duration }
+  if (!session) return
+  const { trial, free } = session
+  const record = {
+    id: trial || session.natural ? -1 : config.id,
+    time: Date.now(),
+    length: free ? Math.max(0.001, session.timer.sample(performance.now()) / 1000) : plan.duration,
+  }
+  if (trial) record.character = trial.id
+  if (free) record.free = true
   historyLog.unshift(record)
   historyLog.splice(100)
   save('sessions', historyLog)
   end()
+  if (trial) return journey.completed()
+  if (free) {
+    $('details').innerHTML =
+      '<p>Take a moment to notice how you feel.</p><button class="primary wide" id="done">Done</button>'
+    $('done').onclick = () => sheet.close()
+    modal('details', 'Practice complete')
+    return
+  }
   $('details').innerHTML =
     '<p>' +
     technique().name +
@@ -444,16 +507,36 @@ function finish() {
   $('done').onclick = () => sheet.close()
   modal('details', 'Practice complete')
 }
-function start() {
+function stopPractice() {
+  const trial = session?.trial
+  end()
+  if (trial) journey.returnToCard()
+}
+$('completeFree').onclick = () => {
+  if (session?.free && !session.timer.paused) finish()
+}
+function start(trial = null, free = !pathChoice.paced) {
+  if (session) return
+  if (trial) {
+    const [a, b] = trial.counts
+    plan = buildPlan({ id: -1, pattern: [a, 0, b, 0], target: 3, mode: 'cycles' })
+  }
+
   const now = performance.now()
-  session = { timer: new PranaFactory.SessionClock(now), index: -1 }
+  session = {
+    timer: new PranaFactory.SessionClock(now),
+    index: -1,
+    trial,
+    free,
+    natural: free && pathChoice.paced,
+  }
   updateControls()
   tick(now)
 }
 function pause() {
   if (!session || session.timer.paused) return
   session.timer.pause(performance.now())
-  if (session.timer.elapsed / 1000 >= plan.duration) return finish()
+  if (!session.free && session.timer.elapsed / 1000 >= plan.duration) return finish()
   // A turn that happened before pause must not be replayed on resume.
   session.index = position(plan, session.timer.elapsed / 1000)
   cancelAnimationFrame(frameId)
@@ -474,11 +557,15 @@ function toggle() {
   else pause()
 }
 $('toggle').onclick = toggle
-$('adjust').onclick = () => (session ? end() : changeTab('studio'))
+$('adjust').onclick = () => (session ? stopPractice() : changeTab('studio'))
 
 // Sample an absolute timeline instead of incrementing a timer on each frame.
 function tick(now) {
   if (!session || session.timer.paused) return
+  if (session.free) {
+    render()
+    return
+  }
   const previous = session.timer.elapsed
   const elapsed = session.timer.sample(now) / 1000
   const delta = session.timer.elapsed - previous
@@ -499,20 +586,50 @@ function tick(now) {
 }
 function render() {
   if (tab !== 'sanctuary') return
-  const time = session ? session.timer.elapsed / 1000 : 0
+  const free = session?.free ?? !pathChoice.paced
+  const trial = session?.trial
+  const quietHum = pathChoice.quiet && config.id === 2
+  content(
+    'name',
+    trial?.practice ||
+      (free && (config.id <= 0 || session?.natural)
+        ? 'Natural breath'
+        : quietHum
+          ? 'Quiet exhale'
+          : technique().name),
+  )
+  content(
+    'description',
+    free
+      ? 'Follow your own pace'
+      : trial
+        ? 'Three easy breaths'
+        : quietHum
+          ? 'No humming'
+          : technique().label,
+  )
+  const time = session && !free ? session.timer.elapsed / 1000 : 0
   const step = plan.phases[position(plan, time)]
   const fraction = (reduced() ? Math.floor(time) : time) / plan.duration
   let label = 'Ready'
   if (session) {
     label = (settings.sanskrit ? sanskrit : phaseNames)[step.kind]
-    if (step.hum) label = settings.sanskrit ? label + ' · Hum' : 'Hum out'
+    if (step.hum && !pathChoice.quiet) label = settings.sanskrit ? label + ' · Hum' : 'Hum out'
     if (step.nostril) label += ' ' + step.nostril
+    if (free) label = 'Breathe'
     if (session.timer.paused) label = 'Paused'
   }
-  content('number', session ? String(Math.ceil(step.end - time)) : '')
+  content('number', session && !free ? String(Math.ceil(step.end - time)) : '')
   content('phase', label)
   $('phase').classList.toggle('long', label.length > 9)
-  if (!session) {
+  if (free) {
+    if (session) {
+      content('summary', trial ? 'Take three natural breaths.' : 'Let your breath come naturally.')
+    } else {
+      $('summary').innerHTML = '<button id="setPace">Own pace · Change in Settings</button>'
+      $('setPace').onclick = () => $('settings').click()
+    }
+  } else if (!session) {
     const rhythm = config.pattern
       .filter(Boolean)
       .map((n) => n + 's')
@@ -532,15 +649,15 @@ function render() {
       ])
     }
   }
-  if (settings.view === 'wave') paintTrace($('trace'), plan, time, settings.light, reduced())
+  if (settings.view === 'wave' && !free) paintTrace($('trace'), plan, time, settings.light, reduced())
   else {
     if (settings.view === 'bloom') {
-      const moving = session && !reduced()
+      const moving = session && !free && !reduced()
       paintBloom(moving ? fullness(step, time) : 0, !!moving && step.kind === 2)
     } else {
       // Begin at the ready pose. A fresh session must never shrink on inhale.
       let level = 0.68
-      if (session && !reduced()) {
+      if (session && !free && !reduced()) {
         const breath = fullness(step, time)
         level = step.start === 0 ? 0.68 + 0.32 * breath : breath
       }
@@ -559,6 +676,7 @@ function resizeGuide() {
 window.addEventListener('resize', resizeGuide)
 if (window.ResizeObserver) new ResizeObserver(resizeGuide).observe($('visual'))
 function background() {
+  journey.interrupt()
   cancelAnimationFrame(idleFrame)
   press = null
   clearTimeout(tapTimer)
@@ -566,15 +684,16 @@ function background() {
   silence()
 }
 PranaFactory.bindLifecycle(window, background, () => {
-  if (sheet.open) sheet.close()
+  if ($('discovery').open) journey.back()
+  else if (sheet.open) sheet.close()
   else if (!$('dim').hidden) $('dim').hidden = true
   else if (tab !== 'sanctuary') changeTab('sanctuary')
-  else if (session) session.timer.paused ? end() : pause()
+  else if (session) session.timer.paused ? stopPractice() : pause()
   else return false
   return true
 })
 document.addEventListener('keydown', (event) => {
-  if (sheet.open || event.repeat) return
+  if (sheet.open || $('discovery').open || event.repeat) return
   if (event.key === 'Escape') window.handleBack()
   if (event.code === 'Space' && tab === 'sanctuary' && event.target === document.body) {
     event.preventDefault()
@@ -595,13 +714,13 @@ $('visual').onpointerdown = (e) => {
   holdToEnd = setTimeout(() => {
     if (press === initial && !press.moved && press.session === session) {
       press = null
-      end()
+      stopPractice()
       announce('Practice ended')
     }
   }, 2000)
 }
 $('visual').onpointermove = (e) => {
-  if (!press || press.session !== session) return
+  if (!press || press.session !== session || pathChoice.quiet) return
   const dy = press.y - e.clientY
   if (!press.moved && Math.abs(dy) < 15) return
   press.moved = true
@@ -646,7 +765,11 @@ function updateHistory() {
   historyLog.slice(0, 8).forEach((record) => {
     const row = document.createElement('div')
     row.className = 'row'
-    const name = archivedNames[record.id] || (practices[record.id] || custom).name
+    const name =
+      PranaFactory.characters.find((c) => c.id === record.character)?.practice ||
+      (record.free === true && record.id <= 0
+        ? 'Natural breath'
+        : archivedNames[record.id] || (practices[record.id] || custom).name)
     const date = new Date(record.time).toLocaleString(undefined, {
       dateStyle: 'medium',
       timeStyle: 'short',
@@ -662,10 +785,13 @@ $('reset').onclick = () => {
   $('confirmReset').onclick = () => {
     let erased = true
     try {
-      for (const key of ['preferences', 'rhythm', 'sessions', 'bolt', 'th']) localStorage.removeItem(key)
+      for (const key of ['preferences', 'rhythm', 'sessions', 'bolt', 'th', 'path'])
+        localStorage.removeItem(key)
     } catch {
       erased = false
     }
+    pathChoice = PranaFactory.restorePath(null)
+    journey.reset()
     historyLog.length = 0
     updateHistory()
     draft = null
@@ -696,6 +822,7 @@ refreshSettings()
 launch(reviewRhythm)
 window.addEventListener('hashchange', () => {
   if (!/^#preset=[0-5]$/.test(location.hash)) return
+  if ($('discovery').open) journey.reset()
   if (session) {
     pause()
     announce('End this practice before choosing another.')
@@ -707,3 +834,5 @@ window.addEventListener('hashchange', () => {
 })
 const arrival = performance.now()
 if (!session && !reduced() && settings.view === 'bloom') idleFrame = requestAnimationFrame(welcome)
+
+journey.init()

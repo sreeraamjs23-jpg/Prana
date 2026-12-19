@@ -20,6 +20,10 @@
 
 Follow your own pace. Sit comfortably, soften the shoulders and avoid forcing air in or out. Stop and return to natural breathing if dizzy, anxious or short of breath. Practise away from water and never while driving. If pregnant, recovering from surgery or managing a health condition, ask a clinician about paced breathing. Seek medical help for severe or persistent symptoms. See the [NHS guide to breathing exercises](https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/breathing-exercises-for-stress/) and [NCCIH guidance on yoga safety](https://www.nccih.nih.gov/health/yoga-effectiveness-and-safety).
 
+## Character discovery
+
+The six characters, their illustrated motifs and suggested timings are original design choices. They offer a story about what someone wants from practice. They do not diagnose health, temperament or nervous system activity. A touch measures how long a control was pressed. There is no breath sensor, capacity score or medical interpretation. Self-paced completion is marked by the person practising.
+
 ## Motion and interface
 
 - The original Prāṇa recording at 0:02–0:19 shows a dark orb, countdown, studio and preferences. The second example around 0:31–1:09 shows a moving trace, time remaining and visible playback controls. Bloom adds six folds that open and gather. Switching between all three views keeps the same session running. The line represents the selected rhythm.

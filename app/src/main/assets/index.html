@@ -9,6 +9,7 @@
     <script defer src="factory.js"></script>
     <script defer src="rhythm.js"></script>
     <script defer src="guide.js"></script>
+    <script defer src="journey.js"></script>
     <script defer src="app.js"></script>
   </head>
   <body>
@@ -79,6 +80,13 @@
           <circle cx="12" cy="12" r="9" />
           <path d="M12 7v5l3.5 2" />
         </symbol>
+        <symbol id="moon" viewBox="0 0 24 24">
+          <path d="M21 13A9 9 0 0 1 11 3 9 9 0 1 0 21 13Z" />
+        </symbol>
+        <symbol id="sun" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="5" />
+          <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2" />
+        </symbol>
         <symbol id="wind" viewBox="0 0 24 24">
           <path d="M3 8h9a3 3 0 1 0-3-3m-7 7h17a3 3 0 1 0-3-3M4 16h9a3 3 0 1 1-3 3" />
         </symbol>
@@ -86,9 +94,9 @@
     </svg>
     <div id="landscape"></div>
     <header>
-      <div class="brand">
+      <button id="identity" class="brand" aria-label="Find my character">
         <svg><use href="#lotus" /></svg>Prāṇa
-      </div>
+      </button>
       <nav aria-label="Main">
         <button data-tab="sanctuary" aria-current="page">
           <svg><use href="#home" /></svg>Sanctuary
@@ -159,6 +167,7 @@
         </div>
         <div class="lower">
           <div id="summary"></div>
+          <button class="chip" id="completeFree" hidden>Finish practice</button>
           <div class="controls">
             <button class="round" id="night" aria-label="Dim screen" title="Dim screen">
               <svg viewBox="0 0 24 24">
@@ -209,6 +218,7 @@
       <section id="practice" hidden class="scroll">
         <div class="content narrow">
           <h1>Practice</h1>
+          <button id="pathCard" class="preset panel"></button>
           <p>Your sessions stay on this device.</p>
           <div class="panel" id="history"></div>
           <h2>Practice guide</h2>
@@ -263,6 +273,7 @@
         </div>
       </section>
     </main>
+    <dialog id="discovery" aria-labelledby="journeyTitle"></dialog>
     <dialog id="sheet" aria-labelledby="sheetTitle">
       <div class="row">
         <h1 id="sheetTitle"></h1>
@@ -273,6 +284,21 @@
       <div id="choices" hidden></div>
       <div id="details" hidden></div>
       <div id="preferences" hidden>
+        <h2>Practice comfort</h2>
+        <div class="panel">
+          <label class="row"
+            ><span>Follow easy counts<small>Leave off to breathe at your own pace.</small></span
+            ><input type="checkbox" id="paced"
+          /></label>
+          <label class="row"
+            ><span>Quiet practice<small>No sound or humming</small></span
+            ><input type="checkbox" id="quiet"
+          /></label>
+        </div>
+        <p class="note">
+          Sit somewhere safe. If pregnant, recovering from surgery or managing a health condition, ask a
+          clinician about paced breathing.
+        </p>
         <h2>Sound</h2>
         <div class="panel">
           <label class="row"

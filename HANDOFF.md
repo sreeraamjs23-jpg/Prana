@@ -1,7 +1,7 @@
-# Prāṇa · milestone 2
+# Prāṇa · milestone 3
 
-The Living Orb is complete locally on feature/guided-pranayama. Pause for taste feedback and permission for milestone 3. No push or public release. Read AGENTS.md and its guides. In this Cloud workspace, run `source ../work/m1/env.sh` from the checkout if available for JDK and SDK setup. See README.md for the portable setup.
+Character Discovery is complete locally on feature/guided-pranayama. Pause for founder feedback and permission for milestone 4. No push or public release. Read AGENTS.md and its guides. In this Cloud workspace run `source ../work/m1/env.sh` if present for JDK and SDK setup. See README.md for portable setup.
 
-- Preview 1.3 defaults to Bloom on fresh installs. Keep legacy choices. app/folds.mts and app/bloom.ts own the geometry and canvas. The existing clock drives all three views, cues and progress. Custom counts span 3–6 seconds. Old widget IDs 0 and 1 open a choice. All starts are explicit.
-- npm run check passed 18 unit/contract, 14 offline Chromium and 2 APK tests. Same signing certificate as 1.2. Android lint flags Gradle currency and JavaScript in the isolated WebView. Headless Chromium 156, 390 × 844 at 2×, 60 s after warmup, p95 16.8 ms, two frame gaps over 50 ms. Physical Android, TalkBack and device audio/haptics remain unverified.
-- Next is optional character discovery. Implement self-paced and quiet choices across the player, skips, a non-diagnostic ember, six original portraits and the three-breath trial. Keep the full path and Explore for milestone 4.
+- Preview 1.4 adds optional discovery, the six portraits, quiet and own-pace preferences and a three-breath trial using the existing player. Use #discover or #characters for direct entry. app/discovery.mts defines the matching rules, app/portraits.mts draws the art and app/src/main/assets/journey.js runs the flow. Keep ember timing and raw answers ephemeral.
+- npm run check passed 22 unit/contract, 28 offline Chromium and 2 APK tests. Same signing certificate as 1.3. Android lint flags Gradle currency and JavaScript in the isolated WebView. Physical phone, TalkBack, hardware haptics and teacher review are pending.
+- Next is Path and Explore. Migrate the version 1 path record, preserve spark as the first completed practice date and honour minutes, anchor and comfort choices. The three weekly themes are previews. Implement and test 126 invitations, daily continuity, five quick practices and optional private sharing previews. Never use a general session to advance a lesson.
