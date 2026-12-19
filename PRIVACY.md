@@ -1,0 +1,22 @@
+# Prāṇa · privacy and safety
+
+This notice covers the 1.5 preview, including the Android app, standalone HTML and browser preview.
+
+## What stays on the device
+
+- The app uses local storage for settings, the last rhythm, a chosen character, duration, morning or evening preference, pace and quiet choices. It saves practice dates, progress through 21 lessons, recent local completion keys to avoid duplicates, and up to 100 sessions with technique, time and duration. The recent list displays eight.
+- Answers and the optional exhale timer are used only during discovery. They are discarded when you leave. There is no microphone, camera, contact or location access. Sound is synthesised on the device. Android requests vibration permission and blocks WebView network loads.
+- There is no account, user tracking, ad service, analytics or cloud sync. If storage is unavailable the app can run in memory. Closing or reloading may lose that progress. Anyone with access to your unlocked device or browser profile might see your history.
+- The hosted web preview needs a connection to load. Its host may log ordinary requests including IP address, user agent and requested files. The app sends no quiz answers or session history to a server. The Android and downloaded HTML versions run offline.
+
+## Your choices
+
+Settings → Reset local data → Erase local data clears current app records and legacy hold records in that app or browser. Reset other installs separately. Browser clearing, private mode or uninstalling the app can also remove local history. There is no remote backup service from Prāṇa.
+
+Previewing an invitation creates the artwork and text locally. It contains no character, date, timing, completion key or answer. You choose whether to copy, save or share. The device clipboard, downloads, receiving app and anyone you send it to can keep copies outside Prāṇa. Resetting the app cannot withdraw those copies.
+
+## Practice safely
+
+Characters are creative prompts. Exhale timing is a touch timer, with no medical or diagnostic meaning. Choose your own pace whenever counts feel uncomfortable. Never practise while driving or in water. Consult a clinician before paced practice if you are pregnant, recovering from surgery or managing a health condition. Skip alternate nostrils with a blocked nose and humming with an ear or nose infection. Stop if dizzy, breathless or uncomfortable. Return to ordinary breathing. Seek medical help for severe or persistent symptoms.
+
+A public release needs the publisher's contact details, hosting policy and independent review of the practice guidance.

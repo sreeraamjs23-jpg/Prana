@@ -71,13 +71,14 @@ const journey = (() => {
   function leave() {
     if (!savedPath && !read('path', null)) storePath({})
     reset()
-    changeTab('sanctuary')
+    changeTab(pathChoice.character ? 'practice' : 'sanctuary')
     refreshSettings()
-    $('identity').focus()
+    if (tab === 'practice') trail.home()
+    else $('identity').focus()
   }
   function explore() {
     leave()
-    choosePractice(false)
+    changeTab('explore')
   }
   function back() {
     if (!stack.length) return leave()
@@ -311,14 +312,9 @@ const journey = (() => {
     selection = { ...pathChoice, source: 'saved' }
     show('reveal')
   }
-  function completed() {
-    const date = new Date()
-    const today = [
-      date.getFullYear(),
-      String(date.getMonth() + 1).padStart(2, '0'),
-      String(date.getDate()).padStart(2, '0'),
-    ].join('-')
-    storePath({ spark: pathChoice.spark || today })
+  let earnedSpark = false
+  function completed(earned) {
+    earnedSpark = earned
     clear()
     selection = { ...pathChoice, source: 'saved' }
     stack = [{ screen: 'reveal', selection, manual: -1 }]
@@ -326,11 +322,13 @@ const journey = (() => {
   }
   function closing() {
     const c = characters.find((item) => item.id === pathChoice.character)
-    $('journeyBody').innerHTML = `<div>${photo(c)}<div class="kicker">Day 1 · Spark earned</div>
+    $('journeyBody').innerHTML =
+      `<div>${photo(c)}<div class="kicker">${earnedSpark ? 'Day 1 · Spark earned' : 'Three breaths complete'}</div>
     <h1 id="journeyTitle">What felt comfortable?</h1><p>Take a moment. Let your breath settle.</p></div>
     <div><h2>Choose a time to return</h2><p>Optional · Saved here, without notifications</p>
     <div class="anchors">${button('morning', 'Morning', 'chip')}${button('evening', 'Evening', 'chip')}</div></div>
     <div class="journey-actions">${button('keepPace', 'Keep this pace', 'primary wide')}${button('easier', 'Go easier · Use my own pace', 'link')}${button('stopHere', 'Stop here')}</div>`
+    trail.offerShare($('journeyBody').querySelector('.journey-actions'))
     const mark = () => {
       for (const id of ['morning', 'evening'])
         $(id).setAttribute('aria-pressed', pathChoice.anchor === id)
@@ -361,7 +359,11 @@ const journey = (() => {
       return true
     }
     window.addEventListener('hashchange', route)
-    if (!route() && !sheet.open && !/^#preset=/.test(location.hash) && savedPath?.version !== 1) open()
+    if (!route() && !sheet.open && !location.hash && ![1, 2].includes(savedPath?.version)) open()
   }
-  return { init, badge, reset, back, interrupt, completed, returnToCard }
+  function pick() {
+    clear()
+    show('gallery')
+  }
+  return { init, badge, reset, back, interrupt, completed, returnToCard, pick, open }
 })()

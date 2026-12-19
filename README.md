@@ -1,4 +1,4 @@
-# Prāṇa
+# Prāṇa — Breath Studio
 
 A free, offline breathing guide for Android and the browser. No accounts, subscriptions, remote services, advertising or analytics. Every rhythm, sound and visual is available to everyone.
 
@@ -13,22 +13,34 @@ npm run build:web
 
 The web output lives in `app/build/web`. Serve that directory or open the local HTML. Edit the inputs in `app/src/main/assets` and the TypeScript workspaces. Rebuild after changes. First launch offers optional Character Discovery. Bloom is the default counted guide. A previous Classic or Wave selection is preserved.
 
-Use a current browser or up-to-date Android System WebView. The app bundles both landscapes, its vector art and its fonts. Audio is synthesised locally. Only vibration permission is requested on Android. Local storage holds your chosen character, time and comfort preferences, the date of the first Spark, your last rhythm and up to 100 completed sessions. Settings → Reset local data also clears older hold records.
+Use a current browser or up-to-date Android System WebView. The app bundles both landscapes, its vector art and its fonts. Audio is synthesised locally. Only vibration permission is requested on Android. Local storage holds your chosen character, time and comfort preferences, practice dates and path progress, your last rhythm and up to 100 completed sessions. Settings → Reset local data also clears older hold records.
 
 ## Character Discovery
 
-Choose **Breathe now** for a quiet, uncounted practice. **Explore practices** opens the five current techniques. Skip the whole introduction or individual prompts, or browse the six portraits directly. Reopen the experience from the brand at top left or the card under Practice. From a saved character use Choose another → Start discovery again. The web entries `#discover` and `#characters` open the introduction and gallery.
+Choose **Breathe now** for a quiet, uncounted practice. **Explore practices** opens the full library. Skip the whole introduction or individual prompts, or browse the six portraits directly. Reopen the experience from the brand at top left or the card under My Path. From a saved character use Choose another → Start discovery again. The web entries `#discover` and `#characters` open the introduction and gallery.
 
-The ember records only the time between touch and release or two taps. Cancelling, leaving the screen or switching apps discards it. Your intention selects the suggested character, with the first prompt as a fallback. You can override it. The app saves no individual answers or ember samples. Your preferred daily time is saved for the upcoming path. This preview shows three weekly themes and offers the first trial.
+The ember records only the time between touch and release or two taps. Cancelling, leaving the screen or switching apps discards it. Your intention selects the suggested character, with the first prompt as a fallback. You can override it. The app saves no individual answers or ember samples. Your preferred daily time is saved for My Path.
 
 **Follow easy counts** offers three in/out pairs lasting 18, 21 or 24 seconds, depending on the character. Own pace and unsure use a still guide with no countdown. Confirm when you have taken three breaths, or stop early without marking a completion. The first completed trial earns a Spark. Morning and Evening are optional local preferences with no notifications.
 
-## First practice
+## My Path and Explore
+
+A saved character opens My Path. Choose one, five, twelve or twenty minutes. Review today’s plan, shorten it, skip settling or opt into a variation before you start. Longer sessions can include short sets with rest. Use **Use my own pace** during counted lessons to let go of the count. A stop before completion earns no credit.
+
+The first finished trial or daily session earns day one. Completing a daily practice advances the path at most once per local date. Missed days cost nothing. Changing characters preserves progress. After 21 sessions you can start again and keep your practice history. One minute in Explore or Studio counts toward practice days without advancing a lesson.
+
+Open `#path`, `#studio` or `#explore` directly in the web build. A link such as `#practice=quiet-noise` opens a preview that waits for Begin. Explore offers one quiet minute, five short practices and five techniques. You can try counts once without changing your default. All eleven are available before discovery.
+
+After practice, preview an anonymous invitation. Copy the text, share text when supported or save a vertical PNG in a browser. Android offers the preview and text copy. Read [Privacy and safety](PRIVACY.md) for storage, deletion and sharing details.
+
+The original invitations and practice compiler are in `app/library.mts`. Local date and migration logic lives in `app/progress.mts`. The interface and postcard renderer are in `app/src/main/assets/path.js`.
+
+## First Studio practice
 
 1. Sit somewhere comfortable. Choose Settings → Follow easy counts to try **Sama Vritti** for ten gentle cycles, four seconds in and four seconds out. Stop if the timing feels uncomfortable. You can shorten the counts in **Studio**.
 2. Tap the practice title to choose a technique. Tap its description for instructions. Switch between Bloom, Classic and Wave during a counted practice. The moon dims the screen. The right opens Studio before you begin and stops an active session.
 3. Tap the centre to pause or resume. Hold it for two seconds to end. Double-tap to dim the guide, then tap to wake. Swipe up or down over the guide for volume.
-4. Open **Practice** for your recent sessions, background and safety guidance. Settings includes sound, light mode, haptics, Sanskrit labels and a reduced-motion option. Quiet practice disables sound and humming. The system's reduced-motion preference takes priority.
+4. Open **My Path** for your recent sessions, background and safety guidance. Settings includes sound, light mode, haptics, Sanskrit labels and a reduced-motion option. Quiet practice disables sound and humming. The system's reduced-motion preference takes priority.
 
 A minute target includes the last full cycle. For example, a one-minute target in Anulom Vilom takes 64 seconds. Switching tabs or putting the app in the background pauses the timer. Slider edits create a custom inhale and exhale from 3 to 6 seconds each in half-second steps, without technique-specific cues.
 

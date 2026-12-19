@@ -252,7 +252,7 @@ test('retired rhythms open a choice, preserving Wave and history until explicit 
   assert.deepEqual(await page.evaluate(() => window.pulses), [])
   await page.locator('[data-tab=practice]').dispatchEvent('click')
   assert.match(await page.locator('#history').textContent(), /Box breathing/)
-  await page.locator('[data-tab=studio]').dispatchEvent('click')
+  await page.locator('#adjust').dispatchEvent('click')
   assert.equal(await page.locator('#sliders input').count(), 2)
   assert.equal(await page.locator('#assessment,#ramp').count(), 0)
   const data = await page.evaluate(() => {
@@ -673,9 +673,9 @@ test('discovery keeps the selected practice visible at an uncounted pace', async
   const p = await open(t, { fresh: true })
   const result = await p.evaluate(() => {
     document.getElementById('exploreNow').click()
-    document.querySelectorAll('#choices .preset')[1].click()
-    document.getElementById('toggle').click()
-    window.frame(9000)
+    document.querySelector('[data-entry=anulom-vilom]').click()
+    document.getElementById('beginPlan').click()
+    window.frame(12000)
     return ['name', 'phase', 'number'].map((id) => document.getElementById(id).textContent)
   })
   assert.deepEqual(result, ['Anulom Vilom', 'Breathe', ''])
@@ -778,4 +778,258 @@ test('discovery honours dawn and reduced motion, restores keyboard access and ne
   })
   assert.match(state[0], /dawn.webp/)
   assert.deepEqual(state.slice(1), ['none', null])
+})
+async function returning(t, progress = {}) {
+  const p = await open(t, { fresh: true })
+  await p.evaluate((saved) => localStorage.setItem('path', JSON.stringify(saved)), {
+    version: 1,
+    character: 'spark',
+    minutes: 5,
+    anchor: 'evening',
+    spark: '2025-01-01',
+    paced: true,
+    ...progress,
+  })
+  await p.reload()
+  return p
+}
+test('path home migrates Spark, pauses and resumes a shortened lesson and protects against duplicate credit', async (t) => {
+  const p = await returning(t)
+  assert.equal(await p.locator('#practice').isVisible(), true)
+  assert.match(await p.locator('#today').textContent(), /Day 2/)
+  const r = await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    const text = (id) => document.getElementById(id).textContent
+    const before = localStorage.rhythm
+    click('planDay')
+    click('minute1')
+    click('beginPlan')
+    const start = text('phase')
+    window.frame(5000)
+    const counted = text('phase')
+    window.pausePractice()
+    window.frame(60000)
+    click('toggle')
+    window.frame(55000)
+    window.frame(60000)
+    const receipt = text('details')
+    click('done')
+    const home = text('today')
+    click('planDay')
+    click('minute1')
+    click('beginPlan')
+    window.frame(60000)
+    return [start, counted, receipt, home, JSON.parse(localStorage.path), localStorage.rhythm === before]
+  })
+  assert.equal(r[0], 'Settle')
+  assert.equal(r[1], 'Inhale')
+  assert.match(r[2], /Day 2/)
+  assert.match(r[3], /Day 2/)
+  assert.equal(r[4].lessons.length, 2)
+  assert.equal(r[4].active.length, 2)
+  assert.equal(r[5], true)
+})
+test('explore opens before discovery, no hidden content, own pace and quiet time count only toward continuity', async (t) => {
+  const p = await open(t, { fresh: true })
+  await p.locator('#exploreNow').dispatchEvent('click')
+  assert.equal(await p.locator('#explore').isVisible(), true)
+  assert.equal(await p.locator('[data-entry]').count(), 11)
+  const r = await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    document.querySelector('[data-entry=minute]').click()
+    click('beginPlan')
+    window.frame(60000)
+    click('done')
+    document.querySelector('[data-entry=lights-low]').click()
+    click('beginPlan')
+    const dim = !document.getElementById('dim').hidden
+    window.frame(240000)
+    return [dim, window.pulses, JSON.parse(localStorage.path)]
+  })
+  assert.deepEqual(r.slice(0, 2), [true, []])
+  assert.equal(r[2].active.length, 1)
+  assert.equal(r[2].lessons.length, 0)
+})
+test('path alternatives, switching to own pace and ending early leave no completion', async (t) => {
+  const p = await returning(t, {
+    version: 2,
+    lessons: Array.from({ length: 8 }, (_, i) => '2025-01-0' + (i + 1)),
+  })
+  const result = await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    click('planDay')
+    click('variation')
+    click('skipOpening')
+    click('beginPlan')
+    const first = document.getElementById('phase').textContent
+    window.frame(4000)
+    const second = document.getElementById('phase').textContent
+    click('letGo')
+    window.frame(9000)
+    const relaxed = document.getElementById('phase').textContent
+    click('adjust')
+    return [
+      first,
+      second,
+      relaxed,
+      JSON.parse(localStorage.path).lessons.length,
+      localStorage.getItem('sessions'),
+    ]
+  })
+  assert.deepEqual(result, ['Inhale left', 'Exhale right', 'Breathe', 8, null])
+})
+test('path stages and finished constellation support a deliberate repeat without erasing practice days', async (t) => {
+  const p = await returning(t, {
+    version: 2,
+    lessons: Array.from({ length: 21 }, (_, i) => '2025-01-' + String(i + 1).padStart(2, '0')),
+  })
+  assert.match(await p.locator('#today').textContent(), /Constellation/)
+  await p.evaluate(() => {
+    document.getElementById('repeatPath').click()
+    document.getElementById('confirmRepeat').click()
+  })
+  const state = await p.evaluate(() => JSON.parse(localStorage.path))
+  assert.equal(state.lessons.length, 0)
+  assert.equal(state.active.length, 21)
+})
+test('explore practice links require a deliberate start, including when storage is unavailable', async (t) => {
+  const p = await open(t, { fresh: true, denyStorage: true, hash: '#practice=quiet-noise' })
+  assert.equal(await p.locator('#sheetTitle').textContent(), 'Quiet the Noise')
+  assert.deepEqual(await p.evaluate(() => window.pulses), [])
+  await p.evaluate(() => {
+    document.getElementById('beginPlan').click()
+    window.frame(120000)
+    document.getElementById('done').click()
+    document.querySelector('[data-tab=practice]').click()
+  })
+  assert.match(await p.locator('#history').textContent(), /Quiet the Noise/)
+})
+test('path and library fit small screens with reachable controls and no horizontal overflow', async (t) => {
+  const p = await returning(t)
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [568, 320],
+    [1280, 800],
+  ]) {
+    await p.setViewportSize({ width, height })
+    const result = await p.evaluate(() => {
+      const problems = []
+      const check = (id) => {
+        const view = document.getElementById(id)
+        if (view.scrollWidth > view.clientWidth) problems.push(id + ' overflow')
+        for (const b of view.querySelectorAll('button')) {
+          if (b.offsetHeight && (b.offsetHeight < 48 || b.offsetWidth < 48))
+            problems.push(b.id || b.textContent)
+        }
+      }
+      document.querySelector('[data-tab=practice]').click()
+      check('practice')
+      if (
+        document.getElementById('allPractices').getBoundingClientRect().bottom >
+        document.getElementById('practice').getBoundingClientRect().bottom + 1
+      )
+        problems.push('Explore below fold')
+      document.getElementById('allPractices').click()
+      check('explore')
+      return problems
+    })
+    assert.deepEqual(result, [], width + 'px ' + result.join(','))
+  }
+})
+test('path invitation is local, anonymous and previewed before any export', async (t) => {
+  const p = await returning(t)
+  const before = await p.evaluate(() => {
+    window.shares = []
+    Object.defineProperty(navigator, 'share', {
+      value: async (payload) => window.shares.push(payload.text),
+    })
+    const click = (id) => document.getElementById(id).click()
+    click('planDay')
+    click('minute1')
+    click('beginPlan')
+    window.frame(60000)
+    click('previewInvite')
+    return window.shares
+  })
+  assert.deepEqual(before, [])
+  await p.waitForFunction(() => document.querySelector('#postcard')?.naturalWidth > 0, null, {
+    polling: 50,
+    timeout: 5000,
+  })
+  const result = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    el('sendText').click()
+    return [
+      el('postcard').naturalWidth,
+      el('postcard').naturalHeight,
+      el('postcard').src.slice(0, 22),
+      el('inviteText').value,
+      window.shares,
+    ]
+  })
+  assert.deepEqual(result.slice(0, 3), [1080, 1920, 'data:image/png;base64,'])
+  assert.match(result[3], /Prāṇa/)
+  assert.doesNotMatch(result[3], /spark|evening|day|2025|https?:|seat|\d/i)
+  assert.deepEqual(result[4], [result[3]])
+})
+test('explore gives a local privacy explanation and technique precautions before starting', async (t) => {
+  const p = await open(t, { fresh: true, hash: '#explore' })
+  await p.evaluate(() => document.getElementById('readPrivacy').click())
+  assert.match(await p.locator('#details').textContent(), /100/)
+  assert.match(await p.locator('#details').textContent(), /Reset local data/)
+  await p.evaluate(() => {
+    document.getElementById('dismiss').click()
+    document.querySelector('[data-entry=quiet-noise]').click()
+  })
+  assert.match(await p.locator('#details').textContent(), /ear infection/)
+})
+test('path saves ritual and progress across a character change, repeated trial and reset', async (t) => {
+  const p = await returning(t)
+  const r = await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    click('schedule')
+    document.querySelector('[data-time="12"]').click()
+    document.querySelector('[data-anchor="Morning"]').click()
+    click('saveRitual')
+    click('changeDirection')
+    document.querySelector('[data-character="1"]').click()
+    click('trial')
+    window.frame(25000)
+    const result = [
+      JSON.parse(localStorage.path),
+      document.querySelector('#journeyBody .kicker').textContent,
+    ]
+    click('keepPace')
+    click('settings')
+    click('reset')
+    click('confirmReset')
+    return [...result, localStorage.getItem('path'), localStorage.getItem('sessions')]
+  })
+  assert.deepEqual(
+    [r[0].character, r[0].anchor, r[0].minutes, r[0].lessons.length],
+    ['giant', 'morning', 12, 1],
+  )
+  assert.doesNotMatch(r[1], /Day 1/)
+  assert.deepEqual(r.slice(2), [null, null])
+})
+test('explore links from the open introduction and quiet humming alternative', async (t) => {
+  const p = await open(t, { fresh: true })
+  await p.evaluate(() => {
+    location.hash = '#explore'
+  })
+  await p.waitForFunction(() => !document.getElementById('explore').hidden, null, {
+    polling: 50,
+    timeout: 1200,
+  })
+  const text = await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    click('settings')
+    click('quiet')
+    click('dismiss')
+    document.querySelector('[data-entry=bhramari]').click()
+    return document.getElementById('details').textContent
+  })
+  assert.match(text, /Quiet practice/)
+  assert.doesNotMatch(text, /hum gently/)
 })

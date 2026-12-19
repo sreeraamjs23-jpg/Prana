@@ -109,6 +109,6 @@ function position(plan, seconds) {
 function fullness(step, t) {
   const x = Math.min(1, Math.max(0, (t - step.start) / (step.end - step.start)))
   const curve = x * x * (3 - 2 * x)
-  return [curve, 1, 1 - curve, 0][step.kind]
+  return [curve, 1, 1 - curve, 0, 0][step.kind]
 }
 if (typeof module !== 'undefined') module.exports = { practices, buildPlan, position, fullness }

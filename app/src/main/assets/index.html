@@ -4,12 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#0b141f" />
-    <title>Prāṇa · Breathing practice</title>
+    <title>Prāṇa — Breath Studio · Breathwork &amp; Pranayama</title>
     <link rel="stylesheet" href="style.css" />
     <script defer src="factory.js"></script>
     <script defer src="rhythm.js"></script>
     <script defer src="guide.js"></script>
     <script defer src="journey.js"></script>
+    <script defer src="path.js"></script>
     <script defer src="app.js"></script>
   </head>
   <body>
@@ -87,6 +88,11 @@
           <circle cx="12" cy="12" r="5" />
           <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2" />
         </symbol>
+        <symbol id="compass" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" />
+          <path d="m17 7-3 7-7 3 3-7z" />
+        </symbol>
+        <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></symbol>
         <symbol id="wind" viewBox="0 0 24 24">
           <path d="M3 8h9a3 3 0 1 0-3-3m-7 7h17a3 3 0 1 0-3-3M4 16h9a3 3 0 1 1-3 3" />
         </symbol>
@@ -98,14 +104,14 @@
         <svg><use href="#lotus" /></svg>Prāṇa
       </button>
       <nav aria-label="Main">
-        <button data-tab="sanctuary" aria-current="page">
-          <svg><use href="#home" /></svg>Sanctuary
-        </button>
-        <button data-tab="studio">
-          <svg><use href="#tune" /></svg>Studio
-        </button>
         <button data-tab="practice">
-          <svg><use href="#stats" /></svg>Practice
+          <svg><use href="#lotus" /></svg>My Path
+        </button>
+        <button data-tab="sanctuary" aria-current="page">
+          <svg><use href="#home" /></svg>Studio
+        </button>
+        <button data-tab="explore">
+          <svg><use href="#compass" /></svg>Explore
         </button>
       </nav>
       <div class="tools">
@@ -166,6 +172,7 @@
           </div>
         </div>
         <div class="lower">
+          <button class="chip" id="letGo" hidden>Use my own pace</button>
           <div id="summary"></div>
           <button class="chip" id="completeFree" hidden>Finish practice</button>
           <div class="controls">
@@ -215,14 +222,26 @@
           </div>
         </div>
       </section>
-      <section id="practice" hidden class="scroll">
-        <div class="content narrow">
-          <h1>Practice</h1>
+      <section id="explore" class="scroll" hidden aria-label="Explore"></section>
+      <section id="practice" hidden class="scroll" aria-label="My Path">
+        <div id="today"></div>
+        <div class="content narrow path-more">
+          <div id="calendar"></div>
+          <h2>My character</h2>
           <button id="pathCard" class="preset panel"></button>
+          <h2>Recent practice</h2>
           <p>Your sessions stay on this device.</p>
           <div class="panel" id="history"></div>
           <h2>Practice guide</h2>
           <div class="panel">
+            <details>
+              <summary>Kaya Kalpa</summary>
+              <p>
+                Vethathiri Maharishi’s Kaya Kalpa is a teacher-led practice in the SKY tradition. Seek a
+                qualified instructor for personal guidance. This studio offers simple breathing practices
+                and reflection only.
+              </p>
+            </details>
             <details open>
               <summary>Before you begin</summary>
               <p>
@@ -328,6 +347,7 @@
             ><input type="checkbox" id="reduce"
           /></label>
         </div>
+        <button class="chip wide" id="privacy">Privacy &amp; safety</button>
         <button class="chip wide" id="reset">Reset local data</button>
         <p class="foot">Prāṇa · Free forever</p>
       </div>
