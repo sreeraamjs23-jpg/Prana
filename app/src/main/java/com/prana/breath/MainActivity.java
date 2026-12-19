@@ -6,19 +6,24 @@ import android.os.*;
 import android.view.WindowManager;
 import android.webkit.*;
 import android.view.WindowInsets;
-import org.json.JSONArray;
+import android.window.OnBackInvokedDispatcher;
 
 public class MainActivity extends Activity {
     WebView w;
     class Bridge {
-        @JavascriptInterface public void vibrate(String p) {
+        @JavascriptInterface public void pulse(String name) {
+            long[] timings;
+            if ("single".equals(name)) timings = new long[]{0, 28};
+            else if ("double".equals(name)) timings = new long[]{0, 22, 60, 22};
+            else return;
+            Vibrator v = getSystemService(Vibrator.class);
             try {
-                JSONArray a = new JSONArray(p);
-                long[] t = new long[a.length() + 1];
-                for (int i = 0; i < a.length(); i++) t[i + 1] = (long) a.getDouble(i);
-                Vibrator v = getSystemService(Vibrator.class);
-                if (v != null) v.vibrate(VibrationEffect.createWaveform(t, -1));
-            } catch (Exception e) {}
+                if (v != null && v.hasVibrator()) {
+                    v.vibrate(VibrationEffect.createWaveform(timings, -1));
+                }
+            } catch (SecurityException ignored) {
+                // A disabled optional capability must not stop the session.
+            }
         }
     }
     @Override protected void onCreate(Bundle b) {
@@ -30,6 +35,10 @@ public class MainActivity extends Activity {
         w.setBackgroundColor(Color.parseColor("#09121D"));
         WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
+        // Android packaged assets are available even with filesystem access disabled.
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setBlockNetworkLoads(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         w.addJavascriptInterface(new Bridge(), "Android");
         w.setWebViewClient(new WebViewClient() {
@@ -46,6 +55,10 @@ public class MainActivity extends Activity {
                 return insets;
             });
         }
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
+        }
         setContentView(w);
         load(getIntent());
     }
@@ -58,14 +71,20 @@ public class MainActivity extends Activity {
         super.onResume();
         w.onResume();
     }
+    // API 26–32 need the old callback. API 33+ uses the registered dispatcher above.
+    @android.annotation.SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed() {
+        if (Build.VERSION.SDK_INT < 33) handleBack();
+        else super.onBackPressed();
+    }
+    private void handleBack() {
         w.evaluateJavascript("window.handleBack && window.handleBack()", handled -> {
             if (!"true".equals(handled)) finish();
         });
     }
     void load(Intent i) {
         int p = i == null ? -1 : i.getIntExtra("preset", -1);
-        w.loadUrl("file:///android_asset/index.html?t=" + System.nanoTime() + (p >= 0 ? "#preset=" + p : ""));
+        w.loadUrl("file:///android_asset/index.html?t=" + System.nanoTime() + (p >= 0 && p < 4 ? "#preset=" + p : ""));
     }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); load(i); }
 }

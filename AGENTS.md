@@ -5,7 +5,7 @@ Read TASTE.md, FACTORY_BLUEPRINT.md and REFERENCE_REPOS.md at the start of each 
 ## Decision rights
 
 - The founder owns taste, product direction, scope exceptions, publication and spending. Exercise engineering judgment. Point out tradeoffs and recommend a decision. Ask only when a material choice remains. Aim for a two-hour weekly founder budget.
-- The design is pending until the founder explicitly says `APPROVED` for this blueprint. Before then limit work to research, planning and validating the existing baseline. After approval start with the shared core. Pause after **each** milestone for one taste check and permission to continue.
+- The founder approved the blueprint. Only execute the current authorized milestone. Pause after **each** milestone for one taste check and permission to continue.
 - Three V1 features per app. A fourth needs an explicit override. All features free forever. Infrastructure ceiling $0/month. Never start trials, add billing, require accounts, transmit private data, publish or push without authorization.
 - Verify the current worktree, tools, commands, paths, versions, licenses and source claims. Preserve unrelated changes. No automatic repo-wide migrations. A feature branch is not a release.
 
@@ -19,23 +19,21 @@ Use the analysis, UX, architecture and acceptance sections of the blueprint as t
 4. Inspect the diff against the blueprint, TASTE.md, accessibility, privacy, motion and clinical boundaries. Resolve critical and important findings, then repeat checks. Review separately for spec coverage and code quality.
 5. Report shipped paths and passing checks, proactive improvements, one specific taste check and an exact next prompt. Update HANDOFF.md for long sessions.
 
-## Commands verified against the pre-factory checkout
+## Verified Factory Core checks
 
-Run in the Prana repository with Node and the sibling Cloud work directory available. Stop if prerequisites differ. These transitional commands cover a narrow lint set, the pure JS timeline typecheck, the existing API 34 **preview** build, tests and signature. The build refreshes the private preview APK. Never publish it as a release.
+Use a POSIX shell, Node 24, npm, JDK 21, unzip, Android SDK platform 36, build-tools 36.0.0 and platform-tools. Set JAVA_HOME and ANDROID_HOME and put the build tools on PATH. Set CHROMIUM_PATH if Chromium is outside /usr/bin and the Playwright cache. Use the committed Gradle wrapper. Never build the loose root Java/XML copies.
 
 ```sh
 set -e
 git status -sb
-../work/phase2/node_modules/.bin/eslint --no-config-lookup --rule 'no-unreachable:error' --rule 'no-constant-condition:error' --rule 'no-dupe-keys:error' app/src/main/assets/*.js tests/*.js
-../work/phase2/node_modules/.bin/tsc --allowJs --checkJs --strict false --noEmit --skipLibCheck --target es2022 --module nodenext --types node --typeRoots ../work/phase2/node_modules/@types app/src/main/assets/rhythm.js
-(cd ../work && bash apk.sh)
-node --test tests/rhythm.test.js
-../work/android-14/apksigner verify --verbose ../work/preview/downloads/Prana.apk
+npm ci
+npm run check
+apksigner verify --verbose app/build/outputs/apk/debug/app-debug.apk
 git diff --check
 wc -c AGENTS.md TASTE.md REFERENCE_REPOS.md FACTORY_BLUEPRINT.md HANDOFF.md
 ```
 
-The scratch tooling lives outside Git. The current project has no root npm scripts. In milestone 1 turn these checks into pinned, portable workspace scripts, including strict TypeScript checks on new code, Android lint, WebView smoke coverage and a reproducible Android build. Replace the above commands only after executing their replacements. Do not claim API 36 parity from the API 34 preview. Read app/build.gradle and .github/workflows/build.yml for the mismatch.
+`npm run check` runs `npm run lint`, `npm run typecheck`, `npm run build`, `npm test`, then `npm run test:apk`. The Android build runs `npm run build:web` via Gradle and performs Android lint. Tests use Node and offline headless Chromium with an Android bridge simulation. Strict typing covers the TS workspace, with a separate JS check for rhythm.js. The browser suite is not a physical WebView test. Use the same pipeline in CI. Never deploy preview keys.
 
 ## Security and release gates
 

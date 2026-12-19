@@ -1,45 +1,25 @@
-name: Build APK
-on: { push: {}, workflow_dispatch: {} }
+name: Prana checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
 jobs:
-  build:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Test breathing timelines
-        run: node --test tests/rhythm.test.js
-      - name: Assemble project
-        run: |
-          set -euo pipefail
-          B=proj/app/src/main
-          mkdir -p "$B"
-          cp -R app/src/main/. "$B/"
-          cat > proj/settings.gradle <<'E'
-          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
-          rootProject.name = "Prana"
-          include ':app'
-          E
-          cat > proj/build.gradle <<'E'
-          plugins { id 'com.android.application' version '8.5.2' apply false }
-          E
-          cat > proj/gradle.properties <<'E'
-          android.useAndroidX=true
-          org.gradle.jvmargs=-Xmx2g
-          E
-          cat > proj/app/build.gradle <<'E'
-          plugins { id 'com.android.application' }
-          android {
-              namespace 'com.prana.breath'
-              compileSdk 34
-              defaultConfig { applicationId 'com.prana.breath'; minSdk 26; targetSdk 34; versionCode 2; versionName '1.1' }
-              compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
-          }
-          E
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: '17' }
+        with: { distribution: temurin, java-version: '21' }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: '8.7' }
-      - run: gradle assembleDebug --no-daemon
-        working-directory: proj
+      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - run: npm ci
+      - run: npx --no-install playwright-core install --with-deps --only-shell chromium
+      - run: npm run check
       - uses: actions/upload-artifact@v4
-        with: { name: Prana-APK, path: proj/app/build/outputs/apk/debug/app-debug.apk }
+        with:
+          name: Prana-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

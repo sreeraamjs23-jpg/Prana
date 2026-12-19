@@ -1,0 +1,6 @@
+{
+  "name": "@factory/core",
+  "private": true,
+  "type": "module",
+  "exports": "./clock.ts"
+}

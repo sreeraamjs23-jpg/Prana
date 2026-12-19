@@ -4,11 +4,14 @@ A free, offline breathing guide for Android and the browser. No accounts, subscr
 
 ## Try it
 
-Open `index.html` from an extracted copy or run the following command from the repository root and visit [localhost](http://localhost:3000).
+Open the standalone HTML download offline, or open `index.html` in the prepared source ZIP. From a fresh checkout use Node 24 and npm. Build before opening the root entry.
 
 ```sh
-python3 -m http.server 3000 --directory app/src/main/assets
+npm ci
+npm run build:web
 ```
+
+The web output lives in `app/build/web`. Serve that directory or open the local HTML. Edit the inputs in `app/src/main/assets` and the TypeScript workspaces. Rebuild after changes. The preview currently uses Classic and Wave. Bloom is scheduled for the next milestone.
 
 Use a current browser or up-to-date Android System WebView. The app bundles both landscapes, its vector art and its fonts. Audio is synthesised locally. Only vibration permission is requested on Android. Local storage holds preferences, your last rhythm, up to 100 completed sessions and 12 optional hold times. Clearing the app data removes them.
 
@@ -23,13 +26,22 @@ A minute target includes the last full cycle. For example, a one-minute target i
 
 ## Android
 
-Open the project in Android Studio with SDK 36 and JDK 17 or later. Run `./gradlew :app:assembleDebug` on Linux or macOS. The existing Build APK workflow uses its own API 34 build environment and packages the same source tree under `app/src/main`. Its artifact is named Prana-APK. The root HTML entry only forwards to the packaged UI. Old loose files outside the Android module are not build inputs.
+Use a POSIX shell with JDK 21, Android SDK platform 36, build-tools 36.0.0, platform-tools and unzip. Set JAVA_HOME and ANDROID_HOME. Use a current Chromium browser in /usr/bin, set CHROMIUM_PATH to your browser executable, or install Playwright Chromium as in the checked-in workflow. After `npm ci`, run the full local and CI pipeline with the following command.
 
-The separate test APK is labelled Prāṇa Preview and uses `com.prana.breath.preview`. The repository retains the regular app ID `com.prana.breath`. Debug packages are for device testing. Keep a stable private signing key for a future public release.
+```sh
+npm run check
+```
+
+This runs ESLint, strict TypeScript for new packages and app entry, a JavaScript check for rhythm.js, Gradle assembly and Android lint, Node unit checks, offline browser scenarios and an APK contents check. Vite builds the shared code as a local script for the WebView. The Gradle pre-build task stages it together with the app assets. CI uses this same project. Run `npm run build` to rebuild an APK before running tests independently. Use `npm run build:web` followed by `npm test` for the browser and unit checks alone.
+
+The debug package at `app/build/outputs/apk/debug/app-debug.apk` is labelled Prāṇa Preview and uses `com.prana.breath.preview`. The production ID remains `com.prana.breath`. Private preview APKs can upgrade earlier previews signed by the same key. Independently built debug APKs may have different signing keys. Never distribute a debug APK as a release.
 
 ## Development
 
-- The practice definitions and clock math live in `app/src/main/assets/rhythm.js`. Run `node --test tests/rhythm.test.js` with Node 20 or newer.
+- `packages/core/clock.ts` owns monotonic elapsed time in milliseconds. `packages/device/browser.ts` isolates native and web callbacks. The app workspace exposes them through `app/factory.ts`. The breathing plan in `app/src/main/assets/rhythm.js` uses seconds.
+- The two legacy widget rhythms that include breath holds wait for an explicit start. Full legacy migration is planned for milestone 2.
+- Browser tests simulate the Android bridge under offline Chromium. They cannot verify hardware haptics, real WebView compatibility or frame pacing.
+
 - `guide.js` draws the orb texture on setup and theme changes. The wave and orb sample the same breath curve. `app.js` drives sessions from absolute elapsed time. It skips missed cues after a frame delay.
 - Before release, check on a physical phone with headphones and the widget. Verify the four alternate-nostril phases, audio interruptions, system back, vibration, background and resume, and reduced motion.
 - [Research and design notes](RESEARCH.md) explain which elements are traditional, which are app choices and where to read further. Lora and DM Sans are bundled under the SIL Open Font License. See `app/src/main/assets/fonts`.

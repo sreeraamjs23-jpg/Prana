@@ -1,6 +1,6 @@
 # Prāṇa · the first Free App Factory release
 
-**Phase 2 proposal · awaiting founder approval.**
+**Approved blueprint · milestone progress below.**
 
 ## Product decision
 
@@ -98,7 +98,7 @@ Use stable practice IDs and versioned records. Resolve intent, preferences and c
 
 ## Milestones · one approval at a time
 
-- [ ] **1 · Factory core.** Preserve a baseline, introduce portable lint, strict types, unit and browser checks, a shared clock and minimal Android adapter. Prove offline launch, a pause across a delayed frame and an unchanged Classic view. Reconcile the Android build paths.
+- [x] **1 · Factory core.** Preserve a baseline, introduce portable lint, strict types, unit and browser checks, a shared clock and minimal Android adapter. Prove offline launch, a pause across a delayed frame and an unchanged Classic view. Reconcile the Android build paths.
 - [ ] **2 · Living orb and player.** Compare Bloom, Classic and Wave in the same session. Test geometry, readability, reduced motion, controls, audio sync, all entry points and migration away from unsafe defaults.
 - [ ] **3 · Character discovery.** Verify optional onboarding, six reachable portraits, transparent matching, accessibility, three real breaths and a clean skip from every screen.
 - [ ] **4 · Path and Explore.** Validate all 126 character/day combinations, five quick practices, anchor preferences, continuity, offline history, safety fallbacks, share preview and reset.

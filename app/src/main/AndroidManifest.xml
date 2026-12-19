@@ -5,7 +5,9 @@
 
     <application
         android:allowBackup="false"
-        android:label="Prāṇa"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:label="${appLabel}"
         android:icon="@mipmap/ic_launcher"
         android:hardwareAccelerated="true"
         android:supportsRtl="true">
@@ -26,7 +28,7 @@
         <receiver
             android:name=".BreathWidget"
             android:exported="true"
-            android:label="Prāṇa Quick Breath">
+            android:label="${appLabel} Quick Breath">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

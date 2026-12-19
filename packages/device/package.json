@@ -1,0 +1,6 @@
+{
+  "name": "@factory/device",
+  "private": true,
+  "type": "module",
+  "exports": "./browser.ts"
+}

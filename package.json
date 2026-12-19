@@ -1,0 +1,30 @@
+{
+  "name": "free-app-factory",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "app",
+    "packages/*"
+  ],
+  "scripts": {
+    "lint": "eslint packages app/factory.ts app/vite.config.ts app/src/main/assets tests eslint.config.mjs",
+    "typecheck": "tsc --noEmit && tsc --noEmit --allowJs --checkJs --target es2022 --module nodenext --types node app/src/main/assets/rhythm.js",
+    "build:web": "npm run build --workspace @factory/prana",
+    "build": "./gradlew --project-cache-dir .gradle/factory :app:assembleDebug :app:lintDebug --console=plain",
+    "test:unit": "node --test tests/*.test.js tests/*.test.mjs",
+    "test:browser": "node --test tests/browser.mjs",
+    "test": "npm run test:unit && npm run test:browser",
+    "check": "npm run lint && npm run typecheck && npm run build && npm test && npm run test:apk",
+    "test:apk": "node --test tests/apk.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@typescript-eslint/parser": "8.76.0",
+    "eslint": "10.17.0",
+    "playwright-core": "1.66.1",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  }
+}

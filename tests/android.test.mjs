@@ -1,0 +1,47 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+const read = (file) => readFileSync(file, 'utf8')
+
+test('Android build uses generated web assets, same CLI and CI project', () => {
+  const gradle = read('app/build.gradle')
+  const workflow = read('.github/workflows/build.yml')
+  assert.match(gradle, /assets.srcDirs.*build\/web/)
+  assert.match(gradle, /dependsOn.*buildWeb/)
+  assert.match(workflow, /npm run check/)
+  assert.doesNotMatch(workflow, /cat > proj|gradle-version:/)
+})
+
+test('Android bridge exposes one bounded pulse method and blocks external navigation', () => {
+  const src = read('app/src/main/java/com/prana/breath/MainActivity.java')
+  assert.equal(src.match(/@JavascriptInterface/g)?.length, 1)
+  assert.match(src, /void pulse\(String/)
+  assert.doesNotMatch(src, /JSONArray/)
+  assert.match(src, /setAllowFileAccess\(false\)/)
+  assert.match(src, /setAllowContentAccess\(false\)/)
+  assert.match(src, /setBlockNetworkLoads\(true\)/)
+  assert.match(src, /shouldOverrideUrlLoading[^}]+return true/)
+  const manifest = read('app/src/main/AndroidManifest.xml')
+  assert.deepEqual(
+    [...manifest.matchAll(/uses-permission android:name="([^"]+)"/g)].map((m) => m[1]),
+    ['android.permission.VIBRATE'],
+  )
+})
+
+test('new and legacy Back handlers coexist, WebView state stays out of Android backups', () => {
+  const src = read('app/src/main/java/com/prana/breath/MainActivity.java')
+  assert.match(src, /registerOnBackInvokedCallback\([\s\S]+?this::handleBack/)
+  assert.match(src, /SDK_INT < 33\) handleBack\(\)/)
+  const manifest = read('app/src/main/AndroidManifest.xml')
+  assert.match(manifest, /allowBackup="false"/)
+  assert.match(manifest, /fullBackupContent="false"/)
+  assert.match(manifest, /dataExtractionRules="@xml\/data_extraction_rules"/)
+  const rules = read('app/src/main/res/xml/data_extraction_rules.xml')
+  for (const channel of ['cloud-backup', 'device-transfer']) {
+    const policy = rules.split('<' + channel + '>')[1].split('</' + channel + '>')[0]
+    for (const domain of ['root', 'file', 'database', 'sharedpref', 'external']) {
+      assert.ok(policy.includes('exclude domain="' + domain + '" path="."'), domain)
+    }
+  }
+})

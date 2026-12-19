@@ -56,8 +56,26 @@ let draft,
   frameId,
   tab = 'sanctuary',
   toastTimer
-const historyLog = read('sessions', [])
-const holds = read('bolt', [])
+const savedHistory = read('sessions', [])
+const historyLog = Array.isArray(savedHistory)
+  ? savedHistory
+      .filter(
+        (record) =>
+          Number.isInteger(record?.id) &&
+          record.id >= -1 &&
+          record.id < practices.length &&
+          Number.isSafeInteger(record.time) &&
+          record.time >= 0 &&
+          record.time <= 8640000000000000 &&
+          Number.isFinite(record.length) &&
+          record.length > 0,
+      )
+      .slice(0, 100)
+  : []
+const savedHolds = read('bolt', [])
+const holds = Array.isArray(savedHolds)
+  ? savedHolds.filter((value) => Number.isFinite(value) && value >= 0).slice(-12)
+  : []
 const sheet = $('sheet')
 const clock = (value) => {
   const t = Math.ceil(value)
@@ -95,11 +113,7 @@ function silence() {
 }
 function cue(step, seconds, preview = false) {
   if (!preview && settings.haptic) {
-    const pattern = step.kind === 2 ? [22, 60, 22] : [28]
-    try {
-      if (window.Android) window.Android.vibrate(JSON.stringify(pattern))
-      else navigator.vibrate?.(pattern)
-    } catch {}
+    PranaFactory.pulse(window, step.kind === 2 ? 'double' : 'single')
   }
   if (settings.muted || !settings.volume || seconds < 0.1) return
   try {
@@ -218,7 +232,7 @@ $('view').onclick = () => {
 }
 
 function modal(id, title) {
-  if (session && !session.paused) pause()
+  if (session && !session.timer.paused) pause()
   press = null
   cancelHold()
   for (const item of ['preferences', 'choices', 'details']) $(item).hidden = item !== id
@@ -278,7 +292,7 @@ $('picker').onclick = () => {
 }
 function changeTab(next) {
   if (tab === next) return
-  if (session && !session.paused) pause()
+  if (session && !session.timer.paused) pause()
   press = null
   cancelHold()
   tab = next
@@ -375,7 +389,7 @@ function apply(next) {
   end()
 }
 function updateControls() {
-  const running = session && !session.paused
+  const running = session && !session.timer.paused
   $('picker').disabled = !!session
   $('toggle').innerHTML =
     icon(running ? 'pause' : 'play') + (session ? (running ? 'Pause' : 'Resume') : 'Begin practice')
@@ -410,15 +424,14 @@ function finish() {
 }
 function start() {
   const now = performance.now()
-  session = { origin: now, elapsed: 0, paused: false, index: -1 }
+  session = { timer: new PranaFactory.SessionClock(now), index: -1 }
   updateControls()
   tick(now)
 }
 function pause() {
-  if (!session || session.paused) return
-  session.elapsed = (performance.now() - session.origin) / 1000
-  if (session.elapsed >= plan.duration) return finish()
-  session.paused = true
+  if (!session || session.timer.paused) return
+  session.timer.pause(performance.now())
+  if (session.timer.elapsed / 1000 >= plan.duration) return finish()
   cancelAnimationFrame(frameId)
   silence()
   $('dim').hidden = true
@@ -427,15 +440,13 @@ function pause() {
 }
 function resume() {
   const now = performance.now()
-  session.origin = now - session.elapsed * 1000
-  session.paused = false
-  session.index = -1
+  session.timer.resume(now)
   updateControls()
   tick(now)
 }
 function toggle() {
   if (!session) start()
-  else if (session.paused) resume()
+  else if (session.timer.paused) resume()
   else pause()
 }
 $('toggle').onclick = toggle
@@ -443,21 +454,21 @@ $('adjust').onclick = () => (session ? end() : changeTab('studio'))
 
 // Sample an absolute timeline instead of incrementing a timer on each frame.
 function tick(now) {
-  if (!session || session.paused) return
-  session.elapsed = Math.max(session.elapsed, (now - session.origin) / 1000)
-  if (session.elapsed >= plan.duration) return finish()
-  const index = position(plan, session.elapsed)
+  if (!session || session.timer.paused) return
+  const elapsed = session.timer.sample(now) / 1000
+  if (elapsed >= plan.duration) return finish()
+  const index = position(plan, elapsed)
   if (index !== session.index) {
     session.index = index
     const step = plan.phases[index]
-    cue(step, step.end - session.elapsed)
+    cue(step, step.end - elapsed)
   }
   render()
   frameId = requestAnimationFrame(tick)
 }
 function render() {
   if (tab !== 'sanctuary') return
-  const time = session?.elapsed || 0
+  const time = session ? session.timer.elapsed / 1000 : 0
   const step = plan.phases[position(plan, time)]
   const fraction = (reduced() ? Math.floor(time) : time) / plan.duration
   let label = 'Ready'
@@ -465,7 +476,7 @@ function render() {
     label = (settings.sanskrit ? sanskrit : phaseNames)[step.kind]
     if (step.hum) label = settings.sanskrit ? label + ' · Hum' : 'Hum out'
     if (step.nostril) label += ' ' + step.nostril
-    if (session.paused) label = 'Paused'
+    if (session.timer.paused) label = 'Paused'
   }
   content('number', session ? String(Math.ceil(step.end - time)) : '')
   content('phase', label)
@@ -512,19 +523,14 @@ function background() {
   cancelHold()
   silence()
 }
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) background()
-})
-window.addEventListener('pagehide', background)
-window.pausePractice = background
-window.handleBack = () => {
+PranaFactory.bindLifecycle(window, background, () => {
   if (sheet.open) sheet.close()
   else if (!$('dim').hidden) $('dim').hidden = true
   else if (tab !== 'sanctuary') changeTab('sanctuary')
-  else if (session) session.paused ? end() : pause()
+  else if (session) session.timer.paused ? end() : pause()
   else return false
   return true
-}
+})
 document.addEventListener('keydown', (event) => {
   if (sheet.open || event.repeat) return
   if (event.key === 'Escape') window.handleBack()
@@ -577,11 +583,11 @@ $('visual').onpointerup = () => {
     $('dim').hidden = false
   } else {
     lastTap = now
-    const wasPaused = session.paused
+    const wasPaused = session.timer.paused
     tapTimer = setTimeout(() => {
       if (
         gesture.session === session &&
-        session.paused === wasPaused &&
+        session.timer.paused === wasPaused &&
         tab === 'sanctuary' &&
         !sheet.open
       )
@@ -644,4 +650,7 @@ $('hold').onclick = () => {
 refreshSettings()
 const widget = /^#preset=([0-3])$/.exec(location.hash)
 apply(widget ? preset([5, 6, 1, 4][Number(widget[1])]) : config)
-if (widget) start()
+// Exported Android intents and browser fragments can select a legacy hold preset.
+// Require an explicit start for those sessions, even through an old shortcut.
+if (widget && !config.pattern[1] && !config.pattern[3]) start()
+else if (widget) announce('This rhythm includes holds. Choose an easier practice if unsure.')
