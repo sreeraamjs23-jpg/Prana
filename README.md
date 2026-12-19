@@ -11,18 +11,18 @@ npm ci
 npm run build:web
 ```
 
-The web output lives in `app/build/web`. Serve that directory or open the local HTML. Edit the inputs in `app/src/main/assets` and the TypeScript workspaces. Rebuild after changes. The preview currently uses Classic and Wave. Bloom is scheduled for the next milestone.
+The web output lives in `app/build/web`. Serve that directory or open the local HTML. Edit the inputs in `app/src/main/assets` and the TypeScript workspaces. Rebuild after changes. New previews open on Bloom. A previous Classic or Wave selection is preserved.
 
-Use a current browser or up-to-date Android System WebView. The app bundles both landscapes, its vector art and its fonts. Audio is synthesised locally. Only vibration permission is requested on Android. Local storage holds preferences, your last rhythm, up to 100 completed sessions and 12 optional hold times. Clearing the app data removes them.
+Use a current browser or up-to-date Android System WebView. The app bundles both landscapes, its vector art and its fonts. Audio is synthesised locally. Only vibration permission is requested on Android. Local storage holds preferences, your last rhythm, and up to 100 completed sessions. Settings â†’ Reset local data also clears older hold records.
 
 ## First practice
 
 1. Sit somewhere comfortable. Start with **Sama Vritti** for ten gentle cycles, four seconds in and four seconds out. Stop if the timing feels uncomfortable. You can shorten the counts in **Studio**.
-2. Tap the practice title to choose a technique. Tap its description for instructions. The left control swaps the orb and scrolling wave. The right opens Studio before you begin and stops an active session.
+2. Tap the practice title to choose a technique. Tap its description for instructions. Switch between Bloom, Classic and Wave above the guide at any time. The moon dims the screen. The right opens Studio before you begin and stops an active session.
 3. Tap the centre to pause or resume. Hold it for two seconds to end. Double-tap to dim the guide, then tap to wake. Swipe up or down over the guide for volume.
 4. Open **Practice** for your recent sessions, background and safety guidance. Settings includes sound, light mode, haptics, Sanskrit labels and a reduced-motion option. The system's reduced-motion preference takes priority.
 
-A minute target includes the last full cycle. For example, a one-minute target in Anulom Vilom takes 64 seconds. Switching tabs or putting the app in the background pauses the timer. Slider edits create a custom four-phase rhythm without technique-specific cues.
+A minute target includes the last full cycle. For example, a one-minute target in Anulom Vilom takes 64 seconds. Switching tabs or putting the app in the background pauses the timer. Slider edits create a custom inhale and exhale from 3 to 6 seconds each in half-second steps, without technique-specific cues.
 
 ## Android
 
@@ -39,9 +39,9 @@ The debug package at `app/build/outputs/apk/debug/app-debug.apk` is labelled PrÄ
 ## Development
 
 - `packages/core/clock.ts` owns monotonic elapsed time in milliseconds. `packages/device/browser.ts` isolates native and web callbacks. The app workspace exposes them through `app/factory.ts`. The breathing plan in `app/src/main/assets/rhythm.js` uses seconds.
-- The two legacy widget rhythms that include breath holds wait for an explicit start. Full legacy migration is planned for milestone 2.
+- Widget IDs 0 and 1 and unsupported saved rhythms open an explanation and choices. IDs 2 through 5 select alternate nostrils, resonance, equal breath and long exhale respectively. All require Begin. Old session names remain in history.
 - Browser tests simulate the Android bridge under offline Chromium. They cannot verify hardware haptics, real WebView compatibility or frame pacing.
 
-- `guide.js` draws the orb texture on setup and theme changes. The wave and orb sample the same breath curve. `app.js` drives sessions from absolute elapsed time. It skips missed cues after a frame delay.
+- `guide.js` draws the orb texture on setup and theme changes. Bloom builds six folds using app/folds.mts and app/bloom.ts. The wave and both orbs sample the same breath curve. `app.js` drives sessions from absolute elapsed time. It skips missed cues after a frame delay.
 - Before release, check on a physical phone with headphones and the widget. Verify the four alternate-nostril phases, audio interruptions, system back, vibration, background and resume, and reduced motion.
 - [Research and design notes](RESEARCH.md) explain which elements are traditional, which are app choices and where to read further. Lora and DM Sans are bundled under the SIL Open Font License. See `app/src/main/assets/fonts`.

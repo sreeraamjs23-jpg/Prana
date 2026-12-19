@@ -3,7 +3,7 @@ import parser from '@typescript-eslint/parser'
 export default [
   { ignores: ['**/build/**'] },
   {
-    files: ['**/*.{js,ts,mjs}'],
+    files: ['**/*.{js,ts,mjs,mts}'],
     rules: {
       'constructor-super': 'error',
       eqeqeq: 'error',
@@ -22,7 +22,7 @@ export default [
       'use-isnan': 'error',
     },
   },
-  { files: ['**/*.ts'], languageOptions: { parser } },
+  { files: ['**/*.ts', '**/*.mts'], languageOptions: { parser } },
   { files: ['**/*.mjs'], rules: { 'no-unused-vars': 'error' } },
   { files: ['app/src/main/assets/*.js'], languageOptions: { sourceType: 'script' } },
 ]

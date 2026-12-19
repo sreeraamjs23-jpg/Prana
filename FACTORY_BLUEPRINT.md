@@ -99,7 +99,7 @@ Use stable practice IDs and versioned records. Resolve intent, preferences and c
 ## Milestones · one approval at a time
 
 - [x] **1 · Factory core.** Preserve a baseline, introduce portable lint, strict types, unit and browser checks, a shared clock and minimal Android adapter. Prove offline launch, a pause across a delayed frame and an unchanged Classic view. Reconcile the Android build paths.
-- [ ] **2 · Living orb and player.** Compare Bloom, Classic and Wave in the same session. Test geometry, readability, reduced motion, controls, audio sync, all entry points and migration away from unsafe defaults.
+- [x] **2 · Living orb and player.** Compare Bloom, Classic and Wave in the same session. Test geometry, readability, reduced motion, controls, audio sync, all entry points and migration away from unsafe defaults.
 - [ ] **3 · Character discovery.** Verify optional onboarding, six reachable portraits, transparent matching, accessibility, three real breaths and a clean skip from every screen.
 - [ ] **4 · Path and Explore.** Validate all 126 character/day combinations, five quick practices, anchor preferences, continuity, offline history, safety fallbacks, share preview and reset.
 - [ ] **5 · Release review.** Run a seven-day pilot with consenting testers. Ask five beginners to start without help. Aim for four finding Explore in ten seconds and four completing the optional introduction within 90 seconds. Ask about voluntary return on day seven and discomfort. Pilot results are usability signals only. Test real Android hardware, interruptions, asset licenses, app size, signatures and a clean upgrade. Present evidence and unresolved risks. No automatic release.

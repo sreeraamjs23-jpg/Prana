@@ -1,7 +1,7 @@
 <resources>
     <string name="widget_title">Breathe now</string>
-    <string name="widget_b0">Box 4·4·4·4</string>
-    <string name="widget_b1">4‑7‑8 Relax</string>
+    <string name="widget_b0">Sama Vritti</string>
+    <string name="widget_b1">Long exhale</string>
     <string name="widget_b2">Anulom Vilom</string>
     <string name="widget_b3">Resonance</string>
 </resources>

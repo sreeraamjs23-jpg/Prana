@@ -9,7 +9,7 @@
     "packages/*"
   ],
   "scripts": {
-    "lint": "eslint packages app/factory.ts app/vite.config.ts app/src/main/assets tests eslint.config.mjs",
+    "lint": "eslint packages app/*.ts app/*.mts app/src/main/assets tests eslint.config.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit --allowJs --checkJs --target es2022 --module nodenext --types node app/src/main/assets/rhythm.js",
     "build:web": "npm run build --workspace @factory/prana",
     "build": "./gradlew --project-cache-dir .gradle/factory :app:assembleDebug :app:lintDebug --console=plain",

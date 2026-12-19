@@ -120,8 +120,20 @@
             <span id="description">Equal breathing</span><svg><use href="#info" /></svg>
           </button>
         </div>
+        <div id="views" role="group" aria-label="Breathing guide">
+          <button id="bloomView" data-view="bloom">
+            <svg aria-hidden="true"><use href="#lotus" /></svg>Bloom
+          </button>
+          <button id="classicView" data-view="classic">
+            <svg aria-hidden="true"><use href="#home" /></svg>Classic
+          </button>
+          <button id="waveView" data-view="wave">
+            <svg aria-hidden="true"><use href="#wave" /></svg>Wave
+          </button>
+        </div>
         <div id="visual">
           <div id="orb">
+            <canvas id="bloom" aria-hidden="true"></canvas>
             <canvas id="silk" aria-hidden="true"></canvas>
             <svg viewBox="0 0 400 400" id="dial" aria-hidden="true">
               <circle cx="200" cy="200" r="188" class="rim" />
@@ -148,7 +160,12 @@
         <div class="lower">
           <div id="summary"></div>
           <div class="controls">
-            <button class="round" id="view" aria-label="Switch to wave view"></button>
+            <button class="round" id="night" aria-label="Dim screen" title="Dim screen">
+              <svg viewBox="0 0 24 24">
+                <path d="M21 13.5A9.4 9.4 0 0 1 10.5 3 9.35 9.35 0 1 0 21 13.5Z" />
+                <path d="M17 3v5m-2.5-2.5h5" />
+              </svg>
+            </button>
             <button class="primary" id="toggle"></button>
             <button class="round" id="adjust"></button>
           </div>
@@ -182,13 +199,6 @@
                     /><button id="plus" aria-label="Increase target">+</button>
                   </div>
                 </div>
-                <label class="row"
-                  ><span
-                    >Progressive rhythm<small
-                      >Add 1s to exhale and any inhale hold every 3 cycles, up to 12s.</small
-                    ></span
-                  ><input type="checkbox" id="ramp"
-                /></label>
               </div>
               <p class="note" id="tip"></p>
               <button id="apply" class="primary wide">Use this rhythm</button>
@@ -206,13 +216,13 @@
             <details open>
               <summary>Before you begin</summary>
               <p>
-                Sit comfortably. Let your breath flow without strain. Follow your own pace and skip holds
-                if needed. If you feel dizzy or short of breath, stop and breathe normally. Never
-                practise while driving or in water.
+                Sit comfortably. Never practise while driving or in water. Keep breathing at your own
+                pace if the counts feel uncomfortable. Stop if you feel dizzy or short of breath and
+                return to ordinary breathing. Seek medical help for severe or persistent symptoms.
               </p>
               <p>
-                If pregnant or managing a medical condition, seek personal guidance before trying breath
-                holds.
+                If pregnant, recovering from surgery or managing a medical condition, ask a clinician
+                about paced breathing.
               </p>
             </details>
             <details>
@@ -247,15 +257,6 @@
                 Philosophy, the Common Yoga Protocol (pp. 35–38), the World Community Service Centre’s
                 SKY Yoga overview and Fincham et al. in Scientific Reports (2023).
               </p>
-            </details>
-            <details id="assessment">
-              <summary>Optional breath-hold log</summary>
-              <p>
-                Only if comfortable, start after a normal exhale and stop at the first urge to breathe.
-                Skip this if holds are unsuitable for you. This is a personal log, not a health score.
-              </p>
-              <button class="chip" id="hold">Start hold</button>
-              <p id="holds"></p>
             </details>
           </div>
           <p class="foot">Free forever · No ads or account</p>
@@ -301,6 +302,7 @@
             ><input type="checkbox" id="reduce"
           /></label>
         </div>
+        <button class="chip wide" id="reset">Reset local data</button>
         <p class="foot">Prāṇa · Free forever</p>
       </div>
     </dialog>

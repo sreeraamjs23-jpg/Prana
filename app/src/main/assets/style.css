@@ -991,3 +991,145 @@ dialog p {
     padding: 15px;
   }
 }
+#bloom {
+  position: absolute;
+  inset: -10%;
+  width: 120%;
+  height: 120%;
+}
+#views {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  z-index: 1;
+}
+#views button {
+  height: 48px;
+  min-width: 84px;
+  padding: 0 12px;
+  font-size: 14px;
+  color: var(--muted);
+  gap: 7px;
+  position: relative;
+}
+#views button:before {
+  content: '';
+  position: absolute;
+  inset: 6px 0;
+  border-radius: 30px;
+  transition: background-color var(--ease);
+}
+#views button[aria-pressed='true'] {
+  color: var(--ac);
+}
+#views button[aria-pressed='true']:before {
+  background: var(--select);
+  border: 1px solid #dba05442;
+}
+#views button:hover {
+  color: var(--ac);
+}
+#views svg {
+  width: 18px;
+  height: 18px;
+}
+.round,
+.controls .round {
+  min-width: 48px;
+  min-height: 48px;
+}
+nav button {
+  height: 48px;
+}
+@media (max-width: 370px), (max-height: 700px) {
+  #views button {
+    font-size: 13px;
+    padding: 0 9px;
+  }
+  .lower {
+    gap: 10px;
+  }
+  #sanctuary {
+    gap: 2px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #sanctuary {
+    grid-template-rows: 31% 22% 47%;
+  }
+  #visual {
+    grid-area: 1/1/4/2;
+  }
+  .lower {
+    margin-top: 5px;
+  }
+  #views button {
+    padding: 0 7px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  body:not(.inside) #landscape:after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 22%, #071324b8 50%);
+  }
+  .light body:not(.inside) #landscape:after {
+    background: linear-gradient(90deg, transparent 22%, #fff6dfae 50%);
+  }
+}
+/* Leave a direct exit from the dim guide, even during the entrance animation. */
+#sanctuary {
+  animation: none;
+}
+.controls {
+  position: relative;
+  z-index: 3;
+}
+body:has(#dim:not([hidden])) .controls {
+  filter: brightness(0.55);
+}
+body:has(#dim:not([hidden])) #night {
+  visibility: hidden;
+}
+#picker,
+#about,
+.chip,
+select,
+.stepper button,
+input[type='range'],
+.stepper input {
+  min-height: 48px;
+}
+#picker {
+  align-items: flex-end;
+}
+#about {
+  align-items: flex-start;
+  padding-top: 4px;
+}
+#about svg {
+  margin-top: 2px;
+}
+.stepper button {
+  width: 48px;
+}
+#visual:not(.wave) .bloom {
+  width: min(17cqh, 74px);
+  height: min(14cqh, 66px);
+}
+#visual:not(.wave):not(.active) .readout {
+  gap: 2cqh;
+}
+#visual:not(.wave):not(.active) #phase {
+  font-size: clamp(10px, 3.6cqh, 14px);
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #sanctuary {
+    grid-template-rows: minmax(96px, 35%) 48px auto;
+  }
+  #about {
+    padding-top: 7px;
+  }
+}

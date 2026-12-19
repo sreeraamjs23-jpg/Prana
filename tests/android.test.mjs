@@ -45,3 +45,10 @@ test('new and legacy Back handlers coexist, WebView state stays out of Android b
     }
   }
 })
+test('updated widget uses new IDs for replaced presets and recognises old intents', () => {
+  const src = read('app/src/main/java/com/prana/breath/BreathWidget.java')
+  assert.match(src, /PRESETS = \{4, 5, 2, 3\}/)
+  assert.match(src, /putExtra\("preset", PRESETS\[i\]\)/)
+  assert.match(read('app/src/main/java/com/prana/breath/MainActivity.java'), /p >= 0 && p < 6/)
+  assert.doesNotMatch(read('app/src/main/res/values/strings.xml'), /Box|7.8 Relax/)
+})

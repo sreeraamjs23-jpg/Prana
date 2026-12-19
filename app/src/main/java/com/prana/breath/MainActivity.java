@@ -84,7 +84,7 @@ public class MainActivity extends Activity {
     }
     void load(Intent i) {
         int p = i == null ? -1 : i.getIntExtra("preset", -1);
-        w.loadUrl("file:///android_asset/index.html?t=" + System.nanoTime() + (p >= 0 && p < 4 ? "#preset=" + p : ""));
+        w.loadUrl("file:///android_asset/index.html?t=" + System.nanoTime() + (p >= 0 && p < 6 ? "#preset=" + p : ""));
     }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); load(i); }
 }

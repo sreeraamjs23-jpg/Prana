@@ -37,40 +37,47 @@ const practices = [
     guide:
       'Breathe softly in and out for an even five and a half seconds each. The count is a suggested pace. Use a shorter rhythm if this feels slow.',
   },
-  {
-    name: 'Box breathing',
-    label: 'Four equal phases',
-    pattern: [4, 4, 4, 4],
-    guide: 'Breathe in, pause, breathe out, then rest. Only pause if it feels easy.',
-  },
-  {
-    name: '4–7–8',
-    label: 'Extended hold and exhale',
-    pattern: [4, 7, 8, 0],
-    guide:
-      'Inhale gently, pause without strain, then exhale slowly. Choose Sama Vritti instead if long pauses are unfamiliar.',
-  },
 ]
+const archivedNames = { 5: 'Box breathing', 6: '4–7–8' }
 const caution =
-  'Breathe comfortably. Skip holds if unsure. Stop and breathe normally if you feel dizzy or short of breath.'
+  'Sit somewhere safe. Never practise while driving or in water. If pregnant, recovering from surgery or managing a medical condition, ask a clinician about paced breathing. Stop if dizzy, breathless or uncomfortable. Return to ordinary breathing. Seek medical help for severe or persistent symptoms.'
 const custom = {
   name: 'Custom rhythm',
   label: 'Your own timing',
   guide: 'Let each breath stay light. Return to Studio to change the length of any phase.',
 }
 
+// Keep the old four-slot format readable. Slots 1 and 3 must remain empty.
+function validRhythm(c) {
+  if (
+    !c ||
+    !Number.isInteger(c.id) ||
+    c.id < -1 ||
+    c.id >= practices.length ||
+    !Number.isInteger(c.target) ||
+    c.target < 1 ||
+    c.target > 99 ||
+    !['minutes', 'cycles'].includes(c.mode) ||
+    (c.ramp !== undefined && c.ramp !== false)
+  )
+    return false
+  const v = c.pattern
+  if (!Array.isArray(v) || v.length !== 4 || v[1] !== 0 || v[3] !== 0) return false
+  if (c.id !== -1) return practices[c.id].pattern.every((n, i) => v[i] === n)
+  return [v[0], v[2]].every((n) => typeof n === 'number' && Number.isInteger(2 * n) && n >= 3 && n <= 6)
+}
 function buildPlan(config) {
+  if (!validRhythm(config)) throw new RangeError('Choose a supported breathing rhythm')
   const technique = practices[config.id] || custom
   const phases = []
   let time = 0,
     cycles = 0
   const limit = config.mode === 'minutes' ? config.target * 60 : Infinity
   while (time < limit && (Number.isFinite(limit) || cycles < config.target)) {
-    const bonus = config.ramp ? Math.floor(cycles / 3) : 0
     for (let side = 0; side < (technique.alternate ? 2 : 1); side++) {
       config.pattern.forEach((base, kind) => {
         if (!base) return
-        const seconds = kind === 1 || kind === 2 ? Math.min(12, base + bonus) : base
+        const seconds = base
         const nostril = technique.alternate ? ['left', 'right'][(side + Number(kind === 2)) % 2] : ''
         phases.push({
           start: time,

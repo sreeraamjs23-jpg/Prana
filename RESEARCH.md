@@ -10,7 +10,7 @@
 
 **Vethathiri Maharishi.** The World Community Service Centre’s [SKY Yoga overview](https://www.vethathiri.edu.in/pages/sky-yoga) describes exercises, meditation, introspection and teacher-guided initiation. Prāṇa draws on the theme of introspection by inviting a short, non-scored reflection at the end. It does not reproduce an initiation, teach advanced Kundalini exercises or attribute a breath ratio to Maharishi.
 
-**Other rhythms.** Equal breathing, a longer exhale, 5.5-second resonance pacing, box breathing and 4–7–8 are selectable pacing options. The names and timings are guides. No physiological measurement is made, and the app cannot determine an individual resonance frequency. Box and 4–7–8 include optional holds. Neither is the starting exercise. The hold log is a private stopwatch with no score or diagnostic interpretation.
+**Other rhythms.** Equal breathing, a longer exhale and 5.5-second resonance pacing are selectable options. The names and timings are guides. No physiological measurement is made, and the app cannot determine an individual resonance frequency. The player omits breath holds and automatic increases. Older session names may still appear in history.
 
 ## How strong is the evidence?
 
@@ -18,10 +18,10 @@
 
 ## Practising comfortably
 
-Follow your own pace. Sit comfortably, soften the shoulders and avoid forcing air in or out. Stop and return to natural breathing if dizzy, anxious or short of breath. Practise away from water and never while driving. If pregnant or managing a health condition, ask a qualified clinician or teacher for personal guidance before attempting holds or more challenging practices. See the [NHS guide to breathing exercises](https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/breathing-exercises-for-stress/) and [NCCIH guidance on yoga safety](https://www.nccih.nih.gov/health/yoga-effectiveness-and-safety).
+Follow your own pace. Sit comfortably, soften the shoulders and avoid forcing air in or out. Stop and return to natural breathing if dizzy, anxious or short of breath. Practise away from water and never while driving. If pregnant, recovering from surgery or managing a health condition, ask a clinician about paced breathing. Seek medical help for severe or persistent symptoms. See the [NHS guide to breathing exercises](https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/breathing-exercises-for-stress/) and [NCCIH guidance on yoga safety](https://www.nccih.nih.gov/health/yoga-effectiveness-and-safety).
 
 ## Motion and interface
 
-- The original Prāṇa recording at 0:02–0:19 shows a dark orb, countdown, studio and preferences. The second example around 0:31–1:09 shows a moving trace, time remaining and visible playback controls. Both views in this version keep the same session running. The line represents pacing, not sensor data.
+- The original Prāṇa recording at 0:02–0:19 shows a dark orb, countdown, studio and preferences. The second example around 0:31–1:09 shows a moving trace, time remaining and visible playback controls. Bloom adds six folds that open and gather. Switching between all three views keeps the same session running. The line represents the selected rhythm.
 - Kognitiv’s App Motion Library and Motion Tokens informed the 180 ms control feedback, interruptible transitions and static reduced-motion guide. Continuous breathing follows the chosen seconds. Every visible count, position and phase cue derives from the same timeline.
 - The app draws its own graphics. No media from the recording or private Kognitiv assets is packaged.

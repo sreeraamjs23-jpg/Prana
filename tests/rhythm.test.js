@@ -38,7 +38,7 @@ test('Humming belongs on the out-breath only', () => {
     [false, true],
   )
 })
-test('Each guide is continuous through holds, skipped phases and cycle boundaries', () => {
+test('Each guide is continuous through skipped phases and cycle boundaries', () => {
   for (const id of practices.keys()) {
     const p = plan(id)
     p.phases.forEach((step, i) => {
@@ -54,9 +54,29 @@ test('Minute targets complete both sides, fractional durations stay exact', () =
   assert.equal(plan(4, { target: 99 }).duration, 1089)
   assert.equal(position(plan(4), 5.5), 1)
 })
-test('Progressive mode never adds an unrequested hold and caps at 12s', () => {
-  const p = plan(0, { ramp: true, target: 60 })
-  assert.equal(p.phases.length, 120)
-  assert.equal(p.phases[7].end - p.phases[7].start, 5)
-  assert.equal(p.phases.at(-1).end - p.phases.at(-1).start, 12)
+test('no preset, custom rhythm or old draft can schedule holds, ramps or unsafe durations', () => {
+  assert.equal(practices.length, 5)
+  for (const id of practices.keys()) assert.ok(plan(id).phases.every((s) => [0, 2].includes(s.kind)))
+  for (const overrides of [
+    { id: 5 },
+    { id: 6 },
+    { ramp: true },
+    { target: Infinity },
+    { target: 100 },
+    { mode: 'bad' },
+    { pattern: [6, 0, 6, 0] },
+    ...[
+      [3, 1, 3, 0],
+      [4, 0, 4, 2],
+      [2, 0, 4, 0],
+      [3, 0, 12, 0],
+      [NaN, 0, 4, 0],
+      [0, 0, 0, 0],
+      [3, 0, 3.1, 0],
+      [],
+    ].map((pattern) => ({ id: -1, pattern })),
+  ]) {
+    assert.throws(() => plan(0, overrides), RangeError)
+  }
+  assert.equal(plan(0, { id: -1, pattern: [3, 0, 5.5, 0], target: 1 }).duration, 8.5)
 })

@@ -13,7 +13,8 @@ function save(key, value) {
     localStorage.setItem(key, JSON.stringify(value))
   } catch {}
 }
-const settings = {
+const stored = read('preferences', {})
+const initialSettings = {
   light: localStorageTheme(),
   sound: 'Singing bowls',
   volume: 55,
@@ -22,9 +23,17 @@ const settings = {
   pan: false,
   sanskrit: false,
   reduce: false,
-  wave: false,
-  ...read('preferences', {}),
+  view: 'bloom',
 }
+const settings = { ...initialSettings }
+for (const key of ['light', 'muted', 'haptic', 'pan', 'sanskrit', 'reduce']) {
+  if (typeof stored[key] === 'boolean') settings[key] = stored[key]
+}
+if (['Singing bowls', 'Sine', 'Binaural', 'Ocean'].includes(stored.sound)) settings.sound = stored.sound
+if (Number.isFinite(stored.volume) && stored.volume >= 0 && stored.volume <= 100)
+  settings.volume = stored.volume
+if (['classic', 'bloom', 'wave'].includes(stored.view)) settings.view = stored.view
+else if (typeof stored.wave === 'boolean') settings.view = stored.wave ? 'wave' : 'classic'
 function localStorageTheme() {
   try {
     return localStorage.getItem('th') === 'light'
@@ -34,22 +43,10 @@ function localStorageTheme() {
 }
 const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)')
 const reduced = () => settings.reduce || reducedQuery.matches
-const defaults = { id: 0, pattern: [4, 0, 4, 0], target: 10, mode: 'cycles', ramp: false }
-let config = read('rhythm', defaults)
-// Ignore an incomplete saved draft after a storage or schema change.
-if (
-  !Number.isInteger(config.id) ||
-  config.id < -1 ||
-  config.id >= practices.length ||
-  !Array.isArray(config.pattern) ||
-  config.pattern.length !== 4 ||
-  !config.pattern.every((n, i) => Number.isFinite(n) && n >= (i % 2 ? 0 : 1) && n <= 12) ||
-  !Number.isInteger(config.target) ||
-  config.target < 1 ||
-  config.target > 99 ||
-  !['minutes', 'cycles'].includes(config.mode)
-)
-  config = defaults
+const defaults = { id: 0, pattern: [4, 0, 4, 0], target: 10, mode: 'cycles' }
+const savedRhythm = read('rhythm', defaults)
+const reviewRhythm = !validRhythm(savedRhythm)
+let config = reviewRhythm ? defaults : savedRhythm
 let draft,
   plan,
   session,
@@ -63,7 +60,7 @@ const historyLog = Array.isArray(savedHistory)
         (record) =>
           Number.isInteger(record?.id) &&
           record.id >= -1 &&
-          record.id < practices.length &&
+          (record.id < practices.length || archivedNames[record.id]) &&
           Number.isSafeInteger(record.time) &&
           record.time >= 0 &&
           record.time <= 8640000000000000 &&
@@ -72,18 +69,14 @@ const historyLog = Array.isArray(savedHistory)
       )
       .slice(0, 100)
   : []
-const savedHolds = read('bolt', [])
-const holds = Array.isArray(savedHolds)
-  ? savedHolds.filter((value) => Number.isFinite(value) && value >= 0).slice(-12)
-  : []
 const sheet = $('sheet')
 const clock = (value) => {
   const t = Math.ceil(value)
   return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0')
 }
 const technique = () => practices[config.id] || custom
-const phaseNames = ['Inhale', 'Hold in', 'Exhale', 'Hold out']
-const sanskrit = ['Pūraka', 'Antara kumbhaka', 'Rechaka', 'Bāhya kumbhaka']
+const phaseNames = ['Inhale', '', 'Exhale']
+const sanskrit = ['Pūraka', '', 'Rechaka']
 function announce(text) {
   $('message').textContent = text
   clearTimeout(toastTimer)
@@ -190,14 +183,7 @@ function refreshSettings() {
   $('volume').value = settings.muted ? 0 : settings.volume
   const quiet = settings.muted || !settings.volume
   button('audio', quiet ? 'silent' : 'speaker', quiet ? 'Enable sound' : 'Mute sound')
-  $('orb').hidden = settings.wave
-  $('trace').hidden = !settings.wave
-  $('visual').classList.toggle('wave', settings.wave)
-  button(
-    'view',
-    settings.wave ? 'home' : 'wave',
-    settings.wave ? 'Switch to orb view' : 'Switch to wave view',
-  )
+  syncView()
   save('preferences', settings)
   if (plan) render()
 }
@@ -226,15 +212,54 @@ for (const id of ['light', 'pan', 'haptic', 'sanskrit', 'reduce', 'sound', 'volu
 }
 $('volume').onchange = () => cue({ kind: 0 }, 1, true)
 reducedQuery.addEventListener('change', refreshSettings)
-$('view').onclick = () => {
-  settings.wave = !settings.wave
-  refreshSettings()
+let bloom,
+  guideSize = 0,
+  idleFrame,
+  slowFrames = 0
+const views = document.querySelectorAll('[data-view]')
+for (const el of views)
+  el.onclick = () => {
+    settings.view = el.dataset.view
+    refreshSettings()
+  }
+$('night').onclick = () => {
+  $('dim').hidden = false
+  $('dim').focus()
+}
+function syncView() {
+  cancelAnimationFrame(idleFrame)
+  const wave = settings.view === 'wave'
+  $('orb').hidden = wave
+  $('trace').hidden = !wave
+  $('visual').classList.toggle('wave', wave)
+  $('silk').hidden = settings.view !== 'classic'
+  $('bloom').hidden = settings.view !== 'bloom'
+  for (const el of views) el.setAttribute('aria-pressed', el.dataset.view === settings.view)
+}
+function paintBloom(level, out, glint = 0) {
+  try {
+    if (!bloom) {
+      bloom = new PranaFactory.Bloom($('bloom'))
+      bloom.resize(guideSize || $('visual').clientHeight)
+    }
+    bloom.draw(level, out, settings.light, glint)
+  } catch {
+    settings.view = 'classic'
+    syncView()
+    announce('Bloom unavailable. Using Classic.')
+    render()
+  }
+}
+function welcome(now) {
+  if (session || tab !== 'sanctuary' || settings.view !== 'bloom' || reduced() || sheet.open) return
+  const t = Math.max(0, (now - arrival) / 1700)
+  paintBloom(0, false, t)
+  if (t < 1) idleFrame = requestAnimationFrame(welcome)
 }
 
 function modal(id, title) {
   if (session && !session.timer.paused) pause()
   press = null
-  cancelHold()
   for (const item of ['preferences', 'choices', 'details']) $(item).hidden = item !== id
   content('sheetTitle', title)
   sheet.showModal()
@@ -280,21 +305,27 @@ function preset(id) {
     ...defaults,
     id,
     pattern: [...practices[id].pattern],
-    target: [1, 2].includes(id) ? 5 : id === 6 ? 4 : 10,
+    target: [1, 2].includes(id) ? 5 : 10,
   }
 }
-$('picker').onclick = () => {
+$('picker').onclick = () => choosePractice(false)
+function choosePractice(retired) {
   presetList($('choices'), config.id, (id) => {
     sheet.close()
     apply(preset(id))
   })
+  if (retired) {
+    const note = document.createElement('p')
+    note.textContent =
+      'This rhythm has changed. Practices with holds, automatic increases or unsupported counts are retired. Choose a gentle rhythm below or close to stay with equal breathing.'
+    $('choices').prepend(note)
+  }
   modal('choices', 'Choose practice')
 }
 function changeTab(next) {
   if (tab === next) return
   if (session && !session.timer.paused) pause()
   press = null
-  cancelHold()
   tab = next
   for (const el of document.querySelectorAll('nav button')) {
     const match = el.dataset.tab === tab
@@ -316,15 +347,11 @@ document.querySelectorAll('nav button').forEach((b) => (b.onclick = () => change
 
 // Studio edits a copy until the user applies it.
 phaseNames.forEach((label, i) => {
+  if (!label) return
   const row = document.createElement('label')
   row.className = 'row'
   row.innerHTML =
-    label +
-    '<input type="range" aria-label="' +
-    label +
-    '" min="' +
-    (i % 2 ? 0 : 1) +
-    '" max="12" step=".5"><output></output>'
+    label + '<input type="range" aria-label="' + label + '" min="3" max="6" step=".5"><output></output>'
   row.querySelector('input').oninput = (e) => {
     draft.id = -1
     draft.pattern[i] = Number(e.target.value)
@@ -340,12 +367,12 @@ function updateStudio() {
       updateStudio()
     })
   }
-  Array.from($('sliders').children).forEach((row, i) => {
+  Array.from($('sliders').children).forEach((row, slot) => {
+    const i = slot * 2
     row.querySelector('input').value = draft.pattern[i]
     row.querySelector('output').value = draft.pattern[i] + 's'
   })
   $('target').value = draft.target
-  $('ramp').checked = draft.ramp
   content('unit', draft.mode === 'cycles' ? 'Cycles' : 'Minutes')
   const estimate = buildPlan(draft)
   content(
@@ -371,17 +398,12 @@ $('unit').onclick = () => {
   draft.mode = draft.mode === 'cycles' ? 'minutes' : 'cycles'
   updateStudio()
 }
-$('ramp').onchange = (e) => {
-  draft.ramp = e.target.checked
-  if (draft.ramp) draft.id = -1
-  updateStudio()
-}
 $('apply').onclick = () => {
   apply(draft)
   changeTab('sanctuary')
 }
 function apply(next) {
-  config = next
+  config = { id: next.id, pattern: [...next.pattern], target: next.target, mode: next.mode }
   save('rhythm', config)
   plan = buildPlan(config)
   content('name', technique().name)
@@ -432,6 +454,8 @@ function pause() {
   if (!session || session.timer.paused) return
   session.timer.pause(performance.now())
   if (session.timer.elapsed / 1000 >= plan.duration) return finish()
+  // A turn that happened before pause must not be replayed on resume.
+  session.index = position(plan, session.timer.elapsed / 1000)
   cancelAnimationFrame(frameId)
   silence()
   $('dim').hidden = true
@@ -455,7 +479,14 @@ $('adjust').onclick = () => (session ? end() : changeTab('studio'))
 // Sample an absolute timeline instead of incrementing a timer on each frame.
 function tick(now) {
   if (!session || session.timer.paused) return
+  const previous = session.timer.elapsed
   const elapsed = session.timer.sample(now) / 1000
+  const delta = session.timer.elapsed - previous
+  if (settings.view === 'bloom' && !reduced() && slowFrames < 16) {
+    // Let occasional dropped frames decay. Only sustained lag costs detail.
+    slowFrames = delta > 23 && delta < 120 ? slowFrames + 1 : Math.max(0, slowFrames - 0.5)
+    if (slowFrames >= 16) bloom?.resize(guideSize, true)
+  }
   if (elapsed >= plan.duration) return finish()
   const index = position(plan, elapsed)
   if (index !== session.index) {
@@ -501,26 +532,37 @@ function render() {
       ])
     }
   }
-  if (settings.wave) paintTrace($('trace'), plan, time, settings.light, reduced())
+  if (settings.view === 'wave') paintTrace($('trace'), plan, time, settings.light, reduced())
   else {
-    // Begin at the ready pose. A fresh session must never shrink on inhale.
-    let level = 0.68
-    if (session && !reduced()) {
-      const breath = fullness(step, time)
-      level = step.start === 0 ? 0.68 + 0.32 * breath : breath
+    if (settings.view === 'bloom') {
+      const moving = session && !reduced()
+      paintBloom(moving ? fullness(step, time) : 0, !!moving && step.kind === 2)
+    } else {
+      // Begin at the ready pose. A fresh session must never shrink on inhale.
+      let level = 0.68
+      if (session && !reduced()) {
+        const breath = fullness(step, time)
+        level = step.start === 0 ? 0.68 + 0.32 * breath : breath
+      }
+      $('silk').style.transform =
+        'scale(' + (0.73 + 0.34 * level) + ') rotate(' + (level - 0.68) * 14 + 'deg)'
     }
-    $('silk').style.transform =
-      'scale(' + (0.73 + 0.34 * level) + ') rotate(' + (level - 0.68) * 14 + 'deg)'
     $('progress').setAttribute('stroke-dashoffset', 1 - fraction)
     $('marker').setAttribute('transform', 'rotate(' + 360 * fraction + ' 200 200)')
   }
 }
-window.addEventListener('resize', () => render())
+function resizeGuide() {
+  guideSize = $('visual').clientHeight
+  bloom?.resize(guideSize)
+  if (plan) render()
+}
+window.addEventListener('resize', resizeGuide)
+if (window.ResizeObserver) new ResizeObserver(resizeGuide).observe($('visual'))
 function background() {
+  cancelAnimationFrame(idleFrame)
   press = null
   clearTimeout(tapTimer)
   pause()
-  cancelHold()
   silence()
 }
 PranaFactory.bindLifecycle(window, background, () => {
@@ -604,7 +646,7 @@ function updateHistory() {
   historyLog.slice(0, 8).forEach((record) => {
     const row = document.createElement('div')
     row.className = 'row'
-    const name = (practices[record.id] || custom).name
+    const name = archivedNames[record.id] || (practices[record.id] || custom).name
     const date = new Date(record.time).toLocaleString(undefined, {
       dateStyle: 'medium',
       timeStyle: 'short',
@@ -612,45 +654,56 @@ function updateHistory() {
     row.innerHTML = '<span>' + name + '<small>' + date + '</small></span>' + clock(record.length)
     $('history').append(row)
   })
-  content(
-    'holds',
-    holds.length
-      ? 'Recent holds · ' +
-          holds
-            .slice(-8)
-            .map((x) => Number(x).toFixed(1) + 's')
-            .join('  ·  ')
-      : '',
-  )
 }
-let holdTimer, holdStart
-function cancelHold() {
-  clearInterval(holdTimer)
-  holdTimer = null
-  content('hold', 'Start hold')
-}
-$('assessment').ontoggle = () => {
-  if (!$('assessment').open) cancelHold()
-}
-$('hold').onclick = () => {
-  if (holdTimer) {
-    holds.push((performance.now() - holdStart) / 1000)
-    save('bolt', holds.slice(-12))
-    cancelHold()
+$('reset').onclick = () => {
+  $('details').innerHTML =
+    '<p>This ends the current practice and removes your preferences, saved rhythm, sessions and old hold records from this device.</p><button class="primary wide" id="cancelReset">Keep my data</button><button class="chip wide" id="confirmReset">Erase local data</button>'
+  $('cancelReset').onclick = () => modal('preferences', 'Settings')
+  $('confirmReset').onclick = () => {
+    let erased = true
+    try {
+      for (const key of ['preferences', 'rhythm', 'sessions', 'bolt', 'th']) localStorage.removeItem(key)
+    } catch {
+      erased = false
+    }
+    historyLog.length = 0
     updateHistory()
-  } else {
-    holdStart = performance.now()
-    content('hold', 'Stop · 0.0s')
-    holdTimer = setInterval(
-      () => content('hold', 'Stop · ' + ((performance.now() - holdStart) / 1000).toFixed(1) + 's'),
-      100,
-    )
+    draft = null
+    Object.assign(settings, initialSettings, { light: false })
+    sheet.close()
+    apply(defaults)
+    changeTab('sanctuary')
+    refreshSettings()
+    announce(erased ? 'Local data reset' : 'Storage unavailable. Reset this session only.')
   }
+  modal('details', 'Reset local data?')
+  $('cancelReset').focus()
+}
+
+// Widget IDs 0 and 1 are permanently retired. All links wait for Begin.
+// An invalid saved rhythm takes precedence over shortcut requests.
+function launch(review) {
+  const widget = /^#preset=([0-5])$/.exec(location.hash)
+  const id = widget ? Number(widget[1]) : -1
+  const retired = review || id === 0 || id === 1
+  const practiceId = [null, null, 1, 4, 0, 3][id]
+  apply(
+    retired ? defaults : practiceId !== null && practiceId !== undefined ? preset(practiceId) : config,
+  )
+  if (retired) choosePractice(true)
 }
 refreshSettings()
-const widget = /^#preset=([0-3])$/.exec(location.hash)
-apply(widget ? preset([5, 6, 1, 4][Number(widget[1])]) : config)
-// Exported Android intents and browser fragments can select a legacy hold preset.
-// Require an explicit start for those sessions, even through an old shortcut.
-if (widget && !config.pattern[1] && !config.pattern[3]) start()
-else if (widget) announce('This rhythm includes holds. Choose an easier practice if unsure.')
+launch(reviewRhythm)
+window.addEventListener('hashchange', () => {
+  if (!/^#preset=[0-5]$/.test(location.hash)) return
+  if (session) {
+    pause()
+    announce('End this practice before choosing another.')
+    return
+  }
+  sheet.close()
+  changeTab('sanctuary')
+  launch(false)
+})
+const arrival = performance.now()
+if (!session && !reduced() && settings.view === 'bloom') idleFrame = requestAnimationFrame(welcome)
