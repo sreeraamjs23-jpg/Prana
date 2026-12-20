@@ -1,33 +1,32 @@
-// Only confirmed profile URLs belong here. Share links aren't social identities.
 export const profiles = {
-  YouTube: '',
-  Instagram: '',
-  X: '',
+  Instagram: 'https://www.instagram.com/layarabreath/',
+  YouTube: 'https://www.youtube.com/@layarabreath',
+  X: 'https://x.com/layarabreath',
   Substack: 'https://substack.com/@sreeraamjs',
 }
 
-const profileRules = {
-  YouTube: /^https:\/\/(?:www\.)?youtube\.com\/(?:@[\w.-]+|channel\/[\w-]+)\/?$/,
-  Instagram: /^https:\/\/(?:www\.)?instagram\.com\/[\w.]+\/?$/,
-  X: /^https:\/\/x\.com\/\w{1,15}\/?$/,
-  Substack: /^https:\/\/substack\.com\/@[\w.-]+\/?$/,
+const logos = {
+  Instagram:
+    '<g fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.25"/></g><circle cx="17.5" cy="6.5" r="1.2"/>',
+  YouTube:
+    '<path fill-rule="evenodd" d="M12 4c-9 0-10 .5-10.7 3.2a25 25 0 0 0 0 9.6C2 19.5 3 20 12 20s10-.5 10.7-3.2a25 25 0 0 0 0-9.6C22 4.5 21 4 12 4ZM10 8.6l6 3.4-6 3.4Z"/>',
+  X: '<path fill-rule="evenodd" d="M2 2h6.3l5.1 6.8L19.3 2h2.2l-7 8.1L22.9 22h-6.4l-5.7-7.8L4 22H1.7l8-9.2ZM5.2 3.6l12.1 16.8h2.4L7.5 3.6Z"/>',
+  Substack: '<path d="M3 2h18v2H3zm0 4h18v2H3zm0 4h18v12l-9-5-9 5z"/>',
 }
 
-export function channelLinks(prefix, accounts = profiles) {
-  return Object.entries(accounts)
-    .map(([label, url]) => {
-      if (!Object.hasOwn(profileRules, label) || (url && !profileRules[label].test(url)))
-        throw Error('Unsupported social profile URL')
-      const target = url || prefix + 'channels/#' + label.toLowerCase()
-      return `<a data-channel="${label}" href="${target}"${url ? ' target="_blank" rel="noopener noreferrer"' : ''}>${label}</a>`
-    })
+export function channelLinks() {
+  return Object.entries(profiles)
+    .map(
+      ([label, url]) =>
+        `<a data-channel="${label}" href="${url}" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" width="22" height="22">${logos[label]}</svg>${label === 'X' ? 'Twitter' : label}</a>`,
+    )
     .join('')
 }
 
 export const timerAnswers = [
   [
-    'What is Breathloom?',
-    'Breathloom is a free breathing timer and pranayama app for adults. You can practise in a browser without an account. Start with a minute, set your own rhythm or follow a 21-day path.',
+    'What is Pranatma?',
+    'Pranatma is a free pranayama app for adults, coming to Google Play this year. Try a one-minute breathing exercise on the website. The Android app will include a custom timer and a 21-day path.',
   ],
   [
     'What is the difference between My Path, Studio and Explore?',
@@ -39,7 +38,7 @@ export const timerAnswers = [
   ],
   [
     'Why is my history missing on another device?',
-    'Your practice stays in this browser on this device. A different browser, device or site address has separate storage. There is no account or cloud backup. Clearing browser data can erase the record.',
+    'The Android app keeps your history on the phone you use. There is no account or cloud backup. The one-minute website preview does not save sessions.',
   ],
   [
     'How does the moving light guide me?',
@@ -91,7 +90,7 @@ export async function writeReadingCopies(tab, pages, save, link) {
     pages,
   )
   const intro =
-    '# Breathloom\n\n> Free guided breathing exercises and pranayama for adults. No account or subscription.\n'
+    '# Pranatma\n\n> Free guided breathing exercises and pranayama for adults. No account or subscription.\n'
   save(
     'llms.txt',
     intro +

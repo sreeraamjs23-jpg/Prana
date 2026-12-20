@@ -1,19 +1,19 @@
-# Breathloom · privacy and safety
+# Pranatma · privacy and safety
 
-This notice covers the 1.8.1 Android test build, standalone HTML and public web app.
+This notice covers the 1.8.1 Android test build, local HTML build and public website.
 
 ## What stays on the device
 
 - The app uses local storage for settings, the last rhythm, a chosen character, duration, morning or evening preference, pace and quiet choices. It saves practice dates, progress through 21 lessons, recent local completion keys to avoid duplicates, and all saved completions including practice source, technique, time, duration, planned pace and optional feeling. There is no automatic expiry. Older versions may already have discarded entries beyond their 100-session limit. History displays 12 at a time with a source filter. A warning appears if local storage fails.
 - Answers and the optional exhale timer are used only during discovery. They are discarded when you leave. There is no microphone, camera, contact or location access. Sound is synthesised on the device. Android requests vibration permission and blocks WebView network loads.
 - There is no account, user tracking, ad service, analytics or cloud sync. If storage is unavailable the app can run in memory. Closing or reloading may lose that progress. Anyone with access to your unlocked device or browser profile might see your history.
-- The website and the first web app visit need a connection. The app caches its own files for offline access on supported browsers. Clear site data to remove cached files. The homepage timer and the app share local records when served at the same origin. Its host may log ordinary requests including IP address, user agent and requested files. The app sends no quiz answers or session history to a server. The Android and downloaded HTML versions run offline.
+- The website preview runs in memory. It does not save sessions. Browsers that previously installed the web app may retain local data until the user clears it. The host may log ordinary requests including IP address, user agent and requested files. The Android app works offline.
 
 ## Your choices
 
-Settings → Reset local data → Erase local data clears current app records and legacy hold records in that app or browser. Reset other installs separately. Browser clearing, private mode or uninstalling the app can also remove local history. There is no remote backup service from Breathloom.
+Settings → Reset local data → Erase local data clears current app records and legacy hold records in that app or browser. Reset other installs separately. Browser clearing, private mode or uninstalling the app can also remove local history. There is no remote backup service from Pranatma.
 
-Following a social link takes you to a third-party service. The site’s share controls provide the public homepage address and a generic invitation. No practice records are added. Previewing an invitation creates the artwork and text locally. It contains no character, date, timing, completion key, answer or feeling. You choose whether to copy, save or share. The device clipboard, downloads, receiving app and anyone you send it to can keep copies outside Breathloom. Resetting the app cannot withdraw those copies.
+Following a social link takes you to a third-party service. The site’s share controls provide the public homepage address and a generic invitation. No practice records are added. Previewing an invitation creates the artwork and text locally. It contains no character, date, timing, completion key, answer or feeling. You choose whether to copy, save or share. The device clipboard, downloads, receiving app and anyone you send it to can keep copies outside Pranatma. Resetting the app cannot withdraw those copies.
 
 ## Practice safely
 

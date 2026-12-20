@@ -1,7 +1,5 @@
-# Breathloom 1.8.1 (10) · public web v2, Android pending
+# Pranatma 1.8.1 (10) · Android prelaunch
 
-Public at https://breathloom.pearlypheasant65.chatgpt.site/ with the installable player under /app/. Sites project appgprj_6b276ba6d7288191a4c4933afd8aacd5, deployment appgdep_6b27b1bcca30819183de382027528083. Only generated public files went to Sites. No GitHub push or store submission.
-
-- Read AGENTS.md and LAUNCH.md. Source ../work/m1/env.sh when available. npm run check passed 30 unit, 51 browser, 2 APK and 5 site tests. APK v2 signature verified. 69 public requests matched the build. 19 sitemap entries including app. No Search Console data or confirmed Google indexing.
-- /answers/, /channels/, /breathing-timer/, /llms.txt and /llms-full.txt are live. Founder owns a domain and three profiles. Hostname, DNS provider, brand and handles pending. Only personal Substack confirmed. Set site/discovery.mjs links and canonical site once supplied. Existing player storage is origin-specific. OliTaal proposed, no clearance or rename.
-- Site repository ../sites/breathloom, logs ../work/seo, film sources ../work/live. Android debug APK, unsigned AAB private. Phone tests, pilot and clinician/teacher review pending. Keep hosting free.
+- Public site https://breathloom.pearlypheasant65.chatgpt.site/ uses the existing free hostname. No custom domain purchased. The website offers a one-minute preview and written guides. /app/ is the Google Play announcement. Replace it with the verified listing after publication. /install/ forwards there and the old service worker retires on update. No Play submission or verified Search Console data.
+- The Android app and local developer build remain complete. Keep package IDs stable. The founder supplied @layarabreath on Instagram, YouTube and X, and @sreeraamjs on Substack. Profile URLs live in site/discovery.mjs. The rebranded film and captions are under site/media.
+- Read AGENTS.md and LAUNCH.md. Run npm run check with the documented toolchain. Local results include 30 unit checks, 51 browser scenarios, two APK checks and six site tests. The preview APK verifies with v2 signing. No release signing key, private APK or personal history belongs in Git. Physical validation, pilot and practice review remain outstanding.

@@ -23,13 +23,13 @@ android {
         targetSdk = 36
         versionCode = 10
         versionName = '1.8.1'
-        manifestPlaceholders = [appLabel: 'Breathloom']
+        manifestPlaceholders = [appLabel: 'Pranatma']
     }
 
     buildTypes {
         debug {
             applicationIdSuffix = '.preview'
-            manifestPlaceholders = [appLabel: 'Breathloom Preview']
+            manifestPlaceholders = [appLabel: 'Pranatma Preview']
         }
     }
     sourceSets.main.assets.srcDirs = ['build/web']

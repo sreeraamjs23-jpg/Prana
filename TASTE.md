@@ -1,4 +1,4 @@
-# Breathloom · art direction and interaction
+# Pranatma · art direction and interaction
 
 ## Keep the place people already know
 

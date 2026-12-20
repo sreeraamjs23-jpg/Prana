@@ -975,7 +975,7 @@ test('path invitation is local, anonymous and previewed before any export', asyn
     ]
   })
   assert.deepEqual(result.slice(0, 3), [1080, 1920, 'data:image/png;base64,'])
-  assert.match(result[3], /Breathloom/)
+  assert.match(result[3], /Pranatma/)
   assert.doesNotMatch(result[3], /spark|evening|day|2025|https?:|seat|\d/i)
   assert.deepEqual(result[4], [result[3]])
 })

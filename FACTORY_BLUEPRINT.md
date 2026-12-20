@@ -1,4 +1,4 @@
-# Breathloom · the first Free App Factory release
+# Pranatma · the first Free App Factory release
 
 **Approved blueprint · milestone progress below.**
 
@@ -92,7 +92,7 @@ Allow skipping the opening, intention and closing reflection. After a session of
 
 Use one npm workspace per app plus shared core and device packages. Each app supplies a theme, routes, content and local data schema. Keep app imports out of the core. Use TypeScript, Vite, native HTML/CSS, Canvas, Web Audio, local storage for preferences and history. Retain the existing Android Java WebView and offline browser path. No server or paid platform. Target free static distribution with a verified public repository only after approval.
 
-Share accessible controls, tokens, clock, cue scheduling, storage, device adapters and tests. Keep lessons, characters, orb geometry and copy in Breathloom. Start small. Measure 70% reuse on app two as shared first-party production lines divided by shared plus app-specific lines. Exclude assets, generated and vendor code. Never generalize solely to hit the target.
+Share accessible controls, tokens, clock, cue scheduling, storage, device adapters and tests. Keep lessons, characters, orb geometry and copy in Pranatma. Start small. Measure 70% reuse on app two as shared first-party production lines divided by shared plus app-specific lines. Exclude assets, generated and vendor code. Never generalize solely to hit the target.
 
 Use stable practice IDs and versioned records. Resolve intent, preferences and comfort limits before compiling a bounded session plan. All launch surfaces use the same validator. The session clock drives rendering and cues. A pause freezes time. Commit once on completion. Store preferences, character and progress. Keep every locally saved completion with source, practice, time, duration, planned pace and optional feeling. Show 12 at a time and filter by source. Warn if saving fails. Discard raw answers and timing samples. Test storage failure with an in-memory fallback.
 

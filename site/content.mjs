@@ -1,4 +1,4 @@
-// Each deep link resolves to a reviewed in-app preview. No automatic start.
+// Exercise IDs match the Android practice library.
 export const practices = [
   [
     'equal-breathing',
@@ -100,7 +100,7 @@ export const practices = [
       'Follow the rising and falling guide without taking extra-large breaths.',
       'Keep the transitions continuous. Stop counting if you need a bigger breath to catch up.',
     ],
-    'Does Breathloom measure my resonance frequency?',
+    'Does Pranatma measure my resonance frequency?',
     'No. The timer offers a general example of about five and a half breaths per minute. It has no heart sensor and cannot identify your personal frequency.',
   ],
   [
@@ -140,7 +140,7 @@ export const practices = [
 ]
 export const faq = [
   [
-    'Is Breathloom free?',
+    'Is Pranatma free?',
     'Yes. Every exercise, the 21-day journey and the custom breathing timer are free. There are no ads, subscriptions or accounts.',
   ],
   [
@@ -149,15 +149,15 @@ export const faq = [
   ],
   [
     'What is pranayama?',
-    'Pranayama is the yogic practice of working with the breath. Breathloom offers gentle versions of equal breathing, alternate nostril breathing and humming bee breath without breath holds.',
+    'Pranayama is the yogic practice of working with the breath. Pranatma offers gentle versions of equal breathing, alternate nostril breathing and humming bee breath without breath holds.',
   ],
   [
-    'Can I use Breathloom offline?',
-    'Yes. Open the app once while connected and let it finish saving. On supported browsers you can add it to your home screen and practise offline. Your history stays in that browser.',
+    'When can I download Pranatma?',
+    'Pranatma is coming to Google Play this year. You can try one minute of guided breathing here today. The Android app will include offline practice.',
   ],
   [
     'How does the 21-day journey work?',
-    'Choose a character and a comfortable practice length. Your first trial or daily lesson moves you forward at most once a day. Missed days never erase your progress. Studio and Explore sessions appear in your history.',
+    'In the Android app, choose a character and a comfortable practice length. Your first trial or daily lesson moves you forward at most once a day. Missed days never erase your progress. Studio and Explore sessions appear in your history.',
   ],
   [
     'What if I feel dizzy or short of breath?',

@@ -1,18 +1,18 @@
 @font-face {
   font-family: DM;
-  src: url(app/fonts/dm-sans-latin-wght-normal.woff2);
+  src: url(fonts/dm-sans-latin-wght-normal.woff2);
   font-weight: 100 900;
   font-display: swap;
 }
 @font-face {
   font-family: Lora;
-  src: url(app/fonts/lora-latin-wght-normal.woff2);
+  src: url(fonts/lora-latin-wght-normal.woff2);
   font-weight: 400 700;
   font-display: swap;
 }
 @font-face {
   font-family: Lora;
-  src: url(app/fonts/lora-latin-ext-wght-normal.woff2);
+  src: url(fonts/lora-latin-ext-wght-normal.woff2);
   font-weight: 400 700;
   unicode-range: U+0100-024F, U+1E00-1EFF;
   font-display: swap;
@@ -708,8 +708,7 @@ body:has(dialog[open]) {
 .session p {
   margin-bottom: 16px;
 }
-#controls > div,
-#result .chips {
+#controls > div {
   display: flex;
   gap: 10px;
   justify-content: center;
@@ -719,8 +718,7 @@ body:has(dialog[open]) {
   padding-inline: 21px;
   font-size: 16px;
 }
-#left,
-#status {
+#left {
   display: block;
   margin-block: 14px;
 }
@@ -1249,9 +1247,71 @@ footer .bottom {
   border-radius: 1.5rem;
   background: var(--bg);
 }
-footer nav[aria-label="Channels"] {
+footer nav[aria-label='Channels'] {
   gap: 0 1.25rem;
 }
 article h2[id] {
   scroll-margin-top: 1rem;
+}
+
+.release {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  align-items: center;
+  gap: 4vw;
+  padding-block: clamp(3rem, 8vw, 7rem);
+}
+.release h1 {
+  margin-block: 1.25rem;
+  font-size: clamp(2.6rem, 5.6vw, 5.25rem);
+  text-wrap: balance;
+}
+.release h1 span,
+.release h1 em {
+  white-space: nowrap;
+}
+.release img {
+  width: 100%;
+  height: auto;
+}
+.release p {
+  max-width: 48ch;
+  margin-bottom: 1.25rem;
+}
+.release .button {
+  margin-top: 0.5rem;
+}
+.bottom a svg {
+  width: 1.3rem;
+  height: 1.3rem;
+  flex: none;
+}
+@media (max-width: 740px) {
+  .release {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .release img {
+    grid-row: 1;
+    width: min(55vw, 240px);
+    justify-self: center;
+  }
+  .release h1 {
+    font-size: clamp(2.3rem, 10vw, 3.6rem);
+  }
+  .release {
+    padding-top: 0;
+  }
+  footer nav[aria-label='Channels'] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 360px) {
+  header.wrap {
+    gap: 6px;
+  }
+  header .open {
+    white-space: nowrap;
+  }
 }

@@ -24,8 +24,10 @@ function home() {
       el('portrait').append(img)
     }
   // Preserve old web links when the app moves under /app/.
-  if (/^#(path|studio|explore|discover|characters|practice=[a-z-]+|preset=-?\d+)$/.test(location.hash))
-    location.replace('./app/' + location.hash)
+  if (
+    /^#(path|studio|explore|discover|characters|practice=[a-z-]+|preset=-?\d+)$/.test(location.hash)
+  )
+    location.replace('./app/')
   let expanded = false
   const more = el('moreGuides')
   function filter(b) {
@@ -53,15 +55,7 @@ function home() {
   }
   const player = el('player')
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
-  let bloom, clock, frame, own, record, saved
-  const read = (key, fallback) => {
-    try {
-      return JSON.parse(localStorage.getItem(key)) ?? fallback
-    } catch {
-      return fallback
-    }
-  }
-  let calm = false
+  let bloom, clock, frame, own
   function say(phase) {
     if (el('phase').textContent !== phase) el('phase').textContent = phase
   }
@@ -78,49 +72,12 @@ function home() {
     clock = null
     player.close()
   }
-  function status() {
-    el('status').textContent =
-      (record.feeling === 'Uncomfortable'
-        ? 'Stop and breathe normally. Seek help for severe or persistent symptoms. '
-        : '') +
-      (saved ? 'Saved in My Path → History.' : 'Storage unavailable. Your entry could not be saved.')
-  }
   function finish() {
     clock = null
     say('Complete')
     el('left').textContent = el('count').textContent = ''
     el('controls').hidden = true
     el('result').hidden = false
-    record = {
-      time: Date.now(),
-      length: 60,
-      id: own ? -1 : 0,
-      source: 'Studio',
-      rhythm: own ? 'Own pace' : '3s in · 3s out',
-      free: own,
-      key: 'web-' + crypto.getRandomValues(new Uint32Array(2)).join('-'),
-    }
-    saved = false
-    try {
-      const sessions = JSON.parse(localStorage.getItem('sessions') || '[]')
-      const path = factory.restoreProgress(
-        JSON.parse(localStorage.getItem('path') || 'null') || { version: 1, paced: !own },
-      )
-      const next = factory.recordDay(path, {
-        id: record.key,
-        day: factory.localDay(),
-        seconds: 60,
-        source: 'general',
-      })
-      if (Array.isArray(sessions)) {
-        localStorage.setItem('sessions', JSON.stringify([record, ...sessions]))
-        saved = true
-        localStorage.setItem('path', JSON.stringify(next))
-      }
-    } catch {
-      /* Keep completion available when storage is denied. */
-    }
-    status()
     el('done').focus({ preventScroll: true })
   }
   function tick(now) {
@@ -135,27 +92,23 @@ function home() {
     if (el('left').textContent !== left) el('left').textContent = left
     if (bloom)
       bloom.draw(
-        own || calm || motion.matches ? 0.54 : 0.5 - 0.5 * Math.cos((Math.PI * (ms % 6000)) / 3000),
-        out && !own && !calm && !motion.matches,
+        own || motion.matches ? 0.54 : 0.5 - 0.5 * Math.cos((Math.PI * (ms % 6000)) / 3000),
+        out && !own && !motion.matches,
         false,
       )
     frame = requestAnimationFrame(tick)
   }
   function start() {
     if (!factory || typeof player.showModal !== 'function') {
-      location.href = './app/#practice=minute'
+      location.href = './equal-breathing/'
       return
     }
     el('controls').hidden = false
     el('result').hidden = true
-    for (const button of document.querySelectorAll('[data-feeling]'))
-      button.setAttribute('aria-pressed', 'false')
     el('pause').textContent = 'Pause'
     el('natural').hidden = false
-    own = read('path', {}).paced === false
-    calm = !!read('preferences', {}).reduce
-    if (own) el('natural').hidden = true
-    el('sessionTitle').textContent = own ? 'One quiet minute' : 'One minute of equal breathing'
+    own = false
+    el('sessionTitle').textContent = 'One minute of equal breathing'
     player.showModal()
     try {
       bloom ??= new factory.Bloom(el('bloom'))
@@ -166,23 +119,6 @@ function home() {
     clock = new factory.SessionClock(performance.now())
     tick(performance.now())
   }
-  for (const b of document.querySelectorAll('[data-feeling]'))
-    b.onclick = () => {
-      record.feeling = record.feeling === b.dataset.feeling ? undefined : b.dataset.feeling
-      for (const other of document.querySelectorAll('[data-feeling]'))
-        other.setAttribute('aria-pressed', other.dataset.feeling === record.feeling)
-      try {
-        const entries = JSON.parse(localStorage.getItem('sessions'))
-        const index = entries.findIndex((s) => s?.key === record.key)
-        if (index < 0) throw Error('Entry removed')
-        entries[index] = record
-        localStorage.setItem('sessions', JSON.stringify(entries))
-        saved = true
-      } catch {
-        saved = false
-      }
-      status()
-    }
   el('pause').onclick = () => {
     if (!clock) return
     if (!clock.paused) return pause()
@@ -229,7 +165,7 @@ if (navigator.share) {
   el('nativeShare').hidden = false
   el('nativeShare').onclick = async () => {
     try {
-      await navigator.share({ title: 'Breathloom', url: address.value })
+      await navigator.share({ title: 'Pranatma', url: address.value })
     } catch (e) {
       if (e.name !== 'AbortError') el('copied').textContent = 'Use Copy link to share instead.'
     }

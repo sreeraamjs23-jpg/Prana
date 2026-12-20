@@ -22,16 +22,16 @@ const routes = [
   'about',
   'privacy',
   'safety',
-  'install',
+  'app',
   'answers',
   'channels',
   'breathing-timer',
 ]
-test('Breathloom launch bundle has crawlable answers, unique metadata, validated links and no debug files', () => {
+test('Pranatma launch bundle has crawlable answers, unique metadata, validated links and no debug files', () => {
   assert.ok(existsSync(dir + '/index.html'), 'missing public website')
   assert.ok(existsSync(dir + '/loom.webp'), 'serve artwork without a main-thread render')
   assert.ok(read('index.html').includes('id="moreGuides"'))
-  assert.ok(read('app/index.html').includes('rel="manifest"'))
+  assert.ok(read('install/index.html').includes('url=../app/'))
   for (const [img, limit] of [
     ['loom.webp', 490000],
     ['small.webp', 210000],
@@ -54,7 +54,7 @@ test('Breathloom launch bundle has crawlable answers, unique metadata, validated
     const file = route ? route + '/index.html' : 'index.html'
     const html = read(file)
     assert.equal(html.match(/<h1[ >]/g)?.length, 1, route)
-    assert.match(html, /Breathloom/)
+    assert.match(html, /Pranatma/)
     const canonical = html.match(/rel="canonical" href="(https:[^"]+)"/)[1]
     assert.ok(sitemap.includes('<loc>' + canonical + '</loc>'), route)
     assert.ok(canonical.endsWith('/' + (route ? route + '/' : '')))
@@ -74,8 +74,7 @@ test('Breathloom launch bundle has crawlable answers, unique metadata, validated
   }
   assert.equal(titles.size, routes.length)
   assert.equal(descriptions.size, routes.length)
-  assert.match(read('app/index.html'), /Breathloom/)
-  assert.match(read('app/index.html'), /manifest.webmanifest/)
+  assert.match(read('app/index.html'), /Pranatma/)
   assert.ok(
     !/\.apk|\.jks|\.aab|\.keystore|\.env|\.zip|\.git\//i.test(
       readdirSync(dir, { recursive: true }).join(' '),
@@ -86,8 +85,8 @@ test('Breathloom launch bundle has crawlable answers, unique metadata, validated
 test('Launch film, three useful tips and privacy-safe sharing', () => {
   const home = read('index.html')
   assert.match(home, /id="launchFilm"/)
-  assert.ok(readFileSync(dir + '/breathloom.mp4').includes(Buffer.from('ftyp')))
-  assert.ok(readFileSync(dir + '/breathloom.mp4').length < 8000000)
+  assert.ok(readFileSync(dir + '/pranatma.mp4').includes(Buffer.from('ftyp')))
+  assert.ok(readFileSync(dir + '/pranatma.mp4').length < 8000000)
   assert.match(home, /preload="none"/)
   assert.equal((home.match(/data-tip=/g) || []).length, 3)
   assert.ok(!home.includes('preview.chatgpt.site'))
@@ -98,7 +97,7 @@ test('Launch film, three useful tips and privacy-safe sharing', () => {
     assert.ok(!html.includes('localStorage'))
   }
 })
-test('Responsive discovery, one minute practice, pause, feedback, in-app history, guide and offline reload', async (t) => {
+test('Responsive guides, private one-minute preview and legacy Play links', async (t) => {
   const server = createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://local').pathname)
     const name = resolve(dir, '.' + path + (path.endsWith('/') ? 'index.html' : ''))
@@ -114,7 +113,7 @@ test('Responsive discovery, one minute practice, pause, feedback, in-app history
         '.js': 'text/javascript',
         '.css': 'text/css',
         '.svg': 'image/svg+xml',
-        '.webmanifest': 'application/manifest+json',
+        '.vtt': 'text/vtt',
       }[extname(name)] || 'application/octet-stream',
     )
     res.end(readFileSync(name))
@@ -185,13 +184,13 @@ test('Responsive discovery, one minute practice, pause, feedback, in-app history
   assert.equal(await p.evaluate(() => localStorage.sessions), undefined)
   await p.click('#pause')
   await p.clock.fastForward(62000)
-  await p.click('[data-feeling=Calmer]')
-  assert.equal(await p.evaluate(() => JSON.parse(localStorage.sessions).length), 1)
+  assert.ok(await p.locator('#done').isVisible())
+  assert.equal(await p.evaluate(() => localStorage.sessions), undefined)
   await p.click('#done')
   await p.click('#orb')
   assert.match(await p.innerText('#phase'), /Inhale/)
   await p.click('#end')
-  assert.equal(await p.evaluate(() => JSON.parse(localStorage.sessions).length), 1)
+  assert.equal(await p.evaluate(() => localStorage.sessions), undefined)
   await p.close()
   const phone = await context.newPage()
   await phone.setViewportSize({ width: 360, height: 740 })
@@ -201,35 +200,14 @@ test('Responsive discovery, one minute practice, pause, feedback, in-app history
     await phone.goto(url + route + '/')
     assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), route)
   }
-  await phone.goto(url + 'app/#explore')
-  assert.ok(
-    await phone.evaluate(
-      () =>
-        document.querySelector('#minuteCard').getBoundingClientRect().top -
-          document.querySelector('#libraryPages').getBoundingClientRect().bottom <=
-        10,
-    ),
-  )
-  await phone.click('#showTechniques')
-  assert.ok(
-    await phone.evaluate(
-      () =>
-        document.querySelector('#techniques button').getBoundingClientRect().top -
-          document.querySelector('#libraryPages').getBoundingClientRect().bottom <=
-        6,
-    ),
-  )
+  for (const path of ['app/#explore', 'install/', '#practice=anulom-vilom']) {
+    await phone.goto(url + path)
+    await phone.waitForURL((u) => u.pathname === '/app/')
+    assert.match(await phone.innerText('h1'), /Coming to Google Play this year/)
+  }
   await phone.goto(url + 'alternate-nostril-breathing/')
-  await phone.click('a[href$="#practice=anulom-vilom"]')
-  assert.match(await phone.innerText('#details'), /thumb/)
-  await phone.click('#dismiss')
-  await phone.click('[data-tab=practice]')
-  await phone.click('#showHistory')
-  assert.match(await phone.innerText('#history'), /Calmer/)
-  await phone.waitForFunction(() => !!navigator.serviceWorker.controller)
-  await phone.context().setOffline(true)
-  await phone.reload()
-  assert.ok(await phone.locator('#beginPlan').isVisible())
+  await phone.click('article .button')
+  assert.equal(new URL(phone.url()).pathname, '/app/')
   assert.deepEqual(errors, [])
 })
 
@@ -237,9 +215,8 @@ test('Public app, guides and plain text share canonical facts and remain crawlab
   const home = read('index.html')
   const root = new URL(home.match(/rel="canonical" href="([^"]+)"/)[1])
   const app = read('app/index.html')
-  assert.ok(!app.includes('noindex'), 'the installable app was excluded from search')
+  assert.ok(!app.includes('noindex'), 'the Android release page was excluded from search')
   assert.ok(app.includes('rel="canonical" href="' + new URL('app/', root).href + '"'))
-  assert.ok(app.includes('<noscript>'))
   const directory = read('llms.txt'),
     full = read('llms-full.txt')
   assert.ok(!full.includes('<script') && !full.includes('localStorage'))
@@ -256,13 +233,12 @@ test('Public app, guides and plain text share canonical facts and remain crawlab
     assert.ok(full.includes(phrase), phrase)
   const urls = Array.from(read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g), (m) => m[1])
   assert.equal(urls.length, new Set(urls).size)
-  assert.equal(urls.length, routes.length + 1)
-  for (const path of [...routes, 'app']) {
+  assert.equal(urls.length, routes.length)
+  for (const path of routes) {
     const url = new URL(path ? path + '/' : './', root).href
     const html = read(path ? path + '/index.html' : 'index.html')
     assert.ok(urls.includes(url) && directory.includes(url) && full.includes(url), url)
     assert.ok(!html.includes('noindex') && !html.includes('preview.chatgpt.site'))
-    if (path === 'app') continue
     assert.ok(html.includes('llms-full.txt') && html.includes('answers/'))
     assert.match(html, /aria-label="Channels"/)
     for (const label of ['YouTube', 'Instagram', 'X', 'Substack'])
@@ -276,7 +252,7 @@ test('Public app, guides and plain text share canonical facts and remain crawlab
   }
 })
 
-test('Guide titles include common technique names, and reading copies point to the timed sessions', () => {
+test('Guide titles include common technique names, and reading copies report Android availability', () => {
   for (const [slug, term] of [
     ['alternate-nostril-breathing', 'Anulom Vilom'],
     ['equal-breathing', 'Sama Vritti'],
@@ -285,6 +261,31 @@ test('Guide titles include common technique names, and reading copies point to t
     const title = read(slug + '/index.html').match(/<title>(.*?)<\/title>/)[1]
     assert.ok(title.includes(term), title)
   }
-  assert.ok(read('llms-full.txt').includes('app/#practice=anulom-vilom'))
-  assert.ok(read('llms-full.txt').includes('app/#studio'))
+  const full = read('llms-full.txt')
+  assert.ok(full.includes('Coming to Google Play this year'))
+  assert.ok(!full.includes('app/#'))
+})
+
+test('Pranatma links to its Play announcement and the official accounts on every page', () => {
+  const launch = read('app/index.html')
+  assert.ok(launch.includes('Coming to Google Play this year'), 'missing Play announcement')
+  assert.ok(!existsSync(dir + '/app/app.js'))
+  assert.ok(!existsSync(dir + '/app/manifest.webmanifest'))
+  for (const path of routes) {
+    const html = read(path ? path + '/index.html' : 'index.html')
+    assert.ok(
+      !/Breathloom|href="[^"]*app\/#|Open app|Install app|play\.google\.com/.test(html),
+      path,
+    )
+    assert.ok(html.includes('app/">Google Play</a>'), path)
+    for (const destination of [
+      'https://www.youtube.com/@layarabreath',
+      'https://www.instagram.com/layarabreath/',
+      'https://x.com/layarabreath',
+    ]) {
+      assert.ok(html.includes('href="' + destination + '"'), destination)
+      assert.ok(html.includes('"' + destination + '"'))
+    }
+    assert.equal((html.match(/data-channel="[^"]+"[^>]*><svg/g) || []).length, 4)
+  }
 })

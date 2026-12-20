@@ -65,7 +65,7 @@ const trail = (() => {
       ? completed
         ? 'Constellation · 21 of 21'
         : (done ? 'Day ' + day + ' complete' : 'Day ' + day + ' of 21') + ' · ' + stage(n)
-      : 'Breathloom · Breath Studio'
+      : 'Pranatma · Breath Studio'
     $('today').innerHTML = `<div class="path-front">
    <div class="path-image"><div class="eyebrow">${label}</div>${jewel(c, n)}
    <button id="changeDirection" class="change">${c ? c.name : 'Find my character'} ${icon('down')}</button></div>
@@ -281,7 +281,7 @@ const trail = (() => {
   }
   // The postcard takes no session or progress data. Only these fixed words leave the preview.
   const invitation =
-    'Take a quiet minute with me. Sit somewhere safe, let your shoulders soften and breathe at your own pace. Stop if uncomfortable. — Breathloom · Breath Studio'
+    'Take a quiet minute with me. Sit somewhere safe, let your shoulders soften and breathe at your own pace. Stop if uncomfortable. — Pranatma · Breath Studio'
   async function postcard() {
     const ember = new Image()
     ember.src = art('ember', '#ffbf68')
@@ -328,7 +328,7 @@ const trail = (() => {
       ctx.fillStyle = color
       ctx.fillText(value, 540, y, 980)
     }
-    line('Breathloom', 154, '500 86px Lora')
+    line('Pranatma', 154, '500 86px Lora')
     line('B R E A T H   S T U D I O', 220, '500 31px DM', '#ffd18d')
     line('Take a quiet', 1395, '500 104px Lora')
     line('minute with me', 1516, '500 104px Lora')
@@ -353,7 +353,7 @@ const trail = (() => {
    <textarea id="inviteText" rows="5" aria-label="Invitation" readonly>${invitation}</textarea>
    <button class="primary wide" id="copyInvite">Copy invitation</button>
    <button class="chip wide" id="sendText" hidden>Share text</button>
-   <a class="chip wide" id="saveArt" download="Breathloom.png" hidden>Save artwork</a>
+   <a class="chip wide" id="saveArt" download="Pranatma.png" hidden>Save artwork</a>
    <p class="note" role="status" id="shareStatus"></p>`
     modal('details', 'Invite a friend')
     const card = $('postcard'),

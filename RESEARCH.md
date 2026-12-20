@@ -1,4 +1,4 @@
-# Breathloom practice notes
+# Pranatma practice notes
 
 ## Where the practices come from
 
@@ -8,13 +8,13 @@
 
 **Bhrāmarī.** Pages 37–38 describe the simple humming practice. With lips together, exhale with a gentle, steady hum. The app uses the first variation, which does not require covering the eyes and ears. The initial rhythm of four seconds in and six out is adjustable. Skip this practice with a nose or ear infection.
 
-**Vethathiri Maharishi.** The World Community Service Centre’s [SKY Yoga overview](https://www.vethathiri.edu.in/pages/sky-yoga) describes exercises, meditation, introspection and teacher-guided initiation. Breathloom draws on the theme of introspection by inviting a short, non-scored reflection at the end. It does not reproduce an initiation, teach advanced Kundalini exercises or attribute a breath ratio to Maharishi.
+**Vethathiri Maharishi.** The World Community Service Centre’s [SKY Yoga overview](https://www.vethathiri.edu.in/pages/sky-yoga) describes exercises, meditation, introspection and teacher-guided initiation. Pranatma draws on the theme of introspection by inviting a short, non-scored reflection at the end. It does not reproduce an initiation, teach advanced Kundalini exercises or attribute a breath ratio to Maharishi.
 
 **Other rhythms.** Equal breathing, a longer exhale and 5.5-second resonance pacing are selectable options. The names and timings are guides. No physiological measurement is made, and the app cannot determine an individual resonance frequency. The player omits breath holds and automatic increases. Older session names may still appear in history.
 
 ## How strong is the evidence?
 
-[Fincham and colleagues, Scientific Reports (2023)](https://www.nature.com/articles/s41598-022-27247-y) pooled 12 randomised studies involving 785 adults for the primary stress outcome. They found a small-to-medium average improvement in self-reported stress, with important concerns about bias. The review evaluated varied interventions. It cannot validate this app, a specific rhythm, the sound frequencies, or a treatment claim. Breathloom is independent. No endorsement by a teacher, institution or research group is implied.
+[Fincham and colleagues, Scientific Reports (2023)](https://www.nature.com/articles/s41598-022-27247-y) pooled 12 randomised studies involving 785 adults for the primary stress outcome. They found a small-to-medium average improvement in self-reported stress, with important concerns about bias. The review evaluated varied interventions. It cannot validate this app, a specific rhythm, the sound frequencies, or a treatment claim. Pranatma is independent. No endorsement by a teacher, institution or research group is implied.
 
 ## Practising comfortably
 
