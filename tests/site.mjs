@@ -23,6 +23,9 @@ const routes = [
   'privacy',
   'safety',
   'install',
+  'answers',
+  'channels',
+  'breathing-timer',
 ]
 test('Breathloom launch bundle has crawlable answers, unique metadata, validated links and no debug files', () => {
   assert.ok(existsSync(dir + '/index.html'), 'missing public website')
@@ -63,7 +66,10 @@ test('Breathloom launch bundle has crawlable answers, unique metadata, validated
     for (const [, url] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
       if (url.startsWith('https:') || url.startsWith('#')) continue
       const path = new URL(url, 'https://local/' + file).pathname
-      assert.ok(existsSync(dir + path + (path.endsWith('/') ? 'index.html' : '')), route + ' ' + url)
+      assert.ok(
+        existsSync(dir + path + (path.endsWith('/') ? 'index.html' : '')),
+        route + ' ' + url,
+      )
     }
   }
   assert.equal(titles.size, routes.length)
@@ -118,7 +124,8 @@ test('Responsive discovery, one minute practice, pause, feedback, in-app history
   const url = 'http://127.0.0.1:' + server.address().port + '/'
   const browser = await chromium.launch({
     executablePath:
-      process.env.CHROMIUM_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
+      process.env.CHROMIUM_PATH ||
+      (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
   })
   t.after(() => browser.close())
   const context = await browser.newContext({ reducedMotion: 'reduce' })
@@ -137,7 +144,10 @@ test('Responsive discovery, one minute practice, pause, feedback, in-app history
       }),
       'lotus is centred on the light at ' + width,
     )
-    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), String(width))
+    assert.ok(
+      await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      String(width),
+    )
   }
   assert.equal(await p.locator('#cards a:visible').count(), 3)
   await p.click('#moreGuides')
@@ -221,4 +231,60 @@ test('Responsive discovery, one minute practice, pause, feedback, in-app history
   await phone.reload()
   assert.ok(await phone.locator('#beginPlan').isVisible())
   assert.deepEqual(errors, [])
+})
+
+test('Public app, guides and plain text share canonical facts and remain crawlable', () => {
+  const home = read('index.html')
+  const root = new URL(home.match(/rel="canonical" href="([^"]+)"/)[1])
+  const app = read('app/index.html')
+  assert.ok(!app.includes('noindex'), 'the installable app was excluded from search')
+  assert.ok(app.includes('rel="canonical" href="' + new URL('app/', root).href + '"'))
+  assert.ok(app.includes('<noscript>'))
+  const directory = read('llms.txt'),
+    full = read('llms-full.txt')
+  assert.ok(!full.includes('<script') && !full.includes('localStorage'))
+  for (const phrase of [
+    'My Path',
+    'Studio',
+    'Explore',
+    'Inhale left, exhale right',
+    'How do I delete my data?',
+    'https://www.nhs.uk/',
+    'never',
+    'History',
+  ])
+    assert.ok(full.includes(phrase), phrase)
+  const urls = Array.from(read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g), (m) => m[1])
+  assert.equal(urls.length, new Set(urls).size)
+  assert.equal(urls.length, routes.length + 1)
+  for (const path of [...routes, 'app']) {
+    const url = new URL(path ? path + '/' : './', root).href
+    const html = read(path ? path + '/index.html' : 'index.html')
+    assert.ok(urls.includes(url) && directory.includes(url) && full.includes(url), url)
+    assert.ok(!html.includes('noindex') && !html.includes('preview.chatgpt.site'))
+    if (path === 'app') continue
+    assert.ok(html.includes('llms-full.txt') && html.includes('answers/'))
+    assert.match(html, /aria-label="Channels"/)
+    for (const label of ['YouTube', 'Instagram', 'X', 'Substack'])
+      assert.ok(html.includes('data-channel="' + label + '"'))
+    const graph = JSON.parse(html.match(/application\/ld\+json">([\s\S]+?)<\/script>/)[1])['@graph']
+    if (html.includes('Try the guided exercise')) {
+      const guide = graph.find((n) => n['@type'] === 'HowTo')
+      assert.ok(guide.step.length >= 3)
+      for (const step of guide.step) assert.ok(html.includes(step.text) && full.includes(step.text))
+    }
+  }
+})
+
+test('Guide titles include common technique names, and reading copies point to the timed sessions', () => {
+  for (const [slug, term] of [
+    ['alternate-nostril-breathing', 'Anulom Vilom'],
+    ['equal-breathing', 'Sama Vritti'],
+    ['humming-bee-breath', 'Bhramari'],
+  ]) {
+    const title = read(slug + '/index.html').match(/<title>(.*?)<\/title>/)[1]
+    assert.ok(title.includes(term), title)
+  }
+  assert.ok(read('llms-full.txt').includes('app/#practice=anulom-vilom'))
+  assert.ok(read('llms-full.txt').includes('app/#studio'))
 })

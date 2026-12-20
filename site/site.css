@@ -1241,3 +1241,17 @@ footer .bottom {
     gap: 2px;
   }
 }
+.short-film {
+  display: block;
+  width: min(100%, 320px);
+  aspect-ratio: 9/16;
+  margin: 2rem auto;
+  border-radius: 1.5rem;
+  background: var(--bg);
+}
+footer nav[aria-label="Channels"] {
+  gap: 0 1.25rem;
+}
+article h2[id] {
+  scroll-margin-top: 1rem;
+}
