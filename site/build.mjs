@@ -6,7 +6,7 @@ import { resolve } from 'node:path'
 import { chromium } from 'playwright-core'
 import { practices, faq, references } from './content.mjs'
 
-const base = new URL(process.env.SITE_URL || 'https://breathloom.pearlypheasant65.chatgpt.site/')
+const base = new URL(process.env.SITE_URL || 'https://pranatma.com/')
 if (
   base.protocol !== 'https:' ||
   base.search ||

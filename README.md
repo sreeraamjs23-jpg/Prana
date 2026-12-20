@@ -4,7 +4,7 @@ A free Android breathing guide with a visual timer, guided pranayama and 21 dail
 
 ## Website and Android release
 
-[Website](https://breathloom.pearlypheasant65.chatgpt.site/) · [Google Play announcement](https://breathloom.pearlypheasant65.chatgpt.site/app/) · [Two gentle breaths](https://breathloom.pearlypheasant65.chatgpt.site/pranatma.mp4)
+[Website](https://pranatma.com/) · [Google Play announcement](https://pranatma.com/app/) · [Two gentle breaths](https://pranatma.com/pranatma.mp4)
 
 From a clean checkout, follow the environment setup below, install dependencies with `npm ci`, then run `npm run build:site`. The website is in `build/site`. The homepage and guides are static HTML. The /app/ page announces the upcoming Google Play release. The site ships only the assets used by the guides and preview. Test with `node --test tests/site.mjs`. See [Launch guide](LAUNCH.md) for the public URL setting and publication checks. The loose root HTML remains a local shortcut to the compiled player.
 

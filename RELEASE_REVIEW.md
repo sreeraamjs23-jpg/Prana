@@ -1,6 +1,6 @@
 # Pranatma 1.8.1 · Release review
 
-**Website live · Android store release pending.** The public guides and Android announcement are at https://breathloom.pearlypheasant65.chatgpt.site/ The test APK, unsigned bundle and private planning documents are excluded from that deployment. No participant has been enrolled and no store submission has been made. The exercise instructions, physical device behaviour and voluntary return rate remain unverified.
+**Website live · Android store release pending.** The public guides and Android announcement are at https://pranatma.com/ The test APK, unsigned bundle and private planning documents are excluded from that deployment. No participant has been enrolled and no store submission has been made. The exercise instructions, physical device behaviour and voluntary return rate remain unverified.
 
 ## Build evidence
 

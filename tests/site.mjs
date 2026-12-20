@@ -42,7 +42,7 @@ test('Pranatma launch bundle has crawlable answers, unique metadata, validated l
   if (!process.env.SITE_URL)
     assert.ok(
       read('robots.txt').includes(
-        'Sitemap: https://breathloom.pearlypheasant65.chatgpt.site/sitemap.xml',
+        'Sitemap: https://pranatma.com/sitemap.xml',
       ),
       'default release origin should be the actual live website',
     )
@@ -58,6 +58,11 @@ test('Pranatma launch bundle has crawlable answers, unique metadata, validated l
     const canonical = html.match(/rel="canonical" href="(https:[^"]+)"/)[1]
     assert.ok(sitemap.includes('<loc>' + canonical + '</loc>'), route)
     assert.ok(canonical.endsWith('/' + (route ? route + '/' : '')))
+    if (!process.env.SITE_URL) {
+      assert.equal(new URL(canonical).origin, 'https://pranatma.com')
+      assert.ok(html.includes('id="publicAddress" value="https://pranatma.com/"'))
+      assert.ok(!html.includes('.chatgpt.site'), route)
+    }
     assert.ok(html.includes('property="og:image"'))
     titles.add(html.match(/<title>([^<]+)<\/title>/)[1])
     descriptions.add(html.match(/name="description" content="([^"]+)"/)[1])
