@@ -6,7 +6,7 @@ import { resolve } from 'node:path'
 import { chromium } from 'playwright-core'
 import { practices, faq, references } from './content.mjs'
 
-const base = new URL(process.env.SITE_URL || 'https://sreeraamjs23-jpg.github.io/Prana/')
+const base = new URL(process.env.SITE_URL || 'https://breathloom.pearlypheasant65.chatgpt.site/')
 if (
   base.protocol !== 'https:' ||
   base.search ||
@@ -24,6 +24,7 @@ const save = (f, s) => writeFileSync(out + '/' + f, s)
 const read = (f) => readFileSync(f, 'utf8')
 const link = (f) => new URL(f, base).href
 cpSync('app/build/web', out + '/app', { recursive: true })
+cpSync('site/media', out, { recursive: true })
 for (const f of ['mark.svg', 'site.css', 'landing.js']) cpSync('site/' + f, out + '/' + f)
 save('.nojekyll', '')
 save(
@@ -70,9 +71,39 @@ const icon = (id) =>
 const logo = (prefix) =>
   `<a class="logo" href="${prefix}"><img src="${prefix}mark.svg" width="45" height="45" alt="">Breathloom</a>`
 const header = (p) =>
-  `<a class="skip" href="#main">Skip to content</a><header class="wrap">${logo(p)}<nav id="links" aria-label="Main"><a href="${p}#exercises">Exercises</a><a href="${p}21-day-journey/">21-day journey</a><a href="${p}pranayama/">Pranayama</a><a href="${p}#faq">FAQ</a></nav><a class="open" href="${p}app/">Open app ${icon('up')}</a><button id="menu" aria-label="Navigation menu" aria-expanded="false" aria-controls="links">${icon('menu')}${icon('close')}</button></header>`
+  `<a class="skip" href="#main">Skip to content</a><header class="wrap">${logo(p)}<nav id="links" aria-label="Main"><a href="${p}#exercises">Exercises</a><a href="${p}21-day-journey/">21-day journey</a><a href="${p}pranayama/">Pranayama</a><a href="${p}#faq">FAQ</a></nav><a class="open" href="${p}app/">Open app</a><button id="menu" aria-label="Navigation menu" aria-expanded="false" aria-controls="links">${icon('menu')}${icon('close')}</button></header>`
+const encoded = encodeURIComponent(base.href)
+const invitation = encodeURIComponent('Take two gentle breaths with me. Try Breathloom for free.')
+const shares = [
+  ['X', 'https://twitter.com/intent/tweet?text=' + invitation + '&amp;url=' + encoded],
+  ['WhatsApp', 'https://wa.me/?text=' + invitation + '%20' + encoded],
+  ['Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + encoded],
+  ['LinkedIn', 'https://www.linkedin.com/sharing/share-offsite/?url=' + encoded],
+  ['Telegram', 'https://t.me/share/url?url=' + encoded + '&amp;text=' + invitation],
+  ['Bluesky', 'https://bsky.app/intent/compose?text=' + invitation + '%20' + encoded],
+  ['Reddit', 'https://www.reddit.com/submit?url=' + encoded + '&amp;title=' + invitation],
+]
 const footer = (p) =>
-  `<footer><div class="wrap">${logo(p)}<nav aria-label="Information"><a href="${p}about/">About &amp; sources</a><a href="${p}install/">Install app</a><a href="${p}safety/">Safety</a><a href="${p}privacy/">Privacy</a></nav></div></footer>`
+  `<footer><div class="wrap">${logo(p)}<nav aria-label="Information"><a href="${p}about/">About &amp; sources</a><a href="${p}install/">Install app</a><a href="${p}safety/">Safety</a><a href="${p}privacy/">Privacy</a></nav></div>
+  <div class="wrap bottom"><a class="substack" href="https://substack.com/@sreeraamjs" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M2 2h20v2H2zm0 5h20v2H2zm0 5h20v11l-10-6-10 6z"/></svg> Follow on Substack</a>
+  <button id="shareSite" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none"><circle cx="5" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8 11 7-4M8 13l7 4"/></svg>Share Breathloom</button></div>
+  </footer>
+  <dialog id="shareDialog" aria-labelledby="shareTitle"><button class="exit" aria-label="Close sharing">${icon('close')}</button>
+  <h2 id="shareTitle">Share a quiet minute</h2><p>Only the website link is shared. Your practice stays private.</p>
+  <div class="shareButtons"><button id="copySite" class="button">Copy link</button><button class="open" hidden id="nativeShare">More apps</button></div>
+  <input type="text" readonly hidden aria-label="Website address" id="publicAddress" value="${base.href}"><span role="status" id="copied"></span>
+  <div class="social">${shares.map(([label, href]) => `<a target="_blank" rel="noopener noreferrer" href="${href}">${label}</a>`).join('')}</div>
+  <a class="filmDownload" href="${p}breathloom.mp4" download="Breathloom.mp4">Save video for Instagram or YouTube Shorts</a>
+  </dialog>`
+const spotlight = `<section class="wrap tips" aria-labelledby="tipTitle">
+<button id="watch" aria-label="Watch Two gentle breaths, 25 seconds" aria-haspopup="dialog">
+<img src="./film-cover.jpg" width="540" height="960" loading="lazy" alt=""><span>${icon('play')}</span><small>Watch · 0:25</small></button>
+<div><h2 id="tipTitle">A few ways to begin</h2>
+<details data-tip="pace"><summary>What if the count is too long?</summary><p>Tap <strong>Own pace</strong> in the one-minute player. The timer keeps going while you breathe naturally. Stop if you feel uncomfortable.</p></details>
+<details data-tip="quiet"><summary>Can I practise with my eyes closed?</summary><p>In <a href="./app/#studio">Studio</a>, open Settings and choose Sound. Preview a quiet cue at low volume. Practise seated somewhere safe.</p></details>
+<details data-tip="time"><summary>Only have a minute?</summary><p>Choose <a href="./app/#practice=minute">One quiet minute</a> in Explore. A finished session appears in My Path → History without moving you ahead a lesson.</p></details>
+</div></section>
+<dialog id="filmDialog" aria-label="Two gentle breaths"><button class="exit" aria-label="Close video">${icon('close')}</button><video id="launchFilm" controls playsinline preload="none" width="540" height="960" src="./breathloom.mp4" aria-label="Two gentle breaths with music and on-screen instructions"></video><a href="./breathloom.mp4" download="Breathloom.mp4">Save video</a></dialog>`
 const kicker = (t) => `<div class="kicker">${icon('spark')}${t}</div>`
 const open = (dest, label) => `<a class="button" href="../app/#${dest}">${label} ${icon('arrow')}</a>`
 const escape = (s) => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
@@ -162,15 +193,15 @@ page(
 <section class="hero"><div class="wrap split">
 <div class="intro">${kicker('Free breathing exercises')}<h1>Breathe in.<br><em>Let go.</em></h1>
 <p>Guided breathing and pranayama for a calmer mind, sharper focus and a softer end to your day.</p>
-<div class="actions"><button id="start" class="button">${icon('play')}Start breathing</button><a href="#exercises">Explore exercises ${icon('down')}</a></div>
+<div class="actions"><button id="start" class="button">${icon('play')}Start breathing</button><a href="#exercises">Explore exercises</a></div>
 <div class="benefits">${['Free forever', 'No ads', 'No sign-up'].map((t) => `<span>${icon('check')}${t}</span>`).join('')}</div></div>
 <button id="orb" aria-label="Start one minute of guided breathing"><picture><source media="(max-width: 750px)" srcset="./small.webp"><img class="threads" src="./loom.webp" width="1080" height="1080" alt="" fetchpriority="high"></picture><img src="./mark.svg" alt=""></button></div></section>
 <noscript><p class="wrap">Enable JavaScript for the breathing timer. All written guides are available below.</p></noscript>
 <section id="exercises" class="wrap section"><div class="row"><h2>Choose your practice</h2><div class="chips filters" aria-label="Filter exercises" role="group">${['All', 'Unwind', 'Focus', 'Sleep'].map((t) => `<button data-filter="${t}" aria-pressed="${t === 'All'}">${t}</button>`).join('')}</div></div>
 <div id="cards">${cards}</div><button class="more" id="moreGuides" aria-controls="cards" hidden>View all 8 guides</button></section>
-<section class="journey wrap"><div>${kicker('My Path')}<h2>21 days, at your pace.</h2><p>Choose a character and follow one guided lesson a day. Take a day off whenever you need. Your place is saved on this device.</p><a href="./21-day-journey/" class="open">See the journey ${icon('arrow')}</a></div><div id="portrait" aria-hidden="true"></div></section>
-<section class="wrap section features"><div>${kicker('Breath Studio')}<h2>Make it your own.</h2><p>Set a rhythm, choose a colour and follow the light. Or close your eyes and let a flute, bell or a soft pulse guide you.</p><a class="more" href="./app/#studio">Open the custom timer ${icon('arrow')}</a></div><div><h3>Bloom or Wave</h3><p>Switch views mid-breath, use a still guide or dim the screen.</p><h3>Private practice history</h3><p>See each completed session and how you felt afterward. It stays in this browser.</p><h3>Take it offline</h3><p><a href="./install/">Add Breathloom to your home screen</a> for a quiet break anywhere.</p></div></section>
-<section class="wrap section faq" id="faq"><h2>Common questions</h2>${questions(faq)}<p>Practise seated somewhere safe. Never while driving or in water. <a href="./safety/">Read the safety guide</a>.</p></section>${player}`,
+<section class="journey wrap"><div>${kicker('My Path')}<h2>21 days, at your pace.</h2><p>Choose a character and follow one guided lesson a day. Take a day off whenever you need. Your place is saved on this device.</p><a href="./21-day-journey/" class="open">See the journey</a></div><div id="portrait" aria-hidden="true"></div></section>
+<section class="wrap section features"><div>${kicker('Breath Studio')}<h2>Make it your own.</h2><p>Set a rhythm, choose a colour and follow the light. Or close your eyes and let a flute, bell or a soft pulse guide you.</p><a class="more" href="./app/#studio">Open the custom timer</a></div><div><h3>Bloom or Wave</h3><p>Switch views mid-breath, use a still guide or dim the screen.</p><h3>Private practice history</h3><p>See each completed session and how you felt afterward. It stays in this browser.</p><h3>Take it offline</h3><p><a href="./install/">Add Breathloom to your home screen</a> for a quiet break anywhere.</p></div></section>
+<section class="wrap section faq" id="faq"><h2>Common questions</h2>${questions(faq)}<p>Practise seated somewhere safe. Never while driving or in water. <a href="./safety/">Read the safety guide</a>.</p></section>${spotlight}${player}`,
   [
     {
       '@type': 'WebApplication',

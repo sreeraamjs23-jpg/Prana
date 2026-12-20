@@ -206,3 +206,50 @@ function home() {
   window.addEventListener('pagehide', pause)
 }
 if (el('start')) home()
+
+const share = el('shareDialog')
+const address = el('publicAddress')
+el('shareSite').onclick = () => {
+  el('copied').textContent = ''
+  address.hidden = true
+  share.showModal()
+}
+share.querySelector('.exit').onclick = () => share.close()
+el('copySite').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(address.value)
+    el('copied').textContent = 'Link copied'
+  } catch {
+    address.hidden = false
+    address.select()
+    el('copied').textContent = 'Select and copy this address.'
+  }
+}
+if (navigator.share) {
+  el('nativeShare').hidden = false
+  el('nativeShare').onclick = async () => {
+    try {
+      await navigator.share({ title: 'Breathloom', url: address.value })
+    } catch (e) {
+      if (e.name !== 'AbortError') el('copied').textContent = 'Use Copy link to share instead.'
+    }
+  }
+}
+if (el('watch')) {
+  const film = el('launchFilm')
+  const viewer = el('filmDialog')
+  el('watch').onclick = () => {
+    viewer.showModal()
+    film.currentTime = 0
+    film.play().catch(() => {})
+  }
+  const stopFilm = () => {
+    film.pause()
+    viewer.close()
+  }
+  viewer.querySelector('.exit').onclick = stopFilm
+  viewer.oncancel = stopFilm
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) film.pause()
+  })
+}

@@ -36,6 +36,13 @@ test('Breathloom launch bundle has crawlable answers, unique metadata, validated
   ]) {
     assert.ok(readFileSync(resolve(dir, img)).length < limit, img + ' over transfer budget')
   }
+  if (!process.env.SITE_URL)
+    assert.ok(
+      read('robots.txt').includes(
+        'Sitemap: https://breathloom.pearlypheasant65.chatgpt.site/sitemap.xml',
+      ),
+      'default release origin should be the actual live website',
+    )
   const sitemap = read('sitemap.xml')
   assert.ok(read('robots.txt').includes('Sitemap: https://'))
   const titles = new Set(),
@@ -69,6 +76,21 @@ test('Breathloom launch bundle has crawlable answers, unique metadata, validated
     ),
   )
   assert.equal(read('index.html').includes('Layāra'), false)
+})
+test('Launch film, three useful tips and privacy-safe sharing', () => {
+  const home = read('index.html')
+  assert.match(home, /id="launchFilm"/)
+  assert.ok(readFileSync(dir + '/breathloom.mp4').includes(Buffer.from('ftyp')))
+  assert.ok(readFileSync(dir + '/breathloom.mp4').length < 8000000)
+  assert.match(home, /preload="none"/)
+  assert.equal((home.match(/data-tip=/g) || []).length, 3)
+  assert.ok(!home.includes('preview.chatgpt.site'))
+  for (const path of routes) {
+    const html = read(path ? path + '/index.html' : 'index.html')
+    assert.ok(html.includes('id="shareSite"'))
+    assert.match(html, /https:\/\/twitter.com\/intent\/tweet/)
+    assert.ok(!html.includes('localStorage'))
+  }
 })
 test('Responsive discovery, one minute practice, pause, feedback, in-app history, guide and offline reload', async (t) => {
   const server = createServer((req, res) => {
@@ -123,6 +145,26 @@ test('Responsive discovery, one minute practice, pause, feedback, in-app history
   await p.locator('[data-filter="Sleep"]').click()
   assert.equal(await p.locator('#cards a:visible').count(), 1)
   await p.locator('[data-filter="All"]').click()
+  await p.setViewportSize({ width: 1440, height: 1060 })
+  assert.ok(
+    await p.evaluate(
+      () =>
+        document.querySelector('#exercises h2').getBoundingClientRect().top -
+          document.querySelector('#orb').getBoundingClientRect().bottom <
+        68,
+    ),
+    'no oversized empty band before exercise cards',
+  )
+  await p.click('#shareSite')
+  assert.ok(await p.locator('#shareDialog').isVisible())
+  await p.keyboard.press('Escape')
+  assert.equal(await p.locator('#shareDialog').isVisible(), false)
+  await p.click('#watch')
+  assert.ok(await p.locator('#launchFilm').isVisible())
+  await p.keyboard.press('Escape')
+  assert.ok(await p.locator('#launchFilm').evaluate((v) => v.paused))
+  await p.locator('[data-tip]').first().locator('summary').click()
+  assert.ok(await p.locator('[data-tip] p').first().isVisible())
   await p.clock.install()
   await p.click('#start')
   await p.clock.runFor(3200)
@@ -149,6 +191,24 @@ test('Responsive discovery, one minute practice, pause, feedback, in-app history
     await phone.goto(url + route + '/')
     assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), route)
   }
+  await phone.goto(url + 'app/#explore')
+  assert.ok(
+    await phone.evaluate(
+      () =>
+        document.querySelector('#minuteCard').getBoundingClientRect().top -
+          document.querySelector('#libraryPages').getBoundingClientRect().bottom <=
+        10,
+    ),
+  )
+  await phone.click('#showTechniques')
+  assert.ok(
+    await phone.evaluate(
+      () =>
+        document.querySelector('#techniques button').getBoundingClientRect().top -
+          document.querySelector('#libraryPages').getBoundingClientRect().bottom <=
+        6,
+    ),
+  )
   await phone.goto(url + 'alternate-nostril-breathing/')
   await phone.click('a[href$="#practice=anulom-vilom"]')
   assert.match(await phone.innerText('#details'), /thumb/)

@@ -1,6 +1,6 @@
 # Breathloom · privacy and safety
 
-This notice covers the 1.8 preview, including the Android app, standalone HTML and browser preview.
+This notice covers the 1.8.1 Android test build, standalone HTML and public web app.
 
 ## What stays on the device
 
@@ -13,10 +13,10 @@ This notice covers the 1.8 preview, including the Android app, standalone HTML a
 
 Settings → Reset local data → Erase local data clears current app records and legacy hold records in that app or browser. Reset other installs separately. Browser clearing, private mode or uninstalling the app can also remove local history. There is no remote backup service from Breathloom.
 
-Previewing an invitation creates the artwork and text locally. It contains no character, date, timing, completion key, answer or feeling. You choose whether to copy, save or share. The device clipboard, downloads, receiving app and anyone you send it to can keep copies outside Breathloom. Resetting the app cannot withdraw those copies.
+Following a social link takes you to a third-party service. The site’s share controls provide the public homepage address and a generic invitation. No practice records are added. Previewing an invitation creates the artwork and text locally. It contains no character, date, timing, completion key, answer or feeling. You choose whether to copy, save or share. The device clipboard, downloads, receiving app and anyone you send it to can keep copies outside Breathloom. Resetting the app cannot withdraw those copies.
 
 ## Practice safely
 
 Characters are creative prompts. Exhale timing is a touch timer, with no medical or diagnostic meaning. Choose your own pace whenever counts feel uncomfortable. Never practise while driving or in water. Consult a clinician before paced practice if you are pregnant, recovering from surgery or managing a health condition. Skip alternate nostrils with a blocked nose and humming with an ear or nose infection. Stop if dizzy, breathless or uncomfortable. Return to ordinary breathing. Seek medical help for severe or persistent symptoms.
 
-A public release needs the publisher's contact details, hosting policy and independent review of the practice guidance.
+Before Android release confirm the publisher's contact details, hosting policy and independent review of the practice guidance.

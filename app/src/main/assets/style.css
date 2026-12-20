@@ -1977,9 +1977,9 @@ body.inside:has(#practice:not([hidden])) #landscape:after {
     linear-gradient(123deg, #192539, #13141f);
   border: 1px solid var(--edge);
   color: #fff3e4;
-  min-height: 160px;
+  min-height: 140px;
   width: 100%;
-  margin: 18px auto 10px;
+  margin: 18px auto 2px;
   justify-content: space-between;
   text-align: left;
   border-radius: 24px;
@@ -2013,7 +2013,7 @@ body.inside:has(#practice:not([hidden])) #landscape:after {
   color: #ffd08d;
   font-weight: 600;
   gap: 6px;
-  margin-top: 24px;
+  margin-top: 15px;
 }
 .start-link svg {
   width: 15px;
@@ -2057,7 +2057,7 @@ body.inside:has(#practice:not([hidden])) #landscape:after {
   color: var(--muted);
 }
 .library .path-links {
-  margin: 32px auto;
+  margin: 16px auto;
 }
 #details .options {
   display: flex;
@@ -2318,14 +2318,15 @@ body.inside:has(#practice:not([hidden])) #landscape:after {
   display: none;
 }
 #libraryPages {
-  margin: 12px auto 10px;
+  margin: 4px auto 4px;
   max-width: none;
 }
 .library {
+  padding-top: clamp(10px, 1.6vh, 18px);
   max-width: 640px;
 }
 #minuteCard {
-  margin-top: 8px;
+  margin-top: 6px;
 }
 #settingsPages button {
   font-size: 14px;

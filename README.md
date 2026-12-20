@@ -4,6 +4,8 @@ A free, offline breathing guide for Android and the browser. No accounts, subscr
 
 ## Website and installable web app
 
+[Website](https://breathloom.pearlypheasant65.chatgpt.site/) · [Installable web app](https://breathloom.pearlypheasant65.chatgpt.site/app/) · [Two gentle breaths](https://breathloom.pearlypheasant65.chatgpt.site/breathloom.mp4)
+
 From a clean checkout, follow the environment setup below, install dependencies with `npm ci`, then run `npm run build:site`. The website is in `build/site`. The homepage and guides are static HTML. The full app lives in `build/site/app` and caches only its own packaged files for offline use. Test with `node --test tests/site.mjs`. See [Launch guide](LAUNCH.md) for the public URL setting and publication checks. The loose root HTML remains a local shortcut to the compiled player.
 
 ## Try it
