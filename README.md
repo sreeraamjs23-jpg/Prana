@@ -72,7 +72,7 @@ npm run check
 
 This runs ESLint, strict TypeScript for new packages and app entry, a JavaScript check for rhythm.js, Gradle assembly and Android lint, Node unit checks, offline browser scenarios, an APK contents check, a static site build, link and metadata validation and a Chromium check of the one-minute preview and release links. Vite builds the shared code as a local script for the WebView. The Gradle pre-build task stages it together with the app assets. CI uses this same project. Run `npm run build` to rebuild an APK before running tests independently. Use `npm run build:web` followed by `npm test` for the browser and unit checks alone.
 
-The debug package at `app/build/outputs/apk/debug/app-debug.apk` is labelled Pranatma Preview and uses `com.prana.breath.preview`. The production ID remains `com.prana.breath`. Private preview APKs can upgrade earlier previews signed by the same key. Independently built debug APKs may have different signing keys. Never distribute a debug APK as a release.
+The debug package at `app/build/outputs/apk/debug/app-debug.apk` is labelled Pranatma Preview and uses `com.pranatma.app.preview`. The first Play application ID is `com.pranatma.app`. Earlier packages stay separate, including their on-device history. Independently built debug APKs may have different signing keys. Never distribute a debug APK as a release.
 
 ## Development
 

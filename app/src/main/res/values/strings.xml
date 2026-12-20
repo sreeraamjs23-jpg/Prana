@@ -1,4 +1,7 @@
 <resources>
+    <string name="my_path">My Path</string>
+    <string name="studio">Studio</string>
+    <string name="explore">Explore</string>
     <string name="widget_title">Breathe now</string>
     <string name="widget_b0">Sama Vritti</string>
     <string name="widget_b1">Long exhale</string>

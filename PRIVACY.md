@@ -1,6 +1,6 @@
 # Pranatma · privacy and safety
 
-This notice covers the 1.8.1 Android test build, local HTML build and public website.
+This notice covers the 1.9.0 Android test build, local HTML build and public website.
 
 ## What stays on the device
 

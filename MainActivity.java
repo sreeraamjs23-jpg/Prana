@@ -1,4 +1,4 @@
-package com.prana.breath;
+package com.pranatma.app;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;

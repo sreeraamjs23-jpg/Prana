@@ -1,5 +1,5 @@
 {
-  "name": "@factory/prana",
+  "name": "@factory/pranatma",
   "private": true,
   "scripts": { "build": "vite build" },
   "dependencies": { "@factory/core": "*", "@factory/device": "*" }

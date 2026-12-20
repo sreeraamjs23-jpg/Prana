@@ -15,7 +15,7 @@ document.addEventListener('keydown', (event) => {
   }
 })
 function home() {
-  liveOrb(window.PranaFactory)
+  liveOrb(window.PranatmaFactory)
   // Preserve old web links when the app moves under /app/.
   if (
     /^#(path|studio|explore|discover|characters|practice=[a-z-]+|preset=-?\d+)$/.test(location.hash)
@@ -170,7 +170,7 @@ function setupTimer() {
 }
 
 function setupPlayer() {
-  const factory = window.PranaFactory
+  const factory = window.PranatmaFactory
   const player = el('player')
   let inhale, exhale, mode, limit
   if (el('rhythm')) setupTimer()
@@ -401,7 +401,7 @@ function companions(factory) {
   choose(0)
   section.hidden = false
 }
-companions(window.PranaFactory)
+companions(window.PranatmaFactory)
 function android() {
   const buttons = document.querySelectorAll('[data-screen]')
   const screens = document.querySelectorAll('.device img')

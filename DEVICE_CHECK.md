@@ -1,12 +1,12 @@
 # Pranatma · Android validation card
 
-**Ready for a device run. No physical results recorded.** Use a dedicated Android 8+ test phone with a current System WebView. Keep the previous Pranatma Preview 1.8 install for the upgrade test. Only use a test profile. Record build, model, OS, WebView version, refresh rate, renderer and text scale. Leave names and serial numbers out.
+**Ready for a device run. No physical results recorded.** Use a dedicated Android 8+ test phone with a current System WebView. Use the Play internal track if available. Earlier preview packages are separate. Only use a test profile. Record build, model, OS, WebView version, refresh rate, renderer and text scale. Leave names and serial numbers out.
 
-## 1 · Update in place
+## 1 · Start fresh
 
-1. In 1.8 finish a trial and a Studio session. Choose Wave and an evening anchor. Note the two entries and practice count.
-2. Install Pranatma Preview 1.8.1 over that copy without uninstalling or clearing storage. If Android refuses the update, stop and compare signer and package. Do not remove an existing user’s data.
-3. Relaunch offline. Confirm the character, anchor, Wave and both entries. Older entries without source information may say Earlier. On a separate clean profile also check first launch offline.
+1. Use a new test profile. Verify com.pranatma.app and the lotus icon. Start offline, complete a trial and a Studio practice. Choose Wave and an evening anchor.
+2. Close the app and reopen it. Confirm the character, anchor, Wave and history. Long press the launcher icon after first launch. Try My Path, Studio and Explore. During practice, each must leave your current practice paused and intact.
+3. Open History and tap Revisit. Studio opens a draft. A replay of a prior lesson must not advance the next day. Check the widget’s four entry points and confirm none starts breathing automatically.
 
 ## 2 · Follow a real day
 
@@ -33,10 +33,10 @@ Record pass, fail or untested per section. For a defect include steps, expected 
 Copy this into a private note. Use pass, fail or untested. Include no personal history, phone ID or medical information.
 
 ```text
-Pranatma Preview 1.8.1 (10)
+Pranatma 1.9.0 (11)
 Phone model / Android / System WebView
 Refresh rate / renderer / text size
-1.8 upgrade / clean offline launch
+Clean offline launch / shortcuts / replay
 Daily lesson / Studio / Explore / feedback
 History on reload / local reset
 Technique guidance

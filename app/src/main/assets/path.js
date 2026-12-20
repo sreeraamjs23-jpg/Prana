@@ -1,7 +1,7 @@
 'use strict'
 const trail = (() => {
   const { characters, art, lesson, quick, standalone, modes, stage, localDay, compilePractice } =
-    PranaFactory
+    PranatmaFactory
   const catalogue = [...quick, ...standalone]
   const lookup = (id) => catalogue.find((item) => item.id === id)
   function describe(item) {
@@ -33,6 +33,21 @@ const trail = (() => {
     )
       return 'Day ' + record.day + ' · ' + lesson(record.character, record.day).title
     return lookup(record.practice)?.title
+  }
+  // Rebuild from the current catalogue and comfort settings. Never run saved cues.
+  function revisit(record) {
+    if (originOf(record) === 'My Path' && record.day && title(record) && !record.practice)
+      return () => preview({ ...lesson(record.character, record.day), replay: true })
+    const item = lookup(record.practice)
+    if (originOf(record) === 'Explore' && item) return () => preview(item)
+    const recipe = record.recipe
+    if (originOf(record) !== 'Studio' || !validRhythm(recipe) || recipe.id !== record.id) return null
+    return () => {
+      if (blocked()) return
+      changeTab('studio')
+      draft = { ...recipe, pattern: [...recipe.pattern] }
+      updateStudio()
+    }
   }
   function jewel(c, n) {
     const tier = n >= 15 ? 2 : n >= 8 ? 1 : 0
@@ -93,7 +108,7 @@ const trail = (() => {
           '<p>Your practice history and active days will stay here. The constellation starts again with day one.</p><button class="primary wide" id="confirmRepeat">Start a new path</button>'
         modal('details', 'Repeat the path?')
         $('confirmRepeat').onclick = () => {
-          storePath(PranaFactory.repeatPath(pathChoice))
+          storePath(PranatmaFactory.repeatPath(pathChoice))
           sheet.close()
           home()
         }
@@ -209,6 +224,7 @@ const trail = (() => {
           ? 'Add a soft hum · Skip with a nose or ear infection'
           : modes[variant]
     $('details').innerHTML = `<p class="intent">${item.prompt}</p>
+   ${item.replay ? '<p class="note">Replay · This counts as practice and leaves your next lesson in place.</p>' : ''}
    ${item.day ? `<div class="options">${[1, 5, 12, 20].map((n) => `<button id="minute${n}" data-minutes="${n}" class="chip">${n} min</button>`).join('')}</div>` : ''}
    <div id="outline" aria-live="polite"></div>
    ${!options.paced && (choice || item.mode !== 'natural') && !(options.quiet && item.mode === 'hum') ? check('useCounts', 'Try counts for this session') : ''}
@@ -267,11 +283,13 @@ const trail = (() => {
   }
   function finish(entry, prior, seconds) {
     const n = pathChoice.lessons.length
-    const report = entry.day
-      ? n > prior
-        ? 'Day ' + n + ' complete · ' + stage(n)
-        : 'Your path is already up to date today.'
-      : 'A moment for yourself.'
+    const report = entry.replay
+      ? 'Replay complete. Your next lesson is still waiting.'
+      : entry.day
+        ? n > prior
+          ? 'Day ' + n + ' complete · ' + stage(n)
+          : 'Your path is already up to date today.'
+        : 'A moment for yourself.'
     changeTab(entry.day ? 'practice' : 'explore')
     $('details').innerHTML =
       `<p>${report}</p><p class="note">${entry.title} · ${clock(seconds)}</p><details><summary>Reflect for a moment</summary><p>What do you notice now? Is there one thought you can set down? This optional reflection draws on SKY introspection.</p></details><button id="done" class="primary wide">Done</button>`
@@ -396,9 +414,9 @@ const trail = (() => {
   }
   function privacy() {
     $('details').innerHTML =
-      '<p>Your practice is private to this installation. No account, analytics or cloud sync.</p><details><summary>What stays here</summary><p>Your character, comfort settings, rhythm and practice dates stay in local storage. Each completion can include its source, technique, time, duration, planned rhythm and optional feeling. Quiz answers and timed exhale samples are discarded. No camera or microphone is used.</p></details><details><summary>Retention and deletion</summary><p>History has no automatic expiry. Anyone with access to this unlocked profile can read it. Storage limits, clearing browser data or uninstalling can cause loss. Settings → Reset local data erases this installation’s records. There is no server backup.</p></details><details><summary>Sharing and connections</summary><p>Android blocks network loads and requests vibration only. Web hosts may log requests and IP addresses. Invitations never include your answers, history or feelings. Exported copies may remain with other apps after reset.</p></details><h2>Practice safely</h2><p>Characters are creative prompts, never diagnoses.</p><p>' +
+      '<p>Your practice is private to this installation. No account, analytics or cloud sync.</p><details><summary>What stays here</summary><p>Your character, comfort settings, rhythm and practice dates stay in local storage. Each completion can include its source, technique, time, duration, planned rhythm and optional feeling. Quiz answers and timed exhale samples are discarded. No camera or microphone is used.</p></details><details><summary>Retention and deletion</summary><p>History has no automatic expiry. Anyone with access to this unlocked profile can read it. Storage limits, clearing browser data or uninstalling can cause loss. Settings → Reset local data erases this installation’s records. There is no server backup.</p></details><details><summary>Sharing and connections</summary><p>Android blocks network loads and requests vibration only. Web hosts may log requests and IP addresses. Invitations never include your answers, history or feelings. Exported copies may remain with other apps after reset.</p></details><h2>Practice safely</h2><p>Pranatma is not a medical device. It does not diagnose, treat, cure or prevent any medical condition. Characters are creative prompts. Consult a healthcare professional for medical advice.</p><p>' +
       caution +
-      '</p>'
+      '</p><h2>Contact</h2><p>kognitivlabs@gmail.com<br>pranatma.com/privacy/</p>'
     modal('details', 'Privacy & safety')
   }
   function init() {
@@ -447,5 +465,5 @@ const trail = (() => {
     route()
     window.addEventListener('hashchange', route)
   }
-  return { init, home, explore, title, finish, offerShare }
+  return { init, home, explore, title, revisit, finish, offerShare }
 })()

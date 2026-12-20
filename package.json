@@ -11,7 +11,7 @@
   "scripts": {
     "lint": "eslint site packages app/*.ts app/*.mts app/src/main/assets tests eslint.config.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit --allowJs --checkJs --target es2022 --module nodenext --types node app/src/main/assets/rhythm.js",
-    "build:web": "npm run build --workspace @factory/prana",
+    "build:web": "npm run build --workspace @factory/pranatma",
     "build": "./gradlew --project-cache-dir .gradle/factory :app:assembleDebug :app:lintDebug --console=plain",
     "test:unit": "node --test tests/*.test.js tests/*.test.mjs",
     "test:browser": "node --test tests/browser.mjs",

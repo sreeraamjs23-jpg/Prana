@@ -26,6 +26,6 @@ The six characters, their illustrated motifs and suggested timings are original 
 
 ## Motion and interface
 
-- The original Prāṇa recording at 0:02–0:19 shows a dark orb, countdown, studio and preferences. The second example around 0:31–1:09 shows a moving trace, time remaining and visible playback controls. Bloom adds six folds that open and gather. Switching between both views keeps the same session running. The line represents the selected rhythm.
+- The original user-supplied recording at 0:02–0:19 shows a dark orb, countdown, studio and preferences. The second example around 0:31–1:09 shows a moving trace, time remaining and visible playback controls. Bloom adds six folds that open and gather. Switching between both views keeps the same session running. The line represents the selected rhythm.
 - Kognitiv’s App Motion Library and Motion Tokens informed the 180 ms control feedback, interruptible transitions and static reduced-motion guide. Continuous breathing follows the chosen seconds. Every visible count, position and phase cue derives from the same timeline.
 - The app draws its own graphics. No media from the recording or private Kognitiv assets is packaged.

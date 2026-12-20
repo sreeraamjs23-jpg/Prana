@@ -1,4 +1,4 @@
-package com.prana.breath;
+package com.pranatma.app;
 import android.app.PendingIntent;
 import android.appwidget.*;
 import android.content.*;
@@ -12,7 +12,7 @@ public class BreathWidget extends AppWidgetProvider {
             RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
             for (int i = 0; i < 4; i++) {
                 Intent in = new Intent(c, MainActivity.class);
-                in.setData(Uri.parse("prana://preset/" + i));
+                in.setData(Uri.parse("pranatma://preset/" + i));
                 in.putExtra("preset", i);
                 in.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                 v.setOnClickPendingIntent(IDS[i], PendingIntent.getActivity(c, i, in, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));

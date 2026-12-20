@@ -7,7 +7,7 @@ export default defineConfig({
     target: 'es2020',
     lib: {
       entry: 'factory.ts',
-      name: 'PranaFactory',
+      name: 'PranatmaFactory',
       formats: ['iife'],
       fileName: () => 'factory.js',
     },

@@ -2599,7 +2599,17 @@ nav,
   color: var(--ac);
 }
 #history .row {
+  width: 100%;
+  text-align: left;
   font-variant-numeric: tabular-nums;
+}
+#history .row > span:last-child {
+  flex: none;
+  text-align: right;
+}
+#history button:active {
+  transform: scale(.99);
+  background: var(--select);
 }
 #sourceFilter {
   width: 100%;
@@ -2634,5 +2644,35 @@ nav,
   }
   #tones button {
     width: 48px;
+  }
+}
+
+/* Keep the rhythm action above bottom navigation on short portrait screens. */
+@media (max-height: 880px) and (orientation: portrait) {
+  #studio .content {
+    padding-top: 0;
+  }
+  #studio .back-link {
+    margin-bottom: 0;
+  }
+  #studio .panel {
+    margin-block: 8px;
+    padding-block: 2px;
+  }
+  #studio .row {
+    padding-block: 4px;
+    min-height: 50px;
+  }
+  #studio h2 {
+    margin: 16px 0 8px;
+  }
+  #apply {
+    margin-top: 6px;
+  }
+  #discovery .collection {
+    row-gap: 10px;
+  }
+  #discovery .collection img {
+    width: min(100%, 12vh);
   }
 }

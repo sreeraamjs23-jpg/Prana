@@ -17,10 +17,10 @@ function save(key, value) {
   }
 }
 const savedPath = read('path', null)
-let pathChoice = PranaFactory.restoreProgress(savedPath)
+let pathChoice = PranatmaFactory.restoreProgress(savedPath)
 if (savedPath?.version === 1) save('path', pathChoice)
 function storePath(changes) {
-  pathChoice = PranaFactory.restoreProgress({ ...pathChoice, ...changes })
+  pathChoice = PranatmaFactory.restoreProgress({ ...pathChoice, ...changes })
   save('path', pathChoice)
   journey.badge()
 }
@@ -121,7 +121,7 @@ function silence() {
 function cue(step, seconds, preview = false) {
   if (session?.entry && plan.silent) return
   if (!preview && settings.haptic) {
-    PranaFactory.pulse(window, step.kind === 2 ? 'double' : 'single', settings.strength)
+    PranatmaFactory.pulse(window, step.kind === 2 ? 'double' : 'single', settings.strength)
   }
   if (pathChoice.quiet || settings.muted || !settings.volume || seconds < 0.1) return
   try {
@@ -287,7 +287,7 @@ for (const [tone, hue] of Object.entries(colours)) {
 $('strength').onchange = () => {
   settings.strength = $('strength').value
   refreshSettings()
-  if (settings.haptic) PranaFactory.pulse(window, 'single', settings.strength)
+  if (settings.haptic) PranatmaFactory.pulse(window, 'single', settings.strength)
 }
 $('volume').onchange = () => cue({ kind: 0 }, 1, true)
 reducedQuery.addEventListener('change', refreshSettings)
@@ -322,7 +322,7 @@ function syncView() {
 function paintBloom(level, out, glint = 0) {
   try {
     if (!bloom) {
-      bloom = new PranaFactory.Bloom($('bloom'))
+      bloom = new PranatmaFactory.Bloom($('bloom'))
       bloom.resize(guideSize || $('visual').clientHeight)
     }
     bloom.draw(level, out, settings.light, glint)
@@ -613,10 +613,10 @@ function finish() {
   }
   const prior = pathChoice.lessons.length
   storePath(
-    PranaFactory.recordDay(pathChoice, {
+    PranatmaFactory.recordDay(pathChoice, {
       id: receipt,
-      day: PranaFactory.localDay(),
-      source: trial ? 'trial' : entry?.day ? 'lesson' : 'general',
+      day: PranatmaFactory.localDay(),
+      source: trial ? 'trial' : entry?.day && !entry.replay ? 'lesson' : 'general',
       seconds: record.length,
     }),
   )
@@ -624,9 +624,11 @@ function finish() {
   if (free) record.free = true
   record.source =
     trial || entry?.day || session.origin === 'practice' ? 'My Path' : entry ? 'Explore' : 'Studio'
-  if (!entry && !trial && !free) record.rhythm = config.pattern.filter(Boolean).join('s in · ') + 's out'
-  else if (free || session.own) record.rhythm = 'Own pace'
-  else if (entry) record.rhythm = PranaFactory.modes[plan.mode]
+  if (!entry && !trial && !free) {
+    record.rhythm = config.pattern.filter(Boolean).join('s in · ') + 's out'
+    record.recipe = { id: config.id, pattern: [...config.pattern], mode: config.mode, target: config.target }
+  } else if (free || session.own) record.rhythm = 'Own pace'
+  else if (entry) record.rhythm = PranatmaFactory.modes[plan.mode]
   else record.rhythm = trial.counts.join('s in · ') + 's out'
   historyLog.unshift(record)
   historySaved = save('sessions', historyLog)
@@ -674,7 +676,7 @@ function start(trial = null, free = !pathChoice.paced, entry = null) {
 
   const now = performance.now()
   session = {
-    timer: new PranaFactory.SessionClock(now),
+    timer: new PranatmaFactory.SessionClock(now),
     entry,
     origin,
     receipt: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2),
@@ -774,7 +776,7 @@ function render() {
       : session?.entry
         ? free
           ? 'Your own pace'
-          : PranaFactory.modes[plan.mode]
+          : PranatmaFactory.modes[plan.mode]
         : free
           ? 'Follow your own pace'
           : trial
@@ -869,7 +871,7 @@ function background() {
   pause()
   silence()
 }
-PranaFactory.bindLifecycle(window, background, () => {
+PranatmaFactory.bindLifecycle(window, background, () => {
   if (sheet.open) sheet.close()
   else if ($('discovery').open) journey.back()
   else if (!$('dim').hidden) $('dim').hidden = true
@@ -1088,11 +1090,12 @@ function drawHistory(limit = 12) {
   $('history').replaceChildren()
   if (!list.length) $('history').innerHTML = '<p>Complete a practice to see your sessions here.</p>'
   for (const record of list.slice(0, limit)) {
-    const row = document.createElement('div')
+    const reopen = trail.revisit(record)
+    const row = document.createElement(reopen ? 'button' : 'div')
     row.className = 'row'
     const name =
       trail.title(record) ||
-      PranaFactory.characters.find((c) => c.id === record.character)?.practice ||
+      PranatmaFactory.characters.find((c) => c.id === record.character)?.practice ||
       (record.free === true && record.id <= 0
         ? 'Natural breath'
         : archivedNames[record.id] || (practices[record.id] || custom).name)
@@ -1114,7 +1117,15 @@ function drawHistory(limit = 12) {
       small.textContent = line
       label.append(small)
     }
-    row.append(label, clock(record.length))
+    const duration = document.createElement('span')
+    duration.textContent = clock(record.length)
+    if (reopen) {
+      const action = document.createElement('small')
+      action.textContent = 'Revisit'
+      duration.append(action)
+      row.onclick = reopen
+    }
+    row.append(label, duration)
     $('history').append(row)
   }
   $('older').hidden = limit >= list.length
@@ -1132,7 +1143,7 @@ $('reset').onclick = () => {
     } catch {
       erased = false
     }
-    pathChoice = PranaFactory.restoreProgress(null)
+    pathChoice = PranatmaFactory.restoreProgress(null)
     journey.reset()
     historyLog.length = 0
     historySaved = true
@@ -1162,6 +1173,16 @@ function launch(review, id) {
 refreshSettings()
 const widgetId = () => Number(/^#preset=([0-5])$/.exec(location.hash)?.[1] ?? -1)
 launch(reviewRhythm, widgetId())
+window.openSection = (id) => {
+  if (!['path', 'studio', 'explore'].includes(id)) return
+  if (session) {
+    pause()
+    announce('Resume or end this practice first.')
+    return
+  }
+  if (sheet.open || $('discovery').open) return
+  changeTab(id === 'path' ? 'practice' : id === 'studio' ? 'sanctuary' : 'explore')
+}
 window.openPreset = (id) => {
   if (!Number.isInteger(id) || id < 0 || id > 5) return
   if (session) {

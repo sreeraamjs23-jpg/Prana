@@ -13,16 +13,16 @@ def buildWeb = tasks.register("buildWeb", Exec) {
 }
 
 android {
-    namespace = 'com.prana.breath'
+    namespace = 'com.pranatma.app'
     compileSdk = 36
     buildToolsVersion = '36.0.0'
 
     defaultConfig {
-        applicationId = 'com.prana.breath'
+        applicationId = 'com.pranatma.app'
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = '1.8.1'
+        versionCode = 11
+        versionName = '1.9.0'
         manifestPlaceholders = [appLabel: 'Pranatma']
     }
 

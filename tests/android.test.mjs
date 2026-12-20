@@ -14,7 +14,7 @@ test('Android build uses generated web assets, same CLI and CI project', () => {
 })
 
 test('Android bridge exposes one bounded pulse method and blocks external navigation', () => {
-  const src = read('app/src/main/java/com/prana/breath/MainActivity.java')
+  const src = read('app/src/main/java/com/pranatma/app/MainActivity.java')
   assert.equal(src.match(/@JavascriptInterface/g)?.length, 1)
   assert.match(src, /void pulse\(String/)
   assert.doesNotMatch(src, /JSONArray/)
@@ -30,7 +30,7 @@ test('Android bridge exposes one bounded pulse method and blocks external naviga
 })
 
 test('new and legacy Back handlers coexist, WebView state stays out of Android backups', () => {
-  const src = read('app/src/main/java/com/prana/breath/MainActivity.java')
+  const src = read('app/src/main/java/com/pranatma/app/MainActivity.java')
   assert.match(src, /registerOnBackInvokedCallback\([\s\S]+?this::handleBack/)
   assert.match(src, /SDK_INT < 33\) handleBack\(\)/)
   const manifest = read('app/src/main/AndroidManifest.xml')
@@ -46,17 +46,34 @@ test('new and legacy Back handlers coexist, WebView state stays out of Android b
   }
 })
 test('updated widget uses new IDs for replaced presets and recognises old intents', () => {
-  const src = read('app/src/main/java/com/prana/breath/BreathWidget.java')
+  const src = read('app/src/main/java/com/pranatma/app/BreathWidget.java')
   assert.match(src, /PRESETS = \{4, 5, 2, 3\}/)
   assert.match(src, /putExtra\("preset", PRESETS\[i\]\)/)
-  assert.match(read('app/src/main/java/com/prana/breath/MainActivity.java'), /p >= 0 && p < 6/)
+  assert.match(read('app/src/main/java/com/pranatma/app/MainActivity.java'), /p >= 0 && p < 6/)
   assert.doesNotMatch(read('app/src/main/res/values/strings.xml'), /Box|7.8 Relax/)
 })
 
 test('Android re-entry preserves the running WebView, forwarding only bounded widget IDs', () => {
-  const src = read('app/src/main/java/com/prana/breath/MainActivity.java')
+  const src = read('app/src/main/java/com/pranatma/app/MainActivity.java')
   const resume = src.slice(src.indexOf('void onNewIntent'))
   assert.doesNotMatch(resume, /\bload\(|loadUrl/)
   assert.match(resume, /p >= 0 && p < 6/)
   assert.match(resume, /window\.openPreset/)
+})
+test('pocket launcher uses explicit destinations and handles fresh and running shortcuts', () => {
+  const activity = read('app/src/main/java/com/pranatma/app/MainActivity.java')
+  assert.ok(activity.includes('ShortcutManager'))
+  assert.ok(activity.includes('window.openSection'))
+  assert.ok(activity.includes('FrameLayout'))
+  assert.doesNotMatch(activity, /view\.setPadding\(bars/)
+  assert.match(read('app/src/main/assets/path.js'), /not a medical device/)
+  assert.match(read('app/src/main/res/drawable/ic_fg.xml'), /C/)
+})
+test('first Play upload has one permanent Pranatma identity for app, shortcuts and widget', () => {
+  const build = read('app/build.gradle')
+  for (const key of ['namespace', 'applicationId']) assert.ok(build.includes(key + " = 'com.pranatma.app'"))
+  assert.ok(build.includes("appLabel: 'Pranatma'"))
+  assert.match(read('app/src/main/java/com/pranatma/app/BreathWidget.java'), /pranatma:\/\/preset\//)
+  assert.match(read('app/vite.config.ts'), /PranatmaFactory/)
+  assert.equal(JSON.parse(read('app/package.json')).name, '@factory/pranatma')
 })

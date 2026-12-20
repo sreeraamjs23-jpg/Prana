@@ -26,7 +26,7 @@ async function open(t, options = {}) {
   await page.route('**/*', (route) => {
     const url = new URL(route.request().url())
     const file = resolve(root, '.' + decodeURIComponent(url.pathname))
-    if (url.origin !== 'https://prana.invalid' || !file.startsWith(root + sep) || !existsSync(file)) {
+    if (url.origin !== 'https://pranatma.invalid' || !file.startsWith(root + sep) || !existsSync(file)) {
       errors.push(url.href)
       return route.abort()
     }
@@ -67,7 +67,7 @@ async function open(t, options = {}) {
       for (const callback of callbacks) callback(time)
     }
   }, options)
-  await page.goto('https://prana.invalid/index.html' + (options.hash || ''))
+  await page.goto('https://pranatma.invalid/index.html' + (options.hash || ''))
   return page
 }
 
@@ -279,7 +279,7 @@ test('every supported shortcut waits for a person, old links offer alternatives'
     'Long exhale',
     'Long exhale',
   ].entries()) {
-    await page.goto('https://prana.invalid/index.html?t=' + id + '#preset=' + id)
+    await page.goto('https://pranatma.invalid/index.html?t=' + id + '#preset=' + id)
     assert.equal(await page.locator('#name').textContent(), name)
     assert.equal(await page.locator('#phase').textContent(), 'Ready')
     assert.equal(await page.locator('#sheet').isVisible(), id < 2)
@@ -1387,4 +1387,92 @@ test('revision portrait opens settings shortcuts and Studio colour changes pause
   assert.equal(await p.locator('#phase').textContent(), 'Paused')
   await p.evaluate(() => document.getElementById('toggle').click())
   assert.equal(await p.locator('#phase').textContent(), 'Inhale')
+})
+
+test('pocket shortcuts are allowlisted, wait for Begin and protect a paused session', async (t) => {
+  const p = await returning(t)
+  assert.equal(await p.evaluate(() => typeof window.openSection), 'function')
+  const state = await p.evaluate(() => {
+    const tab = () => document.querySelector('nav [aria-current=page]').dataset.tab
+    const result = ['explore', 'unknown', 'path', 'studio'].map((id) => {
+      window.openSection(id)
+      return tab()
+    })
+    result.push(window.pulses.length)
+    document.getElementById('toggle').click()
+    window.frame(1400)
+    window.openSection('explore')
+    return [...result, tab(), document.getElementById('phase').textContent, localStorage.sessions]
+  })
+  assert.deepEqual(state, ['explore', 'explore', 'practice', 'sanctuary', 0, 'sanctuary', 'Paused', undefined])
+})
+
+test('pocket history restores a Studio draft without overwriting a later rhythm or trusting holds', async (t) => {
+  const p = await returning(t)
+  const custom = { id: -1, pattern: [3.5, 0, 5, 0], target: 2, mode: 'cycles' }
+  await p.evaluate((value) => (localStorage.rhythm = JSON.stringify(value)), custom)
+  await p.reload()
+  await p.evaluate(() => {
+    document.querySelector('[data-tab=sanctuary]').click()
+    document.getElementById('toggle').click()
+    window.frame(17000)
+    const [last] = JSON.parse(localStorage.sessions)
+    localStorage.sessions = JSON.stringify([last, { ...last, recipe: { ...last.recipe, pattern: [4,4,4,4] } }])
+    localStorage.removeItem('rhythm')
+  })
+  await p.reload()
+  await p.evaluate(() => document.getElementById('showHistory').click())
+  const rows = p.locator('button.row', { hasText: 'Custom rhythm' })
+  assert.equal(await rows.count(), 1)
+  await rows.evaluate((el) => el.click())
+  assert.equal(await p.locator('#estimate').innerText(), '0:17 · 2 cycles')
+  assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.rhythm).pattern), [4, 0, 4, 0])
+  await p.evaluate(() => document.getElementById('apply').click())
+  assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.rhythm)), custom)
+})
+
+test('pocket replays reopen Explore and prior lessons without skipping the next day', async (t) => {
+  const p = await returning(t)
+  await p.evaluate(() => {
+    const base = { id: -1, time: Date.now(), length: 60 }
+    localStorage.sessions = JSON.stringify([
+      { ...base, day: 1, character: 'spark', source: 'My Path' },
+      { ...base, practice: 'anulom-vilom', source: 'Explore' },
+    ])
+  })
+  await p.reload()
+  await p.evaluate(() => document.getElementById('showHistory').click())
+  const rows = p.locator('#history button.row')
+  assert.equal(await rows.count(), 2)
+  await rows.last().evaluate((el) => el.click())
+  assert.match(await p.locator('#details').innerText(), /thumb/i)
+  await p.evaluate(() => window.handleBack())
+  await rows.first().evaluate((el) => el.click())
+  assert.match(await p.locator('#details').innerText(), /replay/i)
+  const state = await p.evaluate(() => {
+    document.getElementById('minute1').click()
+    document.getElementById('beginPlan').click()
+    window.frame(60000)
+    return [JSON.parse(localStorage.path).lessons.length, JSON.parse(localStorage.sessions)[0].day]
+  })
+  assert.deepEqual(state, [1, 1])
+})
+test('phone portrait keeps the rhythm action and six character names in view', async (t) => {
+  const p = await returning(t)
+  await p.setViewportSize({width:432, height:768})
+  await p.evaluate(() => {
+    document.querySelector('[data-tab=sanctuary]').click()
+    document.getElementById('adjust').click()
+  })
+  const fits = await p.evaluate(async () => {
+    await document.fonts.ready
+    const bottom = (selector) => document.querySelector(selector).getBoundingClientRect().bottom
+    const studio = bottom('#apply') <= bottom('#studio')
+    document.getElementById('closeRhythm').click()
+    document.querySelector('[data-tab=practice]').click()
+    document.getElementById('changeDirection').click()
+    await document.fonts.ready
+    return [studio, bottom('.collection button:last-child small:last-child') <= innerHeight]
+  })
+  assert.deepEqual(fits, [true, true])
 })

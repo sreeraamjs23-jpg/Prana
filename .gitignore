@@ -5,3 +5,8 @@ local.properties
 *.jks
 *.apk
 node_modules/
+*.aab
+*.apks
+*.p12
+*.pfx
+keystore.properties

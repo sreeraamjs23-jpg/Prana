@@ -1,7 +1,13 @@
-package com.prana.breath;
+package com.pranatma.app;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
 import android.graphics.Color;
+import android.graphics.drawable.Icon;
+import android.widget.FrameLayout;
+import java.util.ArrayList;
+import java.util.List;
 import android.os.*;
 import android.view.WindowManager;
 import android.webkit.*;
@@ -56,20 +62,24 @@ public class MainActivity extends Activity {
             }
         });
         // Leave room for the status and navigation bars on edge-to-edge Android.
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackgroundColor(Color.parseColor("#09121D"));
+        frame.addView(w);
         if (Build.VERSION.SDK_INT >= 35) {
-            w.setOnApplyWindowInsetsListener((view, insets) -> {
+            frame.setOnApplyWindowInsetsListener((view, insets) -> {
                 android.graphics.Insets bars = insets.getInsets(
                         WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-                view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-                return insets;
+                frame.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                return WindowInsets.CONSUMED;
             });
         }
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         }
-        setContentView(w);
+        setContentView(frame);
         load(getIntent());
+        w.post(this::registerShortcuts);
     }
     @Override protected void onPause() {
         w.evaluateJavascript("window.pausePractice && window.pausePractice()", null);
@@ -91,16 +101,52 @@ public class MainActivity extends Activity {
             if (!"true".equals(handled)) finish();
         });
     }
+    private static final String[] SECTIONS = {"path", "studio", "explore"};
+    private void registerShortcuts() {
+        ShortcutManager manager = getSystemService(ShortcutManager.class);
+        if (manager == null || isFinishing() || isDestroyed()) return;
+        try {
+            if (manager.getDynamicShortcuts().size() == SECTIONS.length || manager.isRateLimitingActive()) return;
+            int[] labels = {R.string.my_path, R.string.studio, R.string.explore};
+            List<ShortcutInfo> items = new ArrayList<>();
+            for (int i = 0; i < Math.min(SECTIONS.length, manager.getMaxShortcutCountPerActivity()); i++) {
+                Intent intent = new Intent(this, MainActivity.class)
+                        .setAction(Intent.ACTION_VIEW)
+                        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                        .putExtra("section", SECTIONS[i]);
+                items.add(new ShortcutInfo.Builder(this, SECTIONS[i])
+                        .setShortLabel(getString(labels[i]))
+                        .setIcon(Icon.createWithResource(this, R.mipmap.ic_launcher))
+                        .setRank(i).setIntent(intent).build());
+            }
+            manager.setDynamicShortcuts(items);
+        } catch (IllegalStateException | SecurityException ignored) {
+            // Work profiles and locked launchers may disable shortcuts.
+        }
+    }
+
+    // Return only known constants. Never interpolate external intent text into JavaScript.
+    private String section(Intent intent) {
+        String value = intent == null ? null : intent.getStringExtra("section");
+        for (String name : SECTIONS) if (name.equals(value)) return name;
+        return null;
+    }
+
     void load(Intent i) {
         int p = i == null ? -1 : i.getIntExtra("preset", -1);
-        w.loadUrl("file:///android_asset/index.html?t=" + System.nanoTime() + (p >= 0 && p < 6 ? "#preset=" + p : ""));
+        String name = section(i);
+        String fragment = name != null ? "#" + name : (p >= 0 && p < 6 ? "#preset=" + p : "");
+        w.loadUrl("file:///android_asset/index.html?t=" + System.nanoTime() + fragment);
     }
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         setIntent(i);
         // Reopening the app must not reload the player or discard a paused practice.
         int p = i == null ? -1 : i.getIntExtra("preset", -1);
-        if (p >= 0 && p < 6) {
+        String name = section(i);
+        if (name != null) {
+            w.evaluateJavascript("window.openSection && window.openSection('" + name + "')", null);
+        } else if (p >= 0 && p < 6) {
             w.evaluateJavascript("window.openPreset && window.openPreset(" + p + ")", null);
         }
     }
