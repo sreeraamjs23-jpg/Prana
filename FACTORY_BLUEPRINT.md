@@ -1,4 +1,4 @@
-# Prāṇa · the first Free App Factory release
+# Layāra · the first Free App Factory release
 
 **Approved blueprint · milestone progress below.**
 
@@ -8,8 +8,8 @@ Help adults take a comfortable break between study, work and sleep. Start in sec
 
 **Exactly three V1 features**
 
-1. **My Path.** Optional character discovery, a 21-practice journey, a locally evolving portrait and a small record of practice days.
-2. **Breath Studio.** One player for guided or custom sessions. Bloom, Classic and Wave are views of the same session. Keep timing, sound, haptics, Sanskrit, light and accessibility choices together.
+1. **My Path.** Optional character discovery, a 21-practice journey, a locally evolving portrait and a shared history of completed practices.
+2. **Breath Studio.** One player for guided or custom sessions. Bloom and Wave are views of the same session. Keep timing, sound, haptics, Sanskrit, light and accessibility choices together.
 3. **Explore.** The complete V1 library, including quick sessions and standalone techniques, free from the first screen. No score, login, character, streak or payment unlocks content.
 
 Home offers today’s practice, “Breathe now” and Explore. Show the next invitation, time estimate and “Change direction”. History sits in My Path. Settings opens as a sheet. Back from the full-screen player preserves position.
@@ -90,16 +90,16 @@ Allow skipping the opening, intention and closing reflection. After a session of
 
 ## Factory architecture · proposed
 
-Use one npm workspace per app plus shared core and device packages. Each app supplies a theme, routes, content and local data schema. Keep app imports out of the core. Use TypeScript, Vite, native HTML/CSS, Canvas, Web Audio, local preferences and IndexedDB. Retain the existing Android Java WebView and offline browser path. No server or paid platform. Target free static distribution with a verified public repository only after approval.
+Use one npm workspace per app plus shared core and device packages. Each app supplies a theme, routes, content and local data schema. Keep app imports out of the core. Use TypeScript, Vite, native HTML/CSS, Canvas, Web Audio, local storage for preferences and history. Retain the existing Android Java WebView and offline browser path. No server or paid platform. Target free static distribution with a verified public repository only after approval.
 
-Share accessible controls, tokens, clock, cue scheduling, storage, device adapters and tests. Keep lessons, characters, orb geometry and copy in Prāṇa. Start small. Measure 70% reuse on app two as shared first-party production lines divided by shared plus app-specific lines. Exclude assets, generated and vendor code. Never generalize solely to hit the target.
+Share accessible controls, tokens, clock, cue scheduling, storage, device adapters and tests. Keep lessons, characters, orb geometry and copy in Layāra. Start small. Measure 70% reuse on app two as shared first-party production lines divided by shared plus app-specific lines. Exclude assets, generated and vendor code. Never generalize solely to hit the target.
 
-Use stable practice IDs and versioned records. Resolve intent, preferences and comfort limits before compiling a bounded session plan. All launch surfaces use the same validator. The session clock drives rendering and cues. A pause freezes time. Commit once on completion. Store chosen preferences, character, date and completion only. Discard raw answers and timing samples. Test storage failure with an in-memory fallback.
+Use stable practice IDs and versioned records. Resolve intent, preferences and comfort limits before compiling a bounded session plan. All launch surfaces use the same validator. The session clock drives rendering and cues. A pause freezes time. Commit once on completion. Store preferences, character and progress. Keep every locally saved completion with source, practice, time, duration, planned pace and optional feeling. Show 12 at a time and filter by source. Warn if saving fails. Discard raw answers and timing samples. Test storage failure with an in-memory fallback.
 
 ## Milestones · one approval at a time
 
 - [x] **1 · Factory core.** Preserve a baseline, introduce portable lint, strict types, unit and browser checks, a shared clock and minimal Android adapter. Prove offline launch, a pause across a delayed frame and an unchanged Classic view. Reconcile the Android build paths.
-- [x] **2 · Living orb and player.** Compare Bloom, Classic and Wave in the same session. Test geometry, readability, reduced motion, controls, audio sync, all entry points and migration away from unsafe defaults.
+- [x] **2 · Living orb and player.** Compare Bloom and Wave in the same session. Test geometry, readability, reduced motion, controls, audio sync, all entry points and migration away from unsafe defaults.
 - [x] **3 · Character discovery.** Verify optional onboarding, six reachable portraits, transparent matching, accessibility, three real breaths and a clean skip from every screen.
 - [x] **4 · Path and Explore.** Validate all 126 character/day combinations, five quick practices, anchor preferences, continuity, offline history, safety fallbacks, share preview and reset.
 - [ ] **5 · Release review.** Run a seven-day pilot with consenting testers. Ask five beginners to start without help. Aim for four finding Explore in ten seconds and four completing the optional introduction within 90 seconds. Ask about voluntary return on day seven and discomfort. Pilot results are usability signals only. Test real Android hardware, interruptions, asset licenses, app size, signatures and a clean upgrade. Present evidence and unresolved risks. No automatic release.

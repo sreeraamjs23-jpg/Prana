@@ -12,6 +12,10 @@ public class MainActivity extends Activity {
     WebView w;
     class Bridge {
         @JavascriptInterface public void pulse(String name) {
+            if (name == null || !name.matches("(single|double)(-soft|-strong)?")) return;
+            boolean soft = name.endsWith("-soft"), strong = name.endsWith("-strong");
+            int amplitude = soft ? 55 : strong ? 255 : VibrationEffect.DEFAULT_AMPLITUDE;
+            name = name.split("-")[0];
             long[] timings;
             if ("single".equals(name)) timings = new long[]{0, 28};
             else if ("double".equals(name)) timings = new long[]{0, 22, 60, 22};
@@ -19,7 +23,12 @@ public class MainActivity extends Activity {
             Vibrator v = getSystemService(Vibrator.class);
             try {
                 if (v != null && v.hasVibrator()) {
-                    v.vibrate(VibrationEffect.createWaveform(timings, -1));
+                    int[] levels = new int[timings.length];
+                    for (int k = 1; k < timings.length; k += 2) {
+                        levels[k] = amplitude;
+                        timings[k] = soft ? timings[k] / 2 : strong ? timings[k] * 2 : timings[k];
+                    }
+                    v.vibrate(VibrationEffect.createWaveform(timings, levels, -1));
                 }
             } catch (SecurityException ignored) {
                 // A disabled optional capability must not stop the session.

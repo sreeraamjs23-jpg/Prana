@@ -54,3 +54,18 @@ test('native pause, lost focus, pagehide and hidden documents pause without auto
   assert.equal(count, 4)
   assert.equal(host.pausePractice, undefined)
 })
+test('light and strong vibration use bounded single and double cues', () => {
+  const names = [],
+    calls = []
+  const native = { Android: { pulse: (p) => names.push(p) } }
+  const browser = { navigator: { vibrate: (p) => calls.push(p) } }
+  for (const level of ['soft', 'strong']) {
+    pulse(native, 'single', level)
+    pulse(browser, 'double', level)
+  }
+  assert.deepEqual(names, ['single-soft', 'single-strong'])
+  assert.deepEqual(calls, [
+    [11, 60, 11],
+    [44, 60, 44],
+  ])
+})

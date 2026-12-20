@@ -2,6 +2,14 @@
 // Discovery owns transient answers. Only an explicit choice commits a profile.
 const journey = (() => {
   const { art, Ember, characters, suggest } = PranaFactory
+  const names = {
+    spark: 'Agni · Fire',
+    giant: 'Sūrya · Sun',
+    alchemist: 'Ekāgra · One-pointed',
+    sentinel: 'Śānti · Peace',
+    architect: 'Dhairya · Steadiness',
+    vessel: 'Ojas · Vitality',
+  }
   const marker = new Ember()
   const dialog = document.getElementById('discovery')
   const prompts = [
@@ -53,8 +61,11 @@ const journey = (() => {
   }
   function badge() {
     const c = characters.find((item) => item.id === pathChoice.character)
-    $('identity').innerHTML = (c ? photo(c) : icon('lotus')) + 'Prāṇa' + icon('down')
-    $('identity').setAttribute('aria-label', c ? 'My character · ' + c.name : 'Find my character')
+    $('identity').innerHTML = (c ? photo(c) : icon('lotus')) + 'Layāra' + icon('down')
+    $('identity').setAttribute(
+      'aria-label',
+      c ? 'Profile and settings · ' + c.name : 'Profile and settings',
+    )
     $('pathCard').innerHTML =
       (c ? photo(c) : icon('lotus')) +
       '<span>' +
@@ -103,10 +114,19 @@ const journey = (() => {
     cancelAnimationFrame(idleFrame)
     const intro = next === 'welcome'
     const aside = intro
-      ? '<span class="brand">' + icon('lotus') + 'Prāṇa</span>'
+      ? '<span class="brand">' + icon('lotus') + 'Layāra</span>'
       : button('backStep', arrow + 'Back')
     dialog.innerHTML = `<div class="journey-shell"><div class="journey-bar">${aside}${button('skipDiscovery', next === 'complete' ? 'Done' : 'Skip')}</div><div id="journeyBody" class="scene ${next}"></div></div>`
     if (!intro) $('backStep').onclick = back
+    else {
+      const title = dialog.querySelector('.brand')
+      const help = document.createElement('button')
+      help.className = 'brand'
+      help.innerHTML = title.innerHTML + icon('info')
+      help.setAttribute('aria-label', 'How to use Layāra')
+      help.onclick = guide
+      title.replaceWith(help)
+    }
     $('skipDiscovery').onclick = leave
     if (intro) welcomePage()
     else if (next === 'gallery') gallery()
@@ -132,7 +152,7 @@ const journey = (() => {
     if (marking !== null) return
     marking = kind
     marker.begin(performance.now())
-    if (settings.haptic) PranaFactory.pulse(window, 'single')
+    if (settings.haptic) PranaFactory.pulse(window, 'single', settings.strength)
     $('ember').classList.add('kindled')
     $('emberReport').textContent = 'Breathe out gently. Let the next breath come on its own.'
     $('mark').textContent = kind === 'tap' ? 'Tap to finish' : 'Release when ready'
@@ -141,17 +161,22 @@ const journey = (() => {
     if (marking !== kind) return
     const seconds = marker.finish(performance.now())
     interrupt()
-    if (settings.haptic) PranaFactory.pulse(window, 'single')
+    if (settings.haptic) PranaFactory.pulse(window, 'single', settings.strength)
     if (seconds !== null) {
       $('emberReport').textContent =
         'You marked ' + seconds.toFixed(1) + ' seconds. Let the next breath come naturally.'
       $('mark').textContent = 'Try another breath'
     }
   }
+  function guide() {
+    $('details').innerHTML =
+      '<h2>My Path</h2><p>Build a habit. Follow one of 21 guided practices a day. Missed days cost nothing.</p><h2>Studio</h2><p>Set your own rhythm. Choose a technique by tapping its name or use the sliders to customise your counts.</p><h2>Explore</h2><p>Take a quick break or learn a technique. No character required.</p><p>Every completed session goes to My Path → History. Only daily lessons and your first trial advance the path.</p>'
+    modal('details', 'Find your way')
+  }
   function welcomePage() {
     $('journeyBody').innerHTML = `
     <div><div class="kicker">Character discovery</div><h1 id="journeyTitle">Find your rhythm</h1>
-    <p>Four choices. A character of your own.<br>Three breaths to try.</p></div>
+    <p>My Path guides you for 21 days.<br>Studio is yours to customise.<br>Explore offers quick breaks.</p></div>
     <button id="ember" aria-label="Mark a natural exhale" aria-describedby="emberReport"><img src="${art('ember', '#ffbf68')}" alt="" draggable="false"></button>
     <div><p id="emberReport" role="status"></p>${button('mark', '', 'link')}</div>
     <div class="journey-actions">${button('find', 'Find my character ' + arrow, 'primary wide')}
@@ -236,7 +261,7 @@ const journey = (() => {
   function gallery() {
     $('journeyBody').innerHTML =
       `<div><div class="kicker">Six characters</div><h1 id="journeyTitle">Choose a direction</h1><p>Pick what you need today. You can always change.</p></div>
-  <div class="collection">${characters.map((c, i) => `<button data-character="${i}">${photo(c)}<strong>${c.name}</strong><small>${prompts[1][1][i]}</small></button>`).join('')}</div>
+  <div class="collection">${characters.map((c, i) => `<button data-character="${i}">${photo(c)}<strong>${c.name}</strong><small>${names[c.id]}</small><small>${prompts[1][1][i]}</small></button>`).join('')}</div>
   <div>${button('retake', 'Start discovery again', 'link')}${button('continueFree', 'Continue without a character')}</div>`
     for (const el of dialog.querySelectorAll('[data-character]'))
       el.onclick = () => {
@@ -276,7 +301,7 @@ const journey = (() => {
       : 'Your own pace · Finish when ready'
     $('journeyBody').style.setProperty('--tone', c.color)
     $('journeyBody').innerHTML = `
-    <div class="portrait-block"><div class="kicker">Your Prāṇa character</div>${photo(c)}
+    <div class="portrait-block"><div class="kicker">${names[c.id]}</div>${photo(c)}
     <h1 id="journeyTitle">${c.name}</h1><p>${c.line}</p></div>
     <div class="invitation"><h2>${c.practice}</h2><p>${reason} ${hint ? hint + '.' : ''}</p><strong>${timing}</strong>
     ${button('changeComfort', selection.paced ? 'Use my own pace' : 'Change pace or sound', 'link')}
@@ -346,7 +371,27 @@ const journey = (() => {
     }
   }
   function init() {
-    $('identity').onclick = open
+    $('identity').onclick = () => {
+      const c = characters.find((c) => c.id === pathChoice.character)
+      $('details').innerHTML =
+        '<p>' +
+        (c ? names[c.id] : 'Choose a character for a guided path.') +
+        '</p><button id="profileCharacter" class="chip wide">' +
+        (c ? 'View my character' : 'Find my character') +
+        '</button><button id="profileHistory" class="chip wide">Practice history</button><button id="profileSettings" class="chip wide">Settings</button><button id="profileHelp" class="chip wide">How to use Layāra</button>'
+      modal('details', c?.name || 'Layāra')
+      $('profileCharacter').onclick = () => {
+        sheet.close()
+        open()
+      }
+      $('profileHistory').onclick = () => {
+        sheet.close()
+        changeTab('practice')
+        selectPage($('showHistory'))
+      }
+      $('profileSettings').onclick = () => $('settings').click()
+      $('profileHelp').onclick = guide
+    }
     $('pathCard').onclick = () => {
       sheet.close()
       open()

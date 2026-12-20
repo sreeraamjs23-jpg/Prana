@@ -1805,6 +1805,9 @@ body.inside:has(#practice:not([hidden])) #landscape:after {
   text-transform: uppercase;
 }
 .jewel {
+  display: block;
+  border-radius: 50%;
+  padding: 0;
   width: min(44vw, 48vh, 420px);
   margin: 10px auto 0;
   position: relative;
@@ -2524,4 +2527,111 @@ nav,
 }
 #discovery .reveal .routes button {
   font-size: clamp(14px, 3.65vw, 16px);
+}
+#tones {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+#tones button {
+  border: 1px solid transparent;
+  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+}
+#colourButton span,
+#tones span {
+  display: block;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(at 38% 36%, #fffbe7, #ffb75a 28%, #d75f0d 55%, #422333 80%);
+}
+#views #colourButton {
+  min-width: 48px;
+  width: 48px;
+  padding: 0;
+}
+#views #colourButton span {
+  width: 21px;
+  height: 21px;
+  box-shadow: 0 0 0 2px var(--edge);
+}
+#tones [aria-pressed='true'] {
+  border-color: var(--ac);
+  background: var(--select);
+}
+.feedback {
+  margin: 12px auto;
+  text-align: center;
+  width: 100%;
+}
+.feedback > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 10px 0;
+}
+.feedback button {
+  min-height: 48px;
+  border-radius: 18px;
+  border: 1px solid var(--edge);
+  font-size: 14px;
+  background: var(--tint);
+}
+.feedback button[aria-pressed='true'] {
+  color: var(--ac);
+  background: var(--select);
+  border-color: var(--ac);
+}
+.feedback p.note,
+#discovery .feedback p.note {
+  font-size: 13px;
+  color: var(--muted);
+}
+#history small {
+  display: block;
+  margin: 4px 0;
+  font-size: 13px;
+}
+#history small:first-child {
+  color: var(--ac);
+}
+#history .row {
+  font-variant-numeric: tabular-nums;
+}
+#sourceFilter {
+  width: 100%;
+}
+#discovery .brand svg:last-child {
+  width: 18px;
+}
+#discovery .complete img {
+  width: min(16vh, 155px);
+}
+#discovery .complete .journey-actions {
+  width: 100%;
+}
+#discovery .welcome > div:first-child p {
+  font-size: 14px;
+  line-height: 1.35;
+}
+@media (max-height: 620px) and (orientation: portrait) {
+  #discovery #ember {
+    width: min(25vh, 68vw);
+  }
+  #discovery .welcome .kicker {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .feedback button {
+    font-size: 13px;
+  }
+  #identity {
+    font-size: 22px;
+  }
+  #tones button {
+    width: 48px;
+  }
 }

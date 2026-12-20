@@ -42,11 +42,11 @@ const trail = (() => {
         y = 180 + 159 * Math.sin(angle)
       return `<g transform="translate(${x} ${y})" class="${i < n ? 'earned' : ''}">${i < n ? '<path d="M0-7Q1-1 6 0Q1 1 0 7Q-1 1-6 0Q-1-1 0-7"/>' : '<circle r="2.2"/>'}</g>`
     }).join('')
-    return `<div class="jewel tier-${tier}" style="--stone:${c?.color || '#ffd391'}">${image(c?.id || 'ember')}<svg aria-hidden="true" viewBox="0 0 360 360">
+    return `<button id="portraitProfile" aria-label="Profile and settings" ${session ? 'disabled' : ''} class="jewel tier-${tier}" style="--stone:${c?.color || '#ffd391'}">${image(c?.id || 'ember')}<svg aria-hidden="true" viewBox="0 0 360 360">
     <circle cx="180" cy="180" r="159" class="orbit" />
     <circle cx="180" cy="180" r="159" class="orbit filled" pathLength="21" stroke-dasharray="${n} 21" transform="rotate(-90 180 180)"/>
     ${tier ? Array.from({ length: 42 }, (_, i) => `<path class="ray" transform="rotate(${(i * 360) / 42} 180 180)" d="M180 33Q${tier === 1 ? 185 : 195} ${tier === 1 ? 21 : 15} 180 ${tier === 1 ? 14 : 3}Q${tier === 1 ? 175 : 165} 15 180 33Z"/>`).join('') : ''}
-    ${stars}</svg></div>`
+    ${stars}</svg></button>`
   }
   let shownDay
   function home() {
@@ -65,7 +65,7 @@ const trail = (() => {
       ? completed
         ? 'Constellation · 21 of 21'
         : (done ? 'Day ' + day + ' complete' : 'Day ' + day + ' of 21') + ' · ' + stage(n)
-      : 'Prāṇa · Breath Studio'
+      : 'Layāra · Breath Studio'
     $('today').innerHTML = `<div class="path-front">
    <div class="path-image"><div class="eyebrow">${label}</div>${jewel(c, n)}
    <button id="changeDirection" class="change">${c ? c.name : 'Find my character'} ${icon('down')}</button></div>
@@ -76,6 +76,7 @@ const trail = (() => {
     ${c && !session ? '<button id="schedule" class="round" aria-label="Time and daily ritual" title="Time and daily ritual">' + icon('clock') + '</button>' : ''}</div>
     <div class="path-links"><button id="breatheHere">Breathe now</button><button id="allPractices">Explore all practices</button></div>
    </div></div>`
+    $('portraitProfile').onclick = () => $('identity').click()
     $('breatheHere').onclick = () => {
       if (!blocked()) start(null, true)
     }
@@ -165,7 +166,7 @@ const trail = (() => {
     const row = (item) =>
       `<button class="library-item" data-entry="${item.id}">${image(item.symbol)}<span>${item.title}<small>${item.id === 'bhramari' && pathChoice.quiet ? 'Quiet exhale' : item.prompt.split('.')[0]}</small></span><span class="duration">${item.minutes} min</span>${icon('arrow')}</button>`
     $('explore').innerHTML =
-      `<div class="content library"><div class="lib-title"><div><div class="strand">Prāṇa · Breath Studio</div><h1>Explore</h1></div><button id="tuneNow" class="chip">${icon('tune')}Rhythm</button></div>
+      `<div class="content library"><div class="lib-title"><div><div class="strand">Choose for this moment</div><h1>Explore</h1></div><button id="tuneNow" class="chip">${icon('tune')}Rhythm</button></div>
    <div class="segments" id="libraryPages" role="group" aria-label="Practice groups">
 <button id="showMoments" data-page="moments">Quick breaks</button>
 <button id="showTechniques" data-page="techniques">Techniques</button></div>
@@ -280,7 +281,7 @@ const trail = (() => {
   }
   // The postcard takes no session or progress data. Only these fixed words leave the preview.
   const invitation =
-    'Take a quiet minute with me. Sit somewhere safe, let your shoulders soften and breathe at your own pace. Stop if uncomfortable. — Prāṇa · Breath Studio'
+    'Take a quiet minute with me. Sit somewhere safe, let your shoulders soften and breathe at your own pace. Stop if uncomfortable. — Layāra · Breath Studio'
   async function postcard() {
     const ember = new Image()
     ember.src = art('ember', '#ffbf68')
@@ -327,7 +328,7 @@ const trail = (() => {
       ctx.fillStyle = color
       ctx.fillText(value, 540, y, 980)
     }
-    line('Prāṇa', 154, '500 86px Lora')
+    line('Layāra', 154, '500 86px Lora')
     line('B R E A T H   S T U D I O', 220, '500 31px DM', '#ffd18d')
     line('Take a quiet', 1395, '500 104px Lora')
     line('minute with me', 1516, '500 104px Lora')
@@ -337,6 +338,7 @@ const trail = (() => {
     return paper.toDataURL('image/png')
   }
   function offerShare(container) {
+    feedback(container)
     const b = document.createElement('button')
     b.id = 'previewInvite'
     b.className = 'chip wide'
@@ -351,7 +353,7 @@ const trail = (() => {
    <textarea id="inviteText" rows="5" aria-label="Invitation" readonly>${invitation}</textarea>
    <button class="primary wide" id="copyInvite">Copy invitation</button>
    <button class="chip wide" id="sendText" hidden>Share text</button>
-   <a class="chip wide" id="saveArt" download="Prana.png" hidden>Save artwork</a>
+   <a class="chip wide" id="saveArt" download="Layara.png" hidden>Save artwork</a>
    <p class="note" role="status" id="shareStatus"></p>`
     modal('details', 'Invite a friend')
     const card = $('postcard'),
@@ -394,7 +396,7 @@ const trail = (() => {
   }
   function privacy() {
     $('details').innerHTML =
-      '<p>No account, ads or analytics. Your preferences, character, practice days and last 100 sessions (practice, time and duration) stay in this browser or app. Quiz answers and exhale samples are discarded. Use Settings → Reset local data to erase local records.</p><p>Invitations contain only the previewed words or art. Copies you export follow your device and receiving app’s policies. Web hosting can log page requests.</p><h2>Practice safely</h2><p>Characters are creative prompts, never diagnoses.</p><p>' +
+      '<p>Your practice is private to this installation. No account, analytics or cloud sync.</p><details><summary>What stays here</summary><p>Your character, comfort settings, rhythm and practice dates stay in local storage. Each completion can include its source, technique, time, duration, planned rhythm and optional feeling. Quiz answers and timed exhale samples are discarded. No camera or microphone is used.</p></details><details><summary>Retention and deletion</summary><p>History has no automatic expiry. Anyone with access to this unlocked profile can read it. Storage limits, clearing browser data or uninstalling can cause loss. Settings → Reset local data erases this installation’s records. There is no server backup.</p></details><details><summary>Sharing and connections</summary><p>Android blocks network loads and requests vibration only. Web hosts may log requests and IP addresses. Invitations never include your answers, history or feelings. Exported copies may remain with other apps after reset.</p></details><h2>Practice safely</h2><p>Characters are creative prompts, never diagnoses.</p><p>' +
       caution +
       '</p>'
     modal('details', 'Privacy & safety')

@@ -1,4 +1,4 @@
-# Prāṇa — Breath Studio
+# Layāra — Breath Studio
 
 A free, offline breathing guide for Android and the browser. No accounts, subscriptions, remote services, advertising or analytics. Every rhythm, sound and visual is available to everyone.
 
@@ -11,9 +11,9 @@ npm ci
 npm run build:web
 ```
 
-The web output lives in `app/build/web`. Serve that directory or open the local HTML. Edit the inputs in `app/src/main/assets` and the TypeScript workspaces. Rebuild after changes. First launch offers optional Character Discovery. Bloom is the default counted guide. A previous Classic or Wave selection is preserved.
+The web output lives in `app/build/web`. Serve that directory or open the local HTML. Edit the inputs in `app/src/main/assets` and the TypeScript workspaces. Rebuild after changes. First launch offers optional Character Discovery. Bloom is the default counted guide. Wave is preserved. Classic selections migrate to Bloom.
 
-Use a current browser or up-to-date Android System WebView. The app bundles both landscapes, its vector art and its fonts. Audio is synthesised locally. Only vibration permission is requested on Android. Local storage holds your chosen character, time and comfort preferences, practice dates and path progress, your last rhythm and up to 100 completed sessions. Settings → Reset local data also clears older hold records.
+Use a current browser or up-to-date Android System WebView. The app bundles both landscapes, its vector art and its fonts. Audio is synthesised locally. Only vibration permission is requested on Android. Local storage holds your chosen character, time and comfort preferences, practice dates and path progress, your last rhythm and all completed sessions that fit local storage. Settings → Reset local data also clears older hold records.
 
 ## Character Discovery
 
@@ -24,6 +24,12 @@ The ember records only the time between touch and release or two taps. Cancellin
 **Follow easy counts** offers three in/out pairs lasting 18, 21 or 24 seconds, depending on the character. Own pace and unsure use a still guide with no countdown. Confirm when you have taken three breaths, or stop early without marking a completion. The first completed trial earns a Spark. Morning and Evening are optional local preferences with no notifications.
 
 ## Finding your way
+
+Tap the brand or the main portrait for your profile, settings, history or a short guide. Studio is for your own rhythm. Explore offers quick breaks and techniques. Both record completed practice without advancing the daily programme. All three areas share My Path → History. Optional post-session feelings stay local. Earlier sessions with unknown origin are labelled Earlier.
+
+Tap the colour swatch in Studio or use Settings → Display to choose one of five Bloom colours. Opening these settings pauses your session. Settings → Sound has eight synthesised cues and vibration with three strengths plus Off. Actual amplitude varies by device. The Android validation card is in DEVICE_CHECK.md.
+
+Layāra is a working brand inspired by laya (rhythm). The Sanskrit words paired with each portrait are creative associations. They have no diagnostic meaning.
 
 My Path opens on Today. Choose **21 days** to see a week at a time, or **History** to see your practice days. The clock next to Begin sets your daily ritual. Explore separates Quick breaks and Techniques. Swipe sideways between these views or tap their names. Swipe on the bottom bar to switch main tabs while idle. Drag down on a sheet heading to dismiss it, or use Close. Sound, vibration and display settings have their own groups.
 
@@ -44,7 +50,7 @@ The original invitations and practice compiler are in `app/library.mts`. Local d
 ## First Studio practice
 
 1. Sit somewhere comfortable. Choose Settings → Practice → Follow easy counts to try **Sama Vritti** for ten gentle cycles, four seconds in and four seconds out. Stop if the timing feels uncomfortable. You can shorten the counts in **Studio**.
-2. Tap the practice title to choose a technique. Tap its description for instructions. Switch between Bloom, Classic and Wave during a counted practice. The moon dims the screen. The right opens Studio before you begin and stops an active session.
+2. Tap the practice title to choose a technique. Tap its description for instructions. Switch between Bloom and Wave during a counted practice. The moon dims the screen. The right opens Studio before you begin and stops an active session.
 3. Tap the centre to pause or resume. Swipe sideways on a counted guide to change views without pausing. Swipe up or down for volume. Tap the moon to dim, tap the dimmed screen to wake and tap the square to end. A second Back while paused asks before ending.
 4. Open **My Path → History** for recent sessions or **Explore → Practice guide** for background and safety guidance. Settings includes sound, light mode, haptics, Sanskrit labels and a reduced-motion option. Quiet practice disables sound and humming. The system's reduced-motion preference takes priority.
 
@@ -60,7 +66,7 @@ npm run check
 
 This runs ESLint, strict TypeScript for new packages and app entry, a JavaScript check for rhythm.js, Gradle assembly and Android lint, Node unit checks, offline browser scenarios and an APK contents check. Vite builds the shared code as a local script for the WebView. The Gradle pre-build task stages it together with the app assets. CI uses this same project. Run `npm run build` to rebuild an APK before running tests independently. Use `npm run build:web` followed by `npm test` for the browser and unit checks alone.
 
-The debug package at `app/build/outputs/apk/debug/app-debug.apk` is labelled Prāṇa Preview and uses `com.prana.breath.preview`. The production ID remains `com.prana.breath`. Private preview APKs can upgrade earlier previews signed by the same key. Independently built debug APKs may have different signing keys. Never distribute a debug APK as a release.
+The debug package at `app/build/outputs/apk/debug/app-debug.apk` is labelled Layāra Preview and uses `com.prana.breath.preview`. The production ID remains `com.prana.breath`. Private preview APKs can upgrade earlier previews signed by the same key. Independently built debug APKs may have different signing keys. Never distribute a debug APK as a release.
 
 ## Development
 

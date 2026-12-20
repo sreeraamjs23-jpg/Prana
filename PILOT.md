@@ -1,4 +1,4 @@
-# Prāṇa 1.6 · Seven-day pilot
+# Layāra 1.7 · Seven-day pilot
 
 **Status — prepared, no participants enrolled.** Use this facilitator guide privately. Only start after the founder approves recruitment, a qualified teacher and clinician have reviewed the planned exercises, and the device safety checks in the release review pass. No public link or tracking service is required.
 
@@ -32,7 +32,7 @@ Offer no streak rewards, prompts or daily reminders. Let participants decide whe
 
 Ask these questions after the observation period, before suggesting that they reopen the app.
 
-- Did you open Prāṇa by choice on day seven, before this check-in?
+- Did you open Layāra by choice on day seven, before this check-in?
 - What made you come back or stay away?
 - Where did a tap or swipe do something unexpected?
 - Did anything feel uncomfortable, and was it easy to stop?

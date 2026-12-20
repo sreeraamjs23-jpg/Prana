@@ -11,7 +11,10 @@ function read(key, fallback) {
 function save(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value))
-  } catch {}
+    return true
+  } catch {
+    return false
+  }
 }
 const savedPath = read('path', null)
 let pathChoice = PranaFactory.restoreProgress(savedPath)
@@ -28,6 +31,8 @@ const initialSettings = {
   volume: 55,
   muted: false,
   haptic: true,
+  strength: 'normal',
+  tone: 'Amber',
   pan: false,
   sanskrit: false,
   reduce: false,
@@ -37,11 +42,14 @@ const settings = { ...initialSettings }
 for (const key of ['light', 'muted', 'haptic', 'pan', 'sanskrit', 'reduce']) {
   if (typeof stored[key] === 'boolean') settings[key] = stored[key]
 }
-if (['Singing bowls', 'Sine', 'Binaural', 'Ocean'].includes(stored.sound)) settings.sound = stored.sound
+const colours = { Amber: 0, Rose: -45, Violet: 235, Lagoon: 157, Jade: 101 }
+if (Object.hasOwn(colours, stored.tone) && typeof stored.tone === 'string') settings.tone = stored.tone
+if (['soft', 'normal', 'strong'].includes(stored.strength)) settings.strength = stored.strength
+if (Array.from($('sound').options).some((o) => o.value === stored.sound)) settings.sound = stored.sound
 if (Number.isFinite(stored.volume) && stored.volume >= 0 && stored.volume <= 100)
   settings.volume = stored.volume
-if (['classic', 'bloom', 'wave'].includes(stored.view)) settings.view = stored.view
-else if (typeof stored.wave === 'boolean') settings.view = stored.wave ? 'wave' : 'classic'
+if (['bloom', 'wave'].includes(stored.view)) settings.view = stored.view
+else if (typeof stored.wave === 'boolean') settings.view = stored.wave ? 'wave' : 'bloom'
 function localStorageTheme() {
   try {
     return localStorage.getItem('th') === 'light'
@@ -63,19 +71,17 @@ let draft,
   toastTimer
 const savedHistory = read('sessions', [])
 const historyLog = Array.isArray(savedHistory)
-  ? savedHistory
-      .filter(
-        (record) =>
-          Number.isInteger(record?.id) &&
-          record.id >= -1 &&
-          (record.id < practices.length || archivedNames[record.id]) &&
-          Number.isSafeInteger(record.time) &&
-          record.time >= 0 &&
-          record.time <= 8640000000000000 &&
-          Number.isFinite(record.length) &&
-          record.length > 0,
-      )
-      .slice(0, 100)
+  ? savedHistory.filter(
+      (record) =>
+        Number.isInteger(record?.id) &&
+        record.id >= -1 &&
+        (record.id < practices.length || archivedNames[record.id]) &&
+        Number.isSafeInteger(record.time) &&
+        record.time >= 0 &&
+        record.time <= 8640000000000000 &&
+        Number.isFinite(record.length) &&
+        record.length > 0,
+    )
   : []
 const sheet = $('sheet')
 const clock = (value) => {
@@ -115,7 +121,7 @@ function silence() {
 function cue(step, seconds, preview = false) {
   if (session?.entry && plan.silent) return
   if (!preview && settings.haptic) {
-    PranaFactory.pulse(window, step.kind === 2 ? 'double' : 'single')
+    PranaFactory.pulse(window, step.kind === 2 ? 'double' : 'single', settings.strength)
   }
   if (pathChoice.quiet || settings.muted || !settings.volume || seconds < 0.1) return
   try {
@@ -131,8 +137,31 @@ function cue(step, seconds, preview = false) {
     const ocean = settings.sound === 'Ocean',
       stereo = settings.sound === 'Binaural'
     const side = settings.pan && step.nostril ? (step.nostril === 'left' ? -0.85 : 0.85) : 0
+    const timbres = {
+      'Wind chimes': [
+        [1.5, 0.105],
+        [2, 0.055],
+        [3, 0.03],
+      ],
+      'Wood bell': [
+        [0.5, 0.16],
+        [1.51, 0.05],
+        [2.49, 0.025],
+      ],
+      Flute: [
+        [1, 0.145],
+        [2, 0.038],
+        [3, 0.014],
+      ],
+      'Soft drone': [
+        [0.5, 0.1],
+        [0.75, 0.07],
+        [1, 0.04],
+      ],
+    }
     const parts =
-      settings.sound === 'Singing bowls'
+      timbres[settings.sound]?.map(([pitch, level]) => [pitch, level, side]) ??
+      (settings.sound === 'Singing bowls'
         ? [
             [1, 0.22, side],
             [2.76, 0.047, side],
@@ -143,7 +172,7 @@ function cue(step, seconds, preview = false) {
               [1, 0.12, -1],
               [1 + 6 / freq, 0.12, 1],
             ]
-          : [[1, 0.16, side]]
+          : [[1, 0.16, side]])
     for (const [multiple, volume, pan] of parts) {
       const voice = ocean ? context.createBufferSource() : context.createOscillator()
       const gain = context.createGain(),
@@ -188,6 +217,14 @@ function refreshSettings() {
   for (const id of ['light', 'pan', 'haptic', 'sanskrit', 'reduce']) $(id).checked = settings[id]
   $('reduce').disabled = reducedQuery.matches
   $('reduce').checked = reduced()
+  $('strength').value = settings.strength
+  $('strength').disabled = !settings.haptic
+  $('bloom').style.filter =
+    settings.tone === 'Amber' ? 'none' : 'hue-rotate(' + colours[settings.tone] + 'deg)'
+  $('colourButton').firstElementChild.style.filter = $('bloom').style.filter
+  $('colourButton').setAttribute('aria-label', 'Bloom colour and display settings · ' + settings.tone)
+  content('toneName', settings.tone)
+  for (const b of $('tones').children) b.setAttribute('aria-pressed', b.dataset.tone === settings.tone)
   $('sound').value = settings.sound
   $('volume').value = settings.muted ? 0 : settings.volume
   $('paced').checked = pathChoice.paced
@@ -234,6 +271,24 @@ for (const id of ['light', 'pan', 'haptic', 'sanskrit', 'reduce', 'sound', 'volu
     refreshSettings()
   }
 }
+for (const [tone, hue] of Object.entries(colours)) {
+  const b = document.createElement('button')
+  b.dataset.tone = tone
+  b.setAttribute('aria-label', tone)
+  b.title = tone
+  b.innerHTML = '<span style="filter:hue-rotate(' + hue + 'deg)"></span>'
+  b.onclick = () => {
+    settings.tone = tone
+    settings.view = 'bloom'
+    refreshSettings()
+  }
+  $('tones').append(b)
+}
+$('strength').onchange = () => {
+  settings.strength = $('strength').value
+  refreshSettings()
+  if (settings.haptic) PranaFactory.pulse(window, 'single', settings.strength)
+}
 $('volume').onchange = () => cue({ kind: 0 }, 1, true)
 reducedQuery.addEventListener('change', refreshSettings)
 let bloom,
@@ -274,7 +329,7 @@ function paintBloom(level, out, glint = 0) {
   } catch {
     settings.view = 'classic'
     syncView()
-    announce('Bloom unavailable. Using Classic.')
+    announce('Bloom unavailable. Using the backup guide.')
     render()
   }
 }
@@ -305,6 +360,10 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-page]')
   if (b) selectPage(b)
 })
+$('colourButton').onclick = () => {
+  selectPage($('displayPage'))
+  modal('preferences', 'Settings')
+}
 $('settings').onclick = () => {
   selectPage($('comfortPage'))
   modal('preferences', 'Settings')
@@ -335,6 +394,9 @@ function practiceInstructions() {
 $('about').onclick = () => {
   $('details').innerHTML =
     '<p>' +
+    (!session
+      ? 'Studio is for a rhythm you choose. Tap the title for a technique or the sliders to set your timing. Completed sessions go to My Path → History.</p><p>'
+      : '') +
     practiceInstructions() +
     '</p><p>' +
     caution +
@@ -560,9 +622,14 @@ function finish() {
   )
   if (trial) record.character = trial.id
   if (free) record.free = true
+  record.source =
+    trial || entry?.day || session.origin === 'practice' ? 'My Path' : entry ? 'Explore' : 'Studio'
+  if (!entry && !trial && !free) record.rhythm = config.pattern.filter(Boolean).join('s in · ') + 's out'
+  else if (free || session.own) record.rhythm = 'Own pace'
+  else if (entry) record.rhythm = PranaFactory.modes[plan.mode]
+  else record.rhythm = trial.counts.join('s in · ') + 's out'
   historyLog.unshift(record)
-  historyLog.splice(100)
-  save('sessions', historyLog)
+  historySaved = save('sessions', historyLog)
   end()
   if (trial) return journey.completed(pathChoice.lessons.length > prior)
   if (entry) return trail.finish(entry, prior, record.length)
@@ -598,6 +665,7 @@ $('completeFree').onclick = () => {
 }
 function start(trial = null, free = !pathChoice.paced, entry = null) {
   if (session) return
+  const origin = tab
   changeTab('sanctuary')
   if (trial) {
     const [a, b] = trial.counts
@@ -608,6 +676,7 @@ function start(trial = null, free = !pathChoice.paced, entry = null) {
   session = {
     timer: new PranaFactory.SessionClock(now),
     entry,
+    origin,
     receipt: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2),
     index: -1,
     trial,
@@ -636,7 +705,19 @@ function resume() {
   tick(now)
 }
 function toggle() {
-  if (!session) start()
+  if (!session && (config.id === 1 || (config.id === 2 && !pathChoice.quiet))) {
+    $('details').innerHTML =
+      '<p>' +
+      technique().guide +
+      '</p><p class="note">Sit comfortably. Never force or hold your breath. Stop if dizzy or uncomfortable.</p><button class="primary wide" id="readyTechnique">Begin ' +
+      (pathChoice.paced ? 'with counts' : 'at my pace') +
+      '</button>'
+    modal('details', technique().name)
+    $('readyTechnique').onclick = () => {
+      sheet.close()
+      start()
+    }
+  } else if (!session) start()
   else if (session.timer.paused) resume()
   else pause()
 }
@@ -688,17 +769,19 @@ function render() {
   )
   content(
     'description',
-    session?.entry
-      ? free
-        ? 'Your own pace'
-        : PranaFactory.modes[plan.mode]
-      : free
-        ? 'Follow your own pace'
-        : trial
-          ? 'Three easy breaths'
-          : quietHum
-            ? 'No humming'
-            : technique().label,
+    !session
+      ? 'Studio · Practise your own rhythm'
+      : session?.entry
+        ? free
+          ? 'Your own pace'
+          : PranaFactory.modes[plan.mode]
+        : free
+          ? 'Follow your own pace'
+          : trial
+            ? 'Three easy breaths'
+            : quietHum
+              ? 'No humming'
+              : technique().label,
   )
   const time = session && !session.free ? session.timer.elapsed / 1000 : 0
   const step = plan.phases[position(plan, time)]
@@ -935,18 +1018,76 @@ document.addEventListener('pointerup', (e) => {
   if (start.axis !== 'x' || Math.abs(dx) < 54 || Math.abs(dx) < Math.abs(dy) * 1.35) return
   const dir = dx < 0 ? 1 : -1
   if (start.kind === 'guide') {
-    if (!$('views').hidden) adjacent($('views'), dir, 'button')
+    if (!$('views').hidden) adjacent($('views'), dir, '[data-view]')
   } else if (start.kind === 'tabs') adjacent(document.querySelector('nav'), dir, 'button')
   else swipePage(dir)
 })
 sheet.addEventListener('close', cancelGesture)
 $('dim').onclick = () => ($('dim').hidden = true)
 
+let historySaved = true
+const feelings = ['Calmer', 'Energised', 'Same', 'Uncomfortable']
+function feedback(container) {
+  const record = historyLog[0]
+  if (!record) return
+  const box = document.createElement('div')
+  box.className = 'feedback'
+  box.innerHTML =
+    '<p>How do you feel? · Optional</p><div>' +
+    feelings
+      .map((v) => '<button aria-pressed="false" data-feel="' + v + '">' + v + '</button>')
+      .join('') +
+    '</div><p class="note" role="status"></p>'
+  const status = () => {
+    box.lastElementChild.textContent =
+      (record.feeling === 'Uncomfortable'
+        ? 'Stop and breathe normally. Seek medical help for severe or persistent symptoms. '
+        : '') +
+      (historySaved
+        ? 'Saved in My Path → History'
+        : 'Storage unavailable or full. This session is only in memory.')
+  }
+  box.onclick = (e) => {
+    const choice = e.target.dataset.feel
+    if (!feelings.includes(choice)) return
+    record.feeling = record.feeling === choice ? undefined : choice
+    for (const b of box.querySelectorAll('button'))
+      b.setAttribute('aria-pressed', b.dataset.feel === record.feeling)
+    historySaved = save('sessions', historyLog)
+    status()
+    updateHistory()
+  }
+  container.prepend(box)
+  status()
+}
+function originOf(r) {
+  return ['My Path', 'Explore', 'Studio'].includes(r.source)
+    ? r.source
+    : r.character
+      ? 'My Path'
+      : r.practice
+        ? 'Explore'
+        : 'Earlier'
+}
 function updateHistory() {
+  $('sourceFilter').selectedIndex = 0
+  drawHistory()
+}
+$('sourceFilter').onchange = () => drawHistory()
+function drawHistory(limit = 12) {
+  const filter = $('sourceFilter').value
+  const list = historyLog.filter((r) => filter === 'All sessions' || originOf(r) === filter)
+  content(
+    'total',
+    list.length +
+      ' session' +
+      (list.length === 1 ? '' : 's') +
+      ' · ' +
+      clock(list.reduce((sum, r) => sum + r.length, 0)),
+  )
   $('history').replaceChildren()
-  if (!historyLog.length)
-    $('history').innerHTML = '<p>Complete a practice to see your recent sessions here.</p>'
-  historyLog.slice(0, 8).forEach((record) => {
+  if (!list.length) $('history').innerHTML = '<p>Complete a practice to see your sessions here.</p>'
+  for (const record of list.slice(0, limit)) {
     const row = document.createElement('div')
     row.className = 'row'
     const name =
@@ -959,9 +1100,25 @@ function updateHistory() {
       dateStyle: 'medium',
       timeStyle: 'short',
     })
-    row.innerHTML = '<span>' + name + '<small>' + date + '</small></span>' + clock(record.length)
+    const label = document.createElement('span')
+    label.textContent = name
+    for (const line of [
+      [originOf(record), feelings.includes(record.feeling) ? record.feeling : null]
+        .filter(Boolean)
+        .join(' · '),
+      typeof record.rhythm === 'string' ? record.rhythm.slice(0, 60) : '',
+      date,
+    ]) {
+      if (!line) continue
+      const small = document.createElement('small')
+      small.textContent = line
+      label.append(small)
+    }
+    row.append(label, clock(record.length))
     $('history').append(row)
-  })
+  }
+  $('older').hidden = limit >= list.length
+  $('older').onclick = () => drawHistory(limit + 12)
 }
 $('reset').onclick = () => {
   $('details').innerHTML =
@@ -978,6 +1135,7 @@ $('reset').onclick = () => {
     pathChoice = PranaFactory.restoreProgress(null)
     journey.reset()
     historyLog.length = 0
+    historySaved = true
     updateHistory()
     draft = null
     Object.assign(settings, initialSettings, { light: false })

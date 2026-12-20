@@ -1,14 +1,14 @@
-# Prāṇa 1.6 · Release review
+# Layāra 1.7 · Release review
 
 **Decision — hold public release.** The developer preview is free and private. No participant has been enrolled and no store submission has been made. The exercise instructions, physical device behaviour and voluntary return rate remain unverified.
 
 ## Build evidence
 
-The Android debug package is `com.prana.breath.preview`, code 7, minimum API 26 and target API 36. It is 1,383,510 bytes, up from 1,379,734 in preview 1.5. The same certificate signed both previews. The package name and increasing version code permit an upgrade rehearsal. This does not prove a physical install.
+The Android debug package is `com.prana.breath.preview`, code 8, minimum API 26 and target API 36. It is 1,400,627 bytes, up from 1,383,510 in Prāṇa Preview 1.6. The same certificate signed both previews. The package name and increasing version code permit an upgrade rehearsal. This does not prove a physical install.
 
-- APK SHA-256 for this build is `63e48370c5fb2a0ba9dfaf7405ac7c3897c8f8db685bef01e5b4bc267bb94f1a`.
+- APK SHA-256 for this build is `4f1590dfbbfdf1280520ef82d106f61b65e5215b9d05e0c01c630ea42e288102`.
 - Preview signer SHA-256 is `9f52dbf4910b948dc0835d38126efba20210e8a79b1e73e114daf7260b57d8e9`. Keep debug signing material private. Production requires founder-controlled signing, a documented recovery plan and a separate signed release bundle. No release keys are in the source package.
-- Android lint reports a newer Gradle version and the use of JavaScript in WebView. Review any upgrade independently. JavaScript runs the local player. The WebView blocks network loads, external navigation, arbitrary file access and content access. The native bridge accepts only two named vibration patterns.
+- Android lint reports a newer Gradle version and the use of JavaScript in WebView. Review any upgrade independently. JavaScript runs the local player. The WebView blocks network loads, external navigation, arbitrary file access and content access. The native bridge accepts only single and double pulses at three bounded strengths.
 - The packaged manifest requests vibration only. Backups and device transfer of app state are disabled. The exported launcher and widget accept bounded preset choices. A shortcut must never start a practice automatically.
 
 ## Materials and rights
@@ -19,12 +19,12 @@ The npm app depends on the local core and device workspaces. The source ZIP incl
 
 ## Physical Android checklist · pending
 
-Use a test phone and a disposable profile. Record model, Android version, System WebView version, display refresh rate, text scale and renderer. Do not collect a personal history or device identifier.
+Follow DEVICE_CHECK.md for detailed steps. Use a test phone and a disposable profile. Record model, Android version, System WebView version, display refresh rate, text scale and renderer. Do not collect a personal history or device identifier.
 
-1. Install preview 1.5, choose a character, finish a trial and set an evening anchor. Select Wave. Install 1.6 over it without uninstalling. Compare the character, date count, history, anchor and Wave selection. Also test a clean install offline.
+1. Install Prāṇa Preview 1.6, choose a character, finish a trial and set an evening anchor. Select Wave. Install Layāra Preview 1.7 over it without uninstalling. Compare the character, date count, history, anchor and Wave selection. Also test a clean install offline.
 2. With TalkBack, open the library, choose a practice, pause and end. Check names, focus return, and phase announcements. Repeat at 200% text size, in landscape and with reduced motion. All swipe actions need a visible control.
 3. Check vibration, optional sounds, stereo cues and quiet practice with headphones. Interrupt with a call, lock, home, widget and system Back. Require silence and no progress during pause. Resume only by deliberate action. Check stopping from the dimmed screen.
-4. Warm up Bloom on a mid-range 60 Hz phone, record a 60-second frame trace and report p95 frame interval and longest app-caused pause. Target p95 under 20 ms and no app-caused pause over 50 ms. Compare Classic and Wave on the same rhythm. Record the trace source and any missed turns.
+4. Warm up Bloom on a mid-range 60 Hz phone, record a 60-second frame trace and report p95 frame interval and longest app-caused pause. Target p95 under 20 ms and no app-caused pause over 50 ms. Compare all five Bloom colours and Wave on the same rhythm. Record the trace source and any missed turns.
 5. Verify the local reset, re-open offline and confirm the practice history is gone. Repeat with storage unavailable. Record any defect by build, steps, expected result and actual behaviour.
 
 ## Pilot and decision
@@ -33,4 +33,4 @@ Read PILOT.md and use a private copy of PILOT_BLANK.csv. Report each of the two 
 
 ## Verified in this workspace
 
-All 77 automated checks passed, including 29 logic and Android contract checks, 46 offline browser scenarios and two APK checks. The test suite covers phone and landscape layout, gesture cancellation, one-tap pause, Back, preset interruption, next-day refresh and intentional deletion. The offline upgrade rehearsal loaded each APK’s assets in turn at the same Chromium origin. A trial created through the 1.5 interface retained identical stored path, sessions and rhythm in 1.6. This tests web state continuity. No Android device was connected for native installation or performance measurements.
+All 83 automated checks passed, including 30 logic and Android contract checks, 51 offline browser scenarios and two APK checks. A history regression test retained 122 sessions across reload, including a newly completed Studio practice and its optional feeling. The test suite covers phone and landscape layout, gesture cancellation, one-tap pause, Back, preset interruption, next-day refresh and intentional deletion. The offline upgrade rehearsal loaded each APK’s assets in turn at the same Chromium origin. A trial created through the 1.6 interface retained identical stored path, sessions and rhythm in 1.7. This tests web state continuity. No Android device was connected for native installation or performance measurements.

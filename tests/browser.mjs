@@ -71,7 +71,7 @@ async function open(t, options = {}) {
   return page
 }
 
-test('Classic starts offline, skips stale cues and resumes mid-phase without repeating a pulse', async (t) => {
+test('Bloom starts offline, skips stale cues and resumes mid-phase without repeating a pulse', async (t) => {
   const page = await open(t, { denyStorage: true })
   await page.evaluate(() => {
     for (const id of ['skipDiscovery', 'settings', 'paced', 'dismiss'])
@@ -80,7 +80,6 @@ test('Classic starts offline, skips stale cues and resumes mid-phase without rep
   const check = await page.evaluate(() => {
     const click = (id) => document.getElementById(id).click()
     const text = (id) => document.getElementById(id).textContent
-    click('classicView')
     const ready = [text('name'), text('phase'), document.getElementById('silk').width]
     click('toggle')
     window.frame(13100)
@@ -161,10 +160,10 @@ test('Bloom opens, turns and folds to the same ember across view switches and pa
     const ember = still()
     window.frame(2000)
     const mid = still()
-    click('classicView')
+    click('waveView')
     views.push(active())
     window.frame(1000)
-    click('waveView')
+    click('bloomView')
     views.push(active())
     window.frame(1000)
     click('bloomView')
@@ -185,7 +184,7 @@ test('Bloom opens, turns and folds to the same ember across view switches and pa
     }
   })
   assert.deepEqual(result, {
-    views: ['Bloom', 'Classic', 'Wave'],
+    views: ['Bloom', 'Wave', 'Bloom'],
     paused: true,
     distinct: 4,
     loop: true,
@@ -316,7 +315,6 @@ test('audio and vibration use the same phase after a stall, missed turn during p
     window.frame(3990)
     click('waveView')
     window.frame(10)
-    click('classicView')
     click('bloomView')
     window.frame(9000)
     // Pause between animation frames, just after the next turn.
@@ -387,7 +385,7 @@ test('a failed Bloom surface keeps the session and switches to Classic', async (
     }
   })
   await page.reload()
-  assert.equal(await page.locator('#classicView').getAttribute('aria-pressed'), 'true')
+  assert.ok(await page.locator('#silk').isVisible())
   await page.locator('#toggle').dispatchEvent('click')
   await page.evaluate(() => window.frame(4500))
   assert.equal(await page.locator('#phase').textContent(), 'Exhale')
@@ -417,6 +415,7 @@ test('touch targets, count and long side cues fit small, rotated and tablet scre
       document.querySelectorAll('#choices button')[1].click()
       if (!document.getElementById('sanskrit').checked) click('sanskrit')
       click('toggle')
+      click('readyTechnique')
       window.frame(7999)
       const box = document.getElementById('visual').getBoundingClientRect()
       const label = document.querySelector('.readout').getBoundingClientRect()
@@ -539,6 +538,7 @@ test('discovery gives a reason, three real cycles, a single Spark and a local an
   await p.reload()
   assert.equal(await p.locator('#discovery').isVisible(), false)
   await p.locator('#identity').dispatchEvent('click')
+  await p.locator('#profileCharacter').dispatchEvent('click')
   assert.equal(await p.locator('#journeyTitle').textContent(), 'Racing Spark')
 })
 test('discovery own pace ignores the timer and never grants credit for stopping early', async (t) => {
@@ -550,6 +550,7 @@ test('discovery own pace ignores the timer and never grants credit for stopping 
     const phase = document.getElementById('phase').textContent
     click('adjust')
     click('identity')
+    click('profileCharacter')
     click('browse')
     document.querySelector('[data-character]').click()
     click('trial')
@@ -627,6 +628,7 @@ test('discovery has reachable exits and clean keyboard focus on every screen', a
       inspect()
       click('skipDiscovery')
       click('identity')
+      click('profileCharacter')
       return errors
     })
     assert.deepEqual(errors, [], width + 'x' + height)
@@ -691,11 +693,13 @@ test('discovery can be retaken, and skipping at any stage leaves a working playe
       if (document.getElementById('discovery').open || document.getElementById('toggle').disabled)
         return 'blocked'
       click('identity')
+      click('profileCharacter')
     }
     click('browse')
     document.querySelector('[data-character]').click()
     click('keepCharacter')
     click('identity')
+    click('profileCharacter')
     click('another')
     click('retake')
     return [document.getElementById('journeyTitle').textContent, JSON.parse(localStorage.path).character]
@@ -733,6 +737,7 @@ test('discovery every intention reaches its own three-breath duration without ch
     for (let i = 0; i < 6; i++) {
       if (i) {
         click('identity')
+        click('profileCharacter')
         click('another')
         click('retake')
       }
@@ -765,6 +770,7 @@ test('discovery honours dawn and reduced motion, restores keyboard access and ne
     click('light')
     click('dismiss')
     click('identity')
+    click('profileCharacter')
     click('browse')
     document.querySelector('[data-character]').click()
     const scene = document.getElementById('discovery')
@@ -969,14 +975,14 @@ test('path invitation is local, anonymous and previewed before any export', asyn
     ]
   })
   assert.deepEqual(result.slice(0, 3), [1080, 1920, 'data:image/png;base64,'])
-  assert.match(result[3], /Prāṇa/)
+  assert.match(result[3], /Layāra/)
   assert.doesNotMatch(result[3], /spark|evening|day|2025|https?:|seat|\d/i)
   assert.deepEqual(result[4], [result[3]])
 })
 test('explore gives a local privacy explanation and technique precautions before starting', async (t) => {
   const p = await open(t, { fresh: true, hash: '#explore' })
   await p.evaluate(() => document.getElementById('readPrivacy').click())
-  assert.match(await p.locator('#details').textContent(), /100/)
+  assert.match(await p.locator('#details').textContent(), /no automatic expiry/)
   assert.match(await p.locator('#details').textContent(), /Reset local data/)
   await p.evaluate(() => {
     document.getElementById('dismiss').click()
@@ -1175,7 +1181,7 @@ test('gestures on a running guide change view without pausing or changing volume
   })
   const volume = await p.locator('#volume').inputValue()
   await finger(p, '#visual', -108, 24)
-  assert.equal(await p.locator('#classicView').getAttribute('aria-pressed'), 'true')
+  assert.equal(await p.locator('#waveView').getAttribute('aria-pressed'), 'true')
   assert.equal(await p.locator('#volume').inputValue(), volume)
   assert.equal(await p.locator('#phase').textContent(), 'Inhale')
   await finger(p, '#visual', 0, -42, true)
@@ -1276,4 +1282,109 @@ test('pages refresh after a change of local day without skipping lessons', async
   assert.match(result[0], /Day 2 complete/i)
   assert.match(result[1], /Day 3 of 21/i)
   assert.equal(result[2], 2)
+})
+test('revision keeps every saved session, source, rhythm and optional feeling across reload', async (t) => {
+  const p = await open(t)
+  await p.evaluate(
+    () =>
+      (localStorage.sessions = JSON.stringify(
+        Array.from({ length: 121 }, (_, i) => ({ id: 0, time: 1700000000000 - i * 10000, length: 80 })),
+      )),
+  )
+  await p.reload()
+  await p.evaluate(() => {
+    document.getElementById('toggle').click()
+    window.frame(80000)
+    document.querySelector('[data-feel="Calmer"]').click()
+  })
+  await p.reload()
+  await p.evaluate(() => {
+    document.querySelector('[data-tab=practice]').click()
+    document.getElementById('showHistory').click()
+  })
+  assert.equal(await p.evaluate(() => JSON.parse(localStorage.sessions).length), 122)
+  assert.match(await p.locator('#history').innerText(), /Studio.*Calmer/s)
+  assert.match(await p.locator('#history').innerText(), /4s.*4s/)
+  await p.evaluate(() => {
+    while (!document.getElementById('older').hidden) document.getElementById('older').click()
+  })
+  assert.equal(await p.locator('#history .row').count(), 122)
+})
+test('revision profile shortcuts, colours, vibration and sounds persist', async (t) => {
+  const p = await returning(t)
+  await p.evaluate(() => document.getElementById('identity').click())
+  assert.ok(await p.locator('#profileSettings').isVisible())
+  await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    click('profileSettings')
+    click('displayPage')
+    document.querySelector('[data-tone="Lagoon"]').click()
+    click('soundPage')
+  })
+  assert.equal(await p.locator('[data-tone]').count(), 5)
+  assert.ok((await p.locator('#sound option').count()) >= 8)
+  await p.locator('#strength').selectOption('strong')
+  await p.reload()
+  const prefs = await p.evaluate(() => JSON.parse(localStorage.preferences))
+  assert.deepEqual([prefs.tone, prefs.strength], ['Lagoon', 'strong'])
+})
+test('revision Studio offers nostril instructions before cues and an explicit start', async (t) => {
+  const p = await open(t, { hash: '#preset=2' })
+  await p.evaluate(() => document.getElementById('toggle').click())
+  assert.match(await p.locator('#details').innerText(), /thumb/)
+  assert.deepEqual(await p.evaluate(() => window.pulses), [])
+  await p.evaluate(() => document.getElementById('readyTechnique').click())
+  assert.equal(await p.locator('#phase').textContent(), 'Inhale left')
+})
+test('revision feedback links to the right path and Explore sessions without advancing twice', async (t) => {
+  const p = await returning(t)
+  const state = await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    click('planDay')
+    click('minute1')
+    click('beginPlan')
+    window.frame(60000)
+    document.querySelector('#details [data-feel=Same]').click()
+    click('done')
+    click('allPractices')
+    click('minuteCard')
+    click('beginPlan')
+    window.frame(60000)
+    document.querySelector('#details [data-feel=Energised]').click()
+    return [
+      JSON.parse(localStorage.sessions).map((r) => [r.source, r.feeling]),
+      JSON.parse(localStorage.path).lessons.length,
+    ]
+  })
+  assert.deepEqual(state, [
+    [
+      ['Explore', 'Energised'],
+      ['My Path', 'Same'],
+    ],
+    2,
+  ])
+})
+test('revision portrait opens settings shortcuts and Studio colour changes pause safely', async (t) => {
+  const p = await returning(t)
+  assert.ok(await p.locator('#portraitProfile').isVisible())
+  await p.evaluate(() => document.getElementById('portraitProfile').click())
+  assert.ok(await p.locator('#profileSettings').isVisible())
+  await p.evaluate(() => {
+    document.getElementById('dismiss').click()
+    document.querySelector('[data-tab=sanctuary]').click()
+    document.getElementById('toggle').click()
+    window.frame(1000)
+    document.getElementById('colourButton').click()
+  })
+  assert.ok(await p.locator('#tones').isVisible())
+  assert.equal(await p.locator('#views [data-view]').count(), 2)
+  await p.evaluate(() => {
+    document.querySelector('[data-tone="Violet"]').click()
+    document.getElementById('dismiss').click()
+    window.frame(10000)
+  })
+  assert.equal(await p.locator('#toneName').textContent(), 'Violet')
+  assert.equal(await p.locator('#phase').textContent(), 'Paused')
+  await p.evaluate(() => document.getElementById('toggle').click())
+  assert.equal(await p.locator('#phase').textContent(), 'Inhale')
 })

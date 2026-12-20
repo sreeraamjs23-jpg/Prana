@@ -1,8 +1,8 @@
-# Prāṇa · art direction and interaction
+# Layāra · art direction and interaction
 
 ## Keep the place people already know
 
-Keep the dawn and dusk landscapes, amber silk, lotus, fine progress dial, original orb animation and scrolling wave. Maintain Classic as a selectable style. Make Bloom the proposed default after the founder compares both. Never silently discard an existing visual preference. The UI should feel like a familiar place at a different hour each day.
+Keep the dawn and dusk landscapes, amber silk, lotus, fine progress dial, original orb animation and scrolling wave. Offer five Bloom colours and Wave. Retired Classic selections migrate to Amber Bloom. The UI should feel like a familiar place at a different hour each day.
 
 - Android phone first. The web version uses the same controls, with keyboard access and a bounded reading width. Respect system bars, safe areas, orientation, text enlargement and thumb reach. Start at 320 × 568 and include landscape and tablet checks.
 - Home opens on one invitation, e.g. “Day 4 · The Lunar Brake”. Show the practice, actual duration and **Begin** together. Put **Explore all practices** in the first viewport. Keep rhythm adjustment in reach. During a round, reserve the centre for one verb, count and side. Show pause and end at all times.
@@ -22,7 +22,7 @@ The baseline draws a texture in guide.js and scales and rotates it in app.js. Ke
 
 ## Proof before approval
 
-- Compare the same two cycles in Classic and Bloom at identical counts. Capture the start, quarter, peak, midpoint of exhale and end. After normalizing for radius and rotation, compare gap widths, curvature and inner-to-outer radius. The motion must still read as opening and gathering. Test a direction change, a lost frame, resize, resume and a live switch to Wave. No double cues or shifted timer.
+- Compare the same two cycles across Bloom colours at identical counts. Capture the start, quarter, peak, midpoint of exhale and end. After normalizing for radius and rotation, compare gap widths, curvature and inner-to-outer radius. The motion must still read as opening and gathering. Test a direction change, a lost frame, resize, resume and a live switch to Wave. No double cues or shifted timer.
 - Target smooth 60 Hz on a named mid-range Android phone. Record a 60-second trace after warmup. Aim for p95 frame interval under 20 ms and no app-caused pause over 50 ms. Report device, renderer, refresh rate and measured results. Desktop emulation alone cannot establish this.
 - Use Kognitiv's 180 ms ease for interruptible control feedback. Keep action latency below 100 ms where measured. No delay before pause or stop. Ensure every control has a name, visible focus and a 48 dp target. Aim for WCAG AA contrast, 200% text scaling and TalkBack phase announcements without announcing every tick.
 - Test first use with sound off, one hand and no prior yoga vocabulary. A person should recognize how to stop, select a different character and get to the whole library without completing a quiz.

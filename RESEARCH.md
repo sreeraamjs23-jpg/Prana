@@ -1,4 +1,4 @@
-# Prāṇa practice notes
+# Layāra practice notes
 
 ## Where the practices come from
 
@@ -8,13 +8,13 @@
 
 **Bhrāmarī.** Pages 37–38 describe the simple humming practice. With lips together, exhale with a gentle, steady hum. The app uses the first variation, which does not require covering the eyes and ears. The initial rhythm of four seconds in and six out is adjustable. Skip this practice with a nose or ear infection.
 
-**Vethathiri Maharishi.** The World Community Service Centre’s [SKY Yoga overview](https://www.vethathiri.edu.in/pages/sky-yoga) describes exercises, meditation, introspection and teacher-guided initiation. Prāṇa draws on the theme of introspection by inviting a short, non-scored reflection at the end. It does not reproduce an initiation, teach advanced Kundalini exercises or attribute a breath ratio to Maharishi.
+**Vethathiri Maharishi.** The World Community Service Centre’s [SKY Yoga overview](https://www.vethathiri.edu.in/pages/sky-yoga) describes exercises, meditation, introspection and teacher-guided initiation. Layāra draws on the theme of introspection by inviting a short, non-scored reflection at the end. It does not reproduce an initiation, teach advanced Kundalini exercises or attribute a breath ratio to Maharishi.
 
 **Other rhythms.** Equal breathing, a longer exhale and 5.5-second resonance pacing are selectable options. The names and timings are guides. No physiological measurement is made, and the app cannot determine an individual resonance frequency. The player omits breath holds and automatic increases. Older session names may still appear in history.
 
 ## How strong is the evidence?
 
-[Fincham and colleagues, Scientific Reports (2023)](https://www.nature.com/articles/s41598-022-27247-y) pooled 12 randomised studies involving 785 adults for the primary stress outcome. They found a small-to-medium average improvement in self-reported stress, with important concerns about bias. The review evaluated varied interventions. It cannot validate this app, a specific rhythm, the sound frequencies, or a treatment claim. Prāṇa is independent. No endorsement by a teacher, institution or research group is implied.
+[Fincham and colleagues, Scientific Reports (2023)](https://www.nature.com/articles/s41598-022-27247-y) pooled 12 randomised studies involving 785 adults for the primary stress outcome. They found a small-to-medium average improvement in self-reported stress, with important concerns about bias. The review evaluated varied interventions. It cannot validate this app, a specific rhythm, the sound frequencies, or a treatment claim. Layāra is independent. No endorsement by a teacher, institution or research group is implied.
 
 ## Practising comfortably
 
@@ -26,6 +26,6 @@ The six characters, their illustrated motifs and suggested timings are original 
 
 ## Motion and interface
 
-- The original Prāṇa recording at 0:02–0:19 shows a dark orb, countdown, studio and preferences. The second example around 0:31–1:09 shows a moving trace, time remaining and visible playback controls. Bloom adds six folds that open and gather. Switching between all three views keeps the same session running. The line represents the selected rhythm.
+- The original Prāṇa recording at 0:02–0:19 shows a dark orb, countdown, studio and preferences. The second example around 0:31–1:09 shows a moving trace, time remaining and visible playback controls. Bloom adds six folds that open and gather. Switching between both views keeps the same session running. The line represents the selected rhythm.
 - Kognitiv’s App Motion Library and Motion Tokens informed the 180 ms control feedback, interruptible transitions and static reduced-motion guide. Continuous breathing follows the chosen seconds. Every visible count, position and phase cue derives from the same timeline.
 - The app draws its own graphics. No media from the recording or private Kognitiv assets is packaged.
