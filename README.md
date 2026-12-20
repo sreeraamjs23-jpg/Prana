@@ -1,6 +1,10 @@
-# Layāra — Breath Studio
+# Breathloom — Breath Studio
 
 A free, offline breathing guide for Android and the browser. No accounts, subscriptions, remote services, advertising or analytics. Every rhythm, sound and visual is available to everyone.
+
+## Website and installable web app
+
+From a clean checkout, follow the environment setup below, install dependencies with `npm ci`, then run `npm run build:site`. The website is in `build/site`. The homepage and guides are static HTML. The full app lives in `build/site/app` and caches only its own packaged files for offline use. Test with `node --test tests/site.mjs`. See [Launch guide](LAUNCH.md) for the public URL setting and publication checks. The loose root HTML remains a local shortcut to the compiled player.
 
 ## Try it
 
@@ -29,7 +33,7 @@ Tap the brand or the main portrait for your profile, settings, history or a shor
 
 Tap the colour swatch in Studio or use Settings → Display to choose one of five Bloom colours. Opening these settings pauses your session. Settings → Sound has eight synthesised cues and vibration with three strengths plus Off. Actual amplitude varies by device. The Android validation card is in DEVICE_CHECK.md.
 
-Layāra is a working brand inspired by laya (rhythm). The Sanskrit words paired with each portrait are creative associations. They have no diagnostic meaning.
+Breathloom takes its name from the threads of light in the breathing guide. The Sanskrit words paired with each portrait are creative associations. They have no diagnostic meaning.
 
 My Path opens on Today. Choose **21 days** to see a week at a time, or **History** to see your practice days. The clock next to Begin sets your daily ritual. Explore separates Quick breaks and Techniques. Swipe sideways between these views or tap their names. Swipe on the bottom bar to switch main tabs while idle. Drag down on a sheet heading to dismiss it, or use Close. Sound, vibration and display settings have their own groups.
 
@@ -64,9 +68,9 @@ Use a POSIX shell with JDK 21, Android SDK platform 36, build-tools 36.0.0, plat
 npm run check
 ```
 
-This runs ESLint, strict TypeScript for new packages and app entry, a JavaScript check for rhythm.js, Gradle assembly and Android lint, Node unit checks, offline browser scenarios and an APK contents check. Vite builds the shared code as a local script for the WebView. The Gradle pre-build task stages it together with the app assets. CI uses this same project. Run `npm run build` to rebuild an APK before running tests independently. Use `npm run build:web` followed by `npm test` for the browser and unit checks alone.
+This runs ESLint, strict TypeScript for new packages and app entry, a JavaScript check for rhythm.js, Gradle assembly and Android lint, Node unit checks, offline browser scenarios an APK contents check, a static site build, link and metadata validation and a Chromium PWA check. Vite builds the shared code as a local script for the WebView. The Gradle pre-build task stages it together with the app assets. CI uses this same project. Run `npm run build` to rebuild an APK before running tests independently. Use `npm run build:web` followed by `npm test` for the browser and unit checks alone.
 
-The debug package at `app/build/outputs/apk/debug/app-debug.apk` is labelled Layāra Preview and uses `com.prana.breath.preview`. The production ID remains `com.prana.breath`. Private preview APKs can upgrade earlier previews signed by the same key. Independently built debug APKs may have different signing keys. Never distribute a debug APK as a release.
+The debug package at `app/build/outputs/apk/debug/app-debug.apk` is labelled Breathloom Preview and uses `com.prana.breath.preview`. The production ID remains `com.prana.breath`. Private preview APKs can upgrade earlier previews signed by the same key. Independently built debug APKs may have different signing keys. Never distribute a debug APK as a release.
 
 ## Development
 

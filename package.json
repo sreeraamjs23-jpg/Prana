@@ -9,15 +9,17 @@
     "packages/*"
   ],
   "scripts": {
-    "lint": "eslint packages app/*.ts app/*.mts app/src/main/assets tests eslint.config.mjs",
+    "lint": "eslint site packages app/*.ts app/*.mts app/src/main/assets tests eslint.config.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit --allowJs --checkJs --target es2022 --module nodenext --types node app/src/main/assets/rhythm.js",
     "build:web": "npm run build --workspace @factory/prana",
     "build": "./gradlew --project-cache-dir .gradle/factory :app:assembleDebug :app:lintDebug --console=plain",
     "test:unit": "node --test tests/*.test.js tests/*.test.mjs",
     "test:browser": "node --test tests/browser.mjs",
     "test": "npm run test:unit && npm run test:browser",
-    "check": "npm run lint && npm run typecheck && npm run build && npm test && npm run test:apk",
-    "test:apk": "node --test tests/apk.mjs"
+    "check": "npm run lint && npm run typecheck && npm run build && npm test && npm run test:apk && npm run test:site",
+    "test:apk": "node --test tests/apk.mjs",
+    "build:site": "npm run build:web && node site/build.mjs",
+    "test:site": "node site/build.mjs && node --test tests/site.mjs"
   },
   "devDependencies": {
     "@types/node": "24.19.5",

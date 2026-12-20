@@ -1,8 +1,8 @@
-# Layāra · milestone 5 in progress
+# Breathloom · milestone 5 private candidate
 
-Private preview 1.7 (8), branch feature/guided-pranayama. Layāra is a provisional name. Free forever. No push, publication, outreach, paid services, analytics or login. Read AGENTS.md and linked guides. For the current workspace use source ../work/m1/env.sh if present. See README.md for portable setup.
+1.8 (9) on feature/guided-pranayama, previously Layāra 1.7. Read AGENTS.md and linked guides. No push, public deployment, user outreach or spending. No domain, trademark or signing clearance. Use source ../work/m1/env.sh if present here. See README.md for portable setup.
 
-- Three areas share My Path → History with source filters, pagination and optional post-session feelings. Only a first trial and daily lessons advance the path. The old 100-entry cap is gone. Previously purged entries cannot be recovered. History stays local, limited by device storage. Sign-in and backup are deferred.
-- Profile shortcuts, Sanskrit character words, technique previews, five Bloom colours, Wave, eight local sounds and adjustable vibration live in app/src/main/assets, packages/device/browser.ts and MainActivity.java.
-- npm run check passed 30 unit/contract, 51 browser and 2 APK checks. Verified package, signature and stored state between the 1.6 and 1.7 web assets in Chromium. Android lint flags Gradle currency and JS in the isolated WebView.
-- No phone connected. Use DEVICE_CHECK.md and RELEASE_REVIEW.md for native upgrade, TalkBack, haptics, interruptions, trace and safety review. PILOT.md and PILOT_BLANK.csv are a protocol and empty template. No enrolment yet. Keep responses private. Complete teacher and clinical review before recruitment. Obtain founder permission for recruitment and separately for any publication.
+- site/build.mjs creates 15 public pages, a sitemap and an installable offline player in build/site/app. SITE_URL defaults to the proposed GitHub Pages project URL. Rebuild for other hosts. See LAUNCH.md. Never expose preview downloads or upload the source as the site.
+- The one-minute home player uses SessionClock and Bloom, records completed sessions under Studio and respects pacing and reduced motion. Three app areas share History. No cloud sync. Previous same-origin browser data persists. New hosts and installations do not share records.
+- npm run check covers 30 unit, 51 app browser, 2 APK and 2 site tests. The debug preview and production bundle have distinct package IDs. The AAB is unsigned. The two Android lint warnings concern Gradle currency and JS in the offline WebView.
+- DEVICE_CHECK.md and RELEASE_REVIEW.md cover physical upgrade, safety, signing and pilot gates. No phone connected. No pilot enrolment. Finish independent teacher and clinical reviews. Obtain founder approval for recruitment and publication.

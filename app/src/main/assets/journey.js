@@ -61,7 +61,7 @@ const journey = (() => {
   }
   function badge() {
     const c = characters.find((item) => item.id === pathChoice.character)
-    $('identity').innerHTML = (c ? photo(c) : icon('lotus')) + 'Layāra' + icon('down')
+    $('identity').innerHTML = (c ? photo(c) : icon('lotus')) + 'Breathloom' + icon('down')
     $('identity').setAttribute(
       'aria-label',
       c ? 'Profile and settings · ' + c.name : 'Profile and settings',
@@ -114,7 +114,7 @@ const journey = (() => {
     cancelAnimationFrame(idleFrame)
     const intro = next === 'welcome'
     const aside = intro
-      ? '<span class="brand">' + icon('lotus') + 'Layāra</span>'
+      ? '<span class="brand">' + icon('lotus') + 'Breathloom</span>'
       : button('backStep', arrow + 'Back')
     dialog.innerHTML = `<div class="journey-shell"><div class="journey-bar">${aside}${button('skipDiscovery', next === 'complete' ? 'Done' : 'Skip')}</div><div id="journeyBody" class="scene ${next}"></div></div>`
     if (!intro) $('backStep').onclick = back
@@ -123,7 +123,7 @@ const journey = (() => {
       const help = document.createElement('button')
       help.className = 'brand'
       help.innerHTML = title.innerHTML + icon('info')
-      help.setAttribute('aria-label', 'How to use Layāra')
+      help.setAttribute('aria-label', 'How to use Breathloom')
       help.onclick = guide
       title.replaceWith(help)
     }
@@ -378,8 +378,8 @@ const journey = (() => {
         (c ? names[c.id] : 'Choose a character for a guided path.') +
         '</p><button id="profileCharacter" class="chip wide">' +
         (c ? 'View my character' : 'Find my character') +
-        '</button><button id="profileHistory" class="chip wide">Practice history</button><button id="profileSettings" class="chip wide">Settings</button><button id="profileHelp" class="chip wide">How to use Layāra</button>'
-      modal('details', c?.name || 'Layāra')
+        '</button><button id="profileHistory" class="chip wide">Practice history</button><button id="profileSettings" class="chip wide">Settings</button><button id="profileHelp" class="chip wide">How to use Breathloom</button>'
+      modal('details', c?.name || 'Breathloom')
       $('profileCharacter').onclick = () => {
         sheet.close()
         open()

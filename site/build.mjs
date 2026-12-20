@@ -1,0 +1,359 @@
+import { weave } from './weave.mjs'
+import { cpSync, writeFileSync, readFileSync, readdirSync, mkdirSync, rmSync, existsSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { resolve } from 'node:path'
+
+import { chromium } from 'playwright-core'
+import { practices, faq, references } from './content.mjs'
+
+const base = new URL(process.env.SITE_URL || 'https://sreeraamjs23-jpg.github.io/Prana/')
+if (
+  base.protocol !== 'https:' ||
+  base.search ||
+  base.hash ||
+  base.username ||
+  base.password ||
+  !/^\/[a-z0-9_/-]*$/i.test(base.pathname)
+)
+  throw Error('Set SITE_URL to a public HTTPS site root')
+if (!base.pathname.endsWith('/')) base.pathname += '/'
+const out = resolve('build/site')
+rmSync(out, { recursive: true, force: true })
+mkdirSync(out, { recursive: true })
+const save = (f, s) => writeFileSync(out + '/' + f, s)
+const read = (f) => readFileSync(f, 'utf8')
+const link = (f) => new URL(f, base).href
+cpSync('app/build/web', out + '/app', { recursive: true })
+for (const f of ['mark.svg', 'site.css', 'landing.js']) cpSync('site/' + f, out + '/' + f)
+save('.nojekyll', '')
+save(
+  'app/index.html',
+  read(out + '/app/index.html').replace(
+    '</head>',
+    `<meta name="robots" content="noindex,follow">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png"><script defer src="install.js"></script></head>`,
+  ),
+)
+save(
+  'app/install.js',
+  `if('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('./sw.js').catch(()=>{})`,
+)
+save(
+  'app/manifest.webmanifest',
+  JSON.stringify({
+    name: 'Breathloom — Breathing Exercises',
+    short_name: 'Breathloom',
+    description: 'Free guided breathing exercises and pranayama.',
+    id: './',
+    start_url: './',
+    scope: './',
+    display: 'standalone',
+    background_color: '#09121d',
+    theme_color: '#09121d',
+    icons: [192, 512].map((n) => ({ src: 'icon-' + n + '.png', sizes: n + 'x' + n, type: 'image/png' })),
+  }),
+)
+const paths = {
+  arrow: 'M4 12h16m-7-7 7 7-7 7',
+  up: 'M5 19 19 5M6 5h13v13',
+  down: 'M12 3v17m-7-7 7 7 7-7',
+  menu: 'M3 8h18M3 16h18',
+  close: 'M5 5l14 14M5 19 19 5',
+  play: 'M6 4Q6 2 8 3L21 11Q23 12 21 13L8 21Q6 22 6 20Z',
+  check: 'M4 13l5 5L20 6',
+  clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
+  spark: 'M12 0C13 9 15 11 24 12 15 13 13 15 12 24 11 15 9 13 0 12 9 11 11 9 12 0Z',
+}
+const icon = (id) =>
+  `<svg aria-hidden="true" viewBox="0 0 24 24" fill="${['play', 'spark'].includes(id) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="${id === 'spark' ? 0 : 1.65}" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[id]}"/></svg>`
+const logo = (prefix) =>
+  `<a class="logo" href="${prefix}"><img src="${prefix}mark.svg" width="45" height="45" alt="">Breathloom</a>`
+const header = (p) =>
+  `<a class="skip" href="#main">Skip to content</a><header class="wrap">${logo(p)}<nav id="links" aria-label="Main"><a href="${p}#exercises">Exercises</a><a href="${p}21-day-journey/">21-day journey</a><a href="${p}pranayama/">Pranayama</a><a href="${p}#faq">FAQ</a></nav><a class="open" href="${p}app/">Open app ${icon('up')}</a><button id="menu" aria-label="Navigation menu" aria-expanded="false" aria-controls="links">${icon('menu')}${icon('close')}</button></header>`
+const footer = (p) =>
+  `<footer><div class="wrap">${logo(p)}<nav aria-label="Information"><a href="${p}about/">About &amp; sources</a><a href="${p}install/">Install app</a><a href="${p}safety/">Safety</a><a href="${p}privacy/">Privacy</a></nav></div></footer>`
+const kicker = (t) => `<div class="kicker">${icon('spark')}${t}</div>`
+const open = (dest, label) => `<a class="button" href="../app/#${dest}">${label} ${icon('arrow')}</a>`
+const escape = (s) => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
+const urls = []
+function page(slug, title, description, body, extras = []) {
+  const p = slug ? '../' : './',
+    url = link(slug ? slug + '/' : '')
+  urls.push(url)
+  const data = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        '@id': link('#website'),
+        name: 'Breathloom',
+        url: base.href,
+        inLanguage: 'en',
+      },
+      {
+        '@type': 'WebPage',
+        '@id': url + '#page',
+        url,
+        name: title,
+        description,
+        inLanguage: 'en',
+        isPartOf: { '@id': link('#website') },
+        isAccessibleForFree: true,
+      },
+      ...(slug
+        ? [
+            {
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, item: base.href, name: 'Breathloom' },
+                { '@type': 'ListItem', position: 2, name: title, item: url },
+              ],
+            },
+          ]
+        : []),
+      ...extras,
+    ],
+  }
+  if (slug) mkdirSync(out + '/' + slug)
+  save(
+    (slug ? slug + '/' : '') + 'index.html',
+    `<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${escape(title)}</title><meta name="description" content="${escape(description)}">
+<link rel="canonical" href="${url}"><meta name="theme-color" content="#08121e">
+<meta property="og:type" content="website"><meta property="og:title" content="${escape(title)}"><meta property="og:site_name" content="Breathloom"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${url}">
+<meta property="og:image" content="${link('share.jpg')}"><meta property="og:image:alt" content="Breathloom’s golden breathing guide above a mountain lake"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="${p}mark.svg"><link rel="apple-touch-icon" href="${p}app/icon-192.png">
+<link rel="preload" href="${p}app/fonts/lora-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${p}site.css">
+<script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>
+${slug ? '' : '<script defer src="./app/factory.js"></script>'}<script defer src="${p}landing.js"></script></head>
+<body class="${slug ? 'inner' : 'home'}">${header(p)}<main id="main">${body}</main>${footer(p)}</body></html>`,
+  )
+}
+const questions = (items) =>
+  items.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')
+const qa = (items) => ({
+  '@type': 'FAQPage',
+  mainEntity: items.map(([name, text]) => ({
+    '@type': 'Question',
+    name,
+    acceptedAnswer: { '@type': 'Answer', text },
+  })),
+})
+const cards = practices
+  .map(
+    ([slug, title, sub, category, n], i) =>
+      `<a class="card scene${i}" data-category="${category}" href="./${slug}/"><div class="picture"><span>${icon('clock')} ${n} min</span><i></i></div><div class="caption"><div><h3>${title}</h3><span>${sub}</span></div>${icon('up')}</div></a>`,
+  )
+  .join('')
+const player = `<dialog id="player" aria-labelledby="sessionTitle"><div class="session">
+<button class="exit" aria-label="End practice" id="end">${icon('close')}</button>
+<div id="sessionTitle">One minute of equal breathing</div>
+<div class="guide"><canvas id="bloom" aria-hidden="true"></canvas><div><strong id="phase" aria-live="polite"></strong><span id="count"></span></div></div>
+<div id="controls"><p>Keep it gentle. Stop if you feel dizzy or uncomfortable.</p><div><button class="button" id="pause">Pause</button><button id="natural" class="open">Own pace</button></div><small id="left"></small></div>
+<div id="result" hidden><p>How do you feel? <small>Optional</small></p><div class="chips">${['Calmer', 'Energised', 'Same', 'Uncomfortable'].map((v) => `<button data-feeling="${v}" aria-pressed="false">${v}</button>`).join('')}</div><p id="status" role="status"></p><button id="done" class="button">Done</button></div></div></dialog>`
+page(
+  '',
+  'Free Breathing Exercises & Pranayama Timer | Breathloom',
+  'Try one minute of guided breathing. Explore free pranayama exercises for focus, stress and sleep, a custom timer and a 21-day journey. No sign-up.',
+  `
+<section class="hero"><div class="wrap split">
+<div class="intro">${kicker('Free breathing exercises')}<h1>Breathe in.<br><em>Let go.</em></h1>
+<p>Guided breathing and pranayama for a calmer mind, sharper focus and a softer end to your day.</p>
+<div class="actions"><button id="start" class="button">${icon('play')}Start breathing</button><a href="#exercises">Explore exercises ${icon('down')}</a></div>
+<div class="benefits">${['Free forever', 'No ads', 'No sign-up'].map((t) => `<span>${icon('check')}${t}</span>`).join('')}</div></div>
+<button id="orb" aria-label="Start one minute of guided breathing"><picture><source media="(max-width: 750px)" srcset="./small.webp"><img class="threads" src="./loom.webp" width="1080" height="1080" alt="" fetchpriority="high"></picture><img src="./mark.svg" alt=""></button></div></section>
+<noscript><p class="wrap">Enable JavaScript for the breathing timer. All written guides are available below.</p></noscript>
+<section id="exercises" class="wrap section"><div class="row"><h2>Choose your practice</h2><div class="chips filters" aria-label="Filter exercises" role="group">${['All', 'Unwind', 'Focus', 'Sleep'].map((t) => `<button data-filter="${t}" aria-pressed="${t === 'All'}">${t}</button>`).join('')}</div></div>
+<div id="cards">${cards}</div><button class="more" id="moreGuides" aria-controls="cards" hidden>View all 8 guides</button></section>
+<section class="journey wrap"><div>${kicker('My Path')}<h2>21 days, at your pace.</h2><p>Choose a character and follow one guided lesson a day. Take a day off whenever you need. Your place is saved on this device.</p><a href="./21-day-journey/" class="open">See the journey ${icon('arrow')}</a></div><div id="portrait" aria-hidden="true"></div></section>
+<section class="wrap section features"><div>${kicker('Breath Studio')}<h2>Make it your own.</h2><p>Set a rhythm, choose a colour and follow the light. Or close your eyes and let a flute, bell or a soft pulse guide you.</p><a class="more" href="./app/#studio">Open the custom timer ${icon('arrow')}</a></div><div><h3>Bloom or Wave</h3><p>Switch views mid-breath, use a still guide or dim the screen.</p><h3>Private practice history</h3><p>See each completed session and how you felt afterward. It stays in this browser.</p><h3>Take it offline</h3><p><a href="./install/">Add Breathloom to your home screen</a> for a quiet break anywhere.</p></div></section>
+<section class="wrap section faq" id="faq"><h2>Common questions</h2>${questions(faq)}<p>Practise seated somewhere safe. Never while driving or in water. <a href="./safety/">Read the safety guide</a>.</p></section>${player}`,
+  [
+    {
+      '@type': 'WebApplication',
+      name: 'Breathloom',
+      url: link('app/'),
+      applicationCategory: 'HealthApplication',
+      operatingSystem: 'Web',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    },
+    qa(faq),
+  ],
+)
+const sources = (ids) =>
+  '<ul>' +
+  ids.map((i) => `<li><a href="${references[i][1]}">${references[i][0]}</a></li>`).join('') +
+  '</ul>'
+const article = (tag, title, html) =>
+  `<article class="wrap">${kicker(tag)}<h1>${title}</h1>${html}<a class="more" href="../#exercises">${icon('arrow')} Browse all exercises</a></article>`
+const caution =
+  '<p class="caution">Practise somewhere safe. Stop if dizzy, breathless or uncomfortable. <a href="../safety/">Practice precautions</a></p>'
+for (const [
+  i,
+  [slug, name, sub, type, n, id, q, answer, steps, question, response],
+] of practices.entries()) {
+  const related = practices[(i + 1) % practices.length]
+  page(
+    slug,
+    `${name} · ${n}-minute guided exercise | Breathloom`,
+    answer.length <= 165 ? answer : answer.split('. ')[0] + '.',
+    article(
+      type + ' · ' + n + ' min',
+      name,
+      `<p class="lead">${sub}</p><h2>${q}</h2><p>${answer}</p>
+ <h2>How to practise</h2><ol>${steps.map((step) => '<li>' + step + '</li>').join('')}</ol>${caution}
+ ${open('practice=' + id, 'Try the guided exercise')}<h2>${question}</h2><p>${response}</p>
+ <h2>Background reading</h2>${sources([3, 4].includes(i) ? [1, 2] : [0, 2])}<p>Try next · <a href="../${related[0]}/">${related[1]}</a></p>`,
+    ),
+  )
+}
+const info = (slug, title, heading, description, body) =>
+  page(
+    slug,
+    title + ' | Breathloom',
+    description,
+    article('Breathloom', heading, '<p class="lead">' + description + '</p>' + body),
+  )
+info(
+  'pranayama',
+  'Pranayama for beginners',
+  'What is pranayama?',
+  'Pranayama is the practice of working with the breath in yoga. Beginners can start by noticing the breath, then gently matching the length of each inhale and exhale.',
+  `<h2>Where to begin</h2><p>Start with <a href="../equal-breathing/">Sama Vritti</a> for an even rhythm. Try <a href="../alternate-nostril-breathing/">Anulom Vilom</a> to alternate nostrils or <a href="../humming-bee-breath/">Bhrāmarī</a> for a gentle hum.</p><h2>Why are there no holds?</h2><p>Some traditions include breath retention. These introductory practices keep the breath moving and leave advanced techniques to qualified instruction.</p>${caution}<h2>Origins</h2><p>Patañjali’s Yoga Sūtras II.49–50 discuss breathing after posture, including duration and count. Our timings are modern suggestions. The Common Yoga Protocol describes alternate nostril and humming practices on pages 35–38.</p>${sources([1, 4])}`,
+)
+info(
+  '21-day-journey',
+  'Free 21-day breathing journey',
+  'A daily breathing practice',
+  'Choose one of six illustrated characters and follow a free 21-day breathing journey. Start with three breaths and adapt the pace as you go.',
+  `
+ ${open('discover', 'Find my character')}<h2>What makes the journey personal?</h2><p>Choose an intention and the time you have. Your answers suggest a portrait and a starting practice. You can <a href="../app/#characters">browse all six characters</a> and change your choice. They are creative prompts, never a health assessment.</p>
+ <h2>How the 21 days work</h2><ol><li>Try three gentle breaths or begin a daily lesson. Choose your own pace if counting feels uncomfortable.</li><li>Return to My Path for the next lesson. You can shorten a lesson to one minute.</li><li>See your progress in History. Only the first trial or a daily lesson advances the journey, once per local day. Missed days cost nothing.</li></ol>${caution}`,
+)
+info(
+  'about',
+  'About, evidence and sources',
+  'Why Breathloom exists',
+  'Breathloom is an independent, free breathing studio for adults. It pairs gentle practices rooted in Indian yoga with a visual timer you can adjust.',
+  `
+<h2>Our approach</h2><p>Breathloom takes its name from the strands of light that open and gather with each breath. We keep all exercises open to everyone. There are no ads, accounts or paid plans.</p>
+<p>Our <a href="../pranayama/">pranayama guide</a> explains the traditional influences. The optional reflection after a session takes inspiration from introspection in Vethathiri Maharishi’s SKY Yoga. We teach no initiation or advanced practices. No endorsement is implied.</p>
+<h2>What does research say?</h2><p>A 2023 review by Fincham and colleagues pooled 12 randomised studies of self-reported stress in 785 adults. The average improvement was small to moderate. The studies varied and the authors identified risks of bias. These findings do not establish a benefit from this app or any individual rhythm.</p>
+<h2>References</h2>${sources([0, 1, 2, 3, 4, 5])}${caution}`,
+)
+info(
+  'safety',
+  'Breathwork safety',
+  'Practise with care',
+  'Sit somewhere safe and let your breathing stay easy. Never practise while driving, operating machinery or in water.',
+  `
+<h2>When should I stop?</h2><p>Stop if you feel dizzy, breathless, anxious or uncomfortable. Let your breathing return to normal. Seek medical help for severe or persistent symptoms.</p>
+<h2>Before following counts</h2><p>Ask a clinician first if you are pregnant, recovering from surgery or managing a health condition. Never force a long breath, a hold or a rapid pace. A guide cannot measure your comfort or diagnose a condition.</p>
+<p>Skip alternate nostril breathing if your nose is blocked. Skip humming with an ear or nose infection. You can always choose an uncounted practice or skip a session entirely.</p>${sources([0, 2])}`,
+)
+info(
+  'privacy',
+  'Privacy policy',
+  'Your practice is private',
+  'Breathloom keeps your practice history and preferences in local storage on this device. There is no account, advertising, analytics or cloud backup.',
+  `
+<h2>What gets saved?</h2><p>Settings, the last rhythm, selected character, daily anchor, comfort choices, practice dates, completed lessons and recent completion IDs stay here. Sessions include the practice, source, time, duration, pace and any feeling you select. The one-minute guide shares this history with Studio on the same site.</p>
+<p>Quiz answers and exhale timings are discarded. The timer uses touch, without a camera or microphone. Anyone with access to your unlocked browser profile may see your saved practice.</p>
+<h2>Connections and sharing</h2><p>Your web host may log ordinary requests including IP address, browser details and requested pages. The app sends no practice log or quiz answers to a server. Its offline cache holds app files. External research sites have their own policies. If you export an invitation, copies may remain in the receiving app or your downloads.</p>
+<h2>How do I delete my data?</h2><p>In the <a href="../app/#studio">app</a>, open Settings → Reset local data → Erase local data. Clear this site’s browser data to remove cached files as well. Repeat separately for other browsers or devices. Entries have no automatic expiry. Clearing data, uninstalling or running out of storage may lose progress.</p>`,
+)
+info(
+  'install',
+  'Install the free breathing app',
+  'Practise offline',
+  'Open Breathloom in your browser, then add the web app to your home screen. No app store or account is required.',
+  `
+${open('studio', 'Open Breathloom')}<h2>Android and desktop</h2><p>Open the app in Chrome. Use the browser menu and select Install app or Add to Home screen. On desktop, look for the install icon in the address bar.</p>
+<h2>iPhone and iPad</h2><p>Open the app in Safari. Choose Share, then Add to Home Screen and confirm. Open it once from the new icon while online.</p>
+<h2>How do I check offline access?</h2><p>Let the app load completely on a secure connection. Switch on airplane mode and reopen it. The timer, lessons and sounds work locally on supported browsers. The website guides and external references still require a connection. Browser storage can be cleared, and separate installations may have separate histories.</p>`,
+)
+save('robots.txt', 'User-agent: *\nAllow: /\nSitemap: ' + link('sitemap.xml') + '\n')
+save(
+  'sitemap.xml',
+  '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+    urls.map((url) => '<url><loc>' + url + '</loc></url>').join('\n') +
+    '</urlset>',
+)
+save(
+  '404.html',
+  `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Page not found | Breathloom</title><h1>We couldn’t find that page.</h1><a href="${base.pathname}">Return to Breathloom</a></html>`,
+)
+// Produce share and install images from the same local artwork as the shipped site.
+const browser = await chromium.launch({
+  executablePath:
+    process.env.CHROMIUM_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
+})
+try {
+  const tab = await browser.newPage({ viewport: { width: 1200, height: 630 }, reducedMotion: 'reduce' })
+  const [large, small] = await tab.evaluate(weave)
+  save('loom.webp', Buffer.from(large, 'base64'))
+  save('small.webp', Buffer.from(small, 'base64'))
+  const landscape = await tab.evaluate(
+    async (data) => {
+      const img = new Image()
+      img.src = 'data:image/webp;base64,' + data
+      await img.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = 1600
+      canvas.height = 1000
+      const ink = canvas.getContext('2d')
+      ink.imageSmoothingQuality = 'high'
+      ink.drawImage(img, 0, 0, 1600, 1000)
+      return canvas.toDataURL('image/webp', 0.91).split(',')[1]
+    },
+    readFileSync(out + '/app/dusk.webp').toString('base64'),
+  )
+  save('lake.webp', Buffer.from(landscape, 'base64'))
+  await tab.route('**/*', (route) => {
+    const url = new URL(route.request().url())
+    const file = resolve(out, '.' + url.pathname)
+    if (url.origin !== 'https://build.invalid' || !file.startsWith(out + '/') || !existsSync(file))
+      return route.abort()
+    return route.fulfill({ path: file })
+  })
+  await tab.goto('https://build.invalid/index.html')
+  await tab.evaluate(() => document.fonts.ready)
+  await tab.addStyleTag({
+    content:
+      'header nav,header .open,.actions,.benefits{visibility:hidden}.hero{height:630px!important;min-height:0!important}.intro{padding-top:80px}',
+  })
+  await tab.screenshot({ path: out + '/share.jpg', quality: 89 })
+  await tab.setContent(
+    '<body style="background:#0a1624;display:grid;place-items:center;height:100vh;margin:0"><div style="width:72vw">' +
+      read('site/mark.svg') +
+      '</div>',
+  )
+  for (const width of [192, 512]) {
+    await tab.setViewportSize({ width, height: width })
+    await tab.screenshot({ path: out + '/app/icon-' + width + '.png' })
+  }
+} finally {
+  await browser.close()
+}
+const files = readdirSync(out + '/app', { recursive: true, withFileTypes: true })
+  .filter((f) => f.isFile())
+  .map(
+    (f) =>
+      f.parentPath.slice((out + '/app').length + 1) +
+      (f.parentPath === out + '/app' ? '' : '/') +
+      f.name,
+  )
+  .sort()
+const hash = createHash('sha256').update(read('site/service.js'))
+for (const file of files) hash.update(file).update(readFileSync(out + '/app/' + file))
+save(
+  'app/sw.js',
+  read('site/service.js')
+    .replace('__VERSION__', hash.digest('hex').slice(0, 16))
+    .replace('__FILES__', JSON.stringify(['./', ...files])),
+)
+console.log(urls.length + ' static pages and offline app built for ' + base.href)

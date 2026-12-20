@@ -21,15 +21,15 @@ android {
         applicationId = 'com.prana.breath'
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = '1.7'
-        manifestPlaceholders = [appLabel: 'Layāra']
+        versionCode = 9
+        versionName = '1.8'
+        manifestPlaceholders = [appLabel: 'Breathloom']
     }
 
     buildTypes {
         debug {
             applicationIdSuffix = '.preview'
-            manifestPlaceholders = [appLabel: 'Layāra Preview']
+            manifestPlaceholders = [appLabel: 'Breathloom Preview']
         }
     }
     sourceSets.main.assets.srcDirs = ['build/web']

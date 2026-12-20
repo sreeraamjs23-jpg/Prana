@@ -1,11 +1,11 @@
-# Layāra · Android validation card
+# Breathloom · Android validation card
 
-**Ready for a device run. No physical results recorded.** Use a dedicated Android 8+ test phone with a current System WebView. Keep the previous Prāṇa Preview 1.6 install for the upgrade test. Only use a test profile. Record build, model, OS, WebView version, refresh rate, renderer and text scale. Leave names and serial numbers out.
+**Ready for a device run. No physical results recorded.** Use a dedicated Android 8+ test phone with a current System WebView. Keep the previous Layāra Preview 1.7 install for the upgrade test. Only use a test profile. Record build, model, OS, WebView version, refresh rate, renderer and text scale. Leave names and serial numbers out.
 
 ## 1 · Update in place
 
-1. In 1.6 finish a trial and a Studio session. Choose Wave and an evening anchor. Note the two entries and practice count.
-2. Install Layāra Preview 1.7 over that copy without uninstalling or clearing storage. If Android refuses the update, stop and compare signer and package. Do not remove an existing user’s data.
+1. In 1.7 finish a trial and a Studio session. Choose Wave and an evening anchor. Note the two entries and practice count.
+2. Install Breathloom Preview 1.8 over that copy without uninstalling or clearing storage. If Android refuses the update, stop and compare signer and package. Do not remove an existing user’s data.
 3. Relaunch offline. Confirm the character, anchor, Wave and both entries. Older entries without source information may say Earlier. On a separate clean profile also check first launch offline.
 
 ## 2 · Follow a real day
@@ -33,10 +33,10 @@ Record pass, fail or untested per section. For a defect include steps, expected 
 Copy this into a private note. Use pass, fail or untested. Include no personal history, phone ID or medical information.
 
 ```text
-Layāra Preview 1.7 (8)
+Breathloom Preview 1.8 (9)
 Phone model / Android / System WebView
 Refresh rate / renderer / text size
-1.6 upgrade / clean offline launch
+1.7 upgrade / clean offline launch
 Daily lesson / Studio / Explore / feedback
 History on reload / local reset
 Technique guidance
