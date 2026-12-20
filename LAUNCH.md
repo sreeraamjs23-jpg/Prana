@@ -49,3 +49,47 @@ The test APK installs as com.prana.breath.preview. Keep it for device validation
 ```
 
 The generated app-release.aab is unsigned. Use your own protected upload key and documented recovery process, then verify the signed bundle and test the Play-delivered build before production. Do not send credentials in chat or commit them to source. Complete store disclosures for privacy, health, data safety, content rating and support. Release only after the checks in RELEASE_REVIEW.md and explicit approval.
+
+## 5 · Launch kit
+
+Use the [25-second vertical film](https://pranatma.com/pranatma.mp4), [poster](https://pranatma.com/film-cover.jpg) and [English captions](https://pranatma.com/captions.vtt). Set the first profile link on Instagram and YouTube to [Try the one-minute breathing timer](https://pranatma.com/breathing-timer/). Keep the Google Play announcement separate until the listing is public.
+
+### Instagram Reel
+
+> Does a long exhale feel like work? Let the next breath come on its own.
+>
+> Follow the light for two breaths, or ignore the count. If it feels uncomfortable, stop.
+>
+> I built Pranatma so you can take a minute without signing up. Try the timer in my bio and choose “My own pace” if you prefer breathing without a count.
+
+### YouTube Short
+
+**Two gentle breaths in 25 seconds | A free breathing exercise**
+
+> Sit somewhere comfortable. Follow the light as it opens and closes. Keep the breath easy and stop if you feel uncomfortable.
+>
+> Try the one-minute breathing timer from the first link on this channel. You can use it in your browser without an account.
+
+### X
+
+> I built a breathing timer that lets you drop the count mid-breath. Tap “Own pace” and the clock keeps going while you breathe naturally.
+>
+> Try it for one minute. Free, no login.
+>
+> https://pranatma.com/breathing-timer/
+
+### Substack
+
+**What happens to the last four seconds?**
+
+> A minute fits ten breaths if you count three seconds in and three out. Add one second to each exhale and something interesting happens. Eight breaths take 56 seconds. The timer has four seconds left.
+>
+> Starting another inhale would mean cutting off the next exhale. So Pranatma lets the counts disappear. You spend the last few seconds breathing however you like.
+>
+> You can [try the longer exhale](https://pranatma.com/breathing-timer/) by choosing three seconds in and four out. If the count gets in your way, switch to your own pace. Stop if you feel uncomfortable.
+>
+> If you tried the timer, when did you stop looking at the numbers?
+
+### What to measure
+
+Compare outbound profile clicks and saves in each platform’s own reports. In Search Console, compare the timer and the individual guides by query. Record the first reporting date before comparing periods. If people search for a specific technique, share the [alternate nostril instructions](https://pranatma.com/alternate-nostril-breathing/) or the [humming bee guide](https://pranatma.com/humming-bee-breath/) directly.
