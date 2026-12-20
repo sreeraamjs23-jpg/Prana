@@ -19,7 +19,7 @@ function home() {
   if (factory)
     for (const person of factory.characters.slice(0, 3)) {
       const img = new Image()
-      img.alt = ''
+      img.alt = person.name + ', a 21-day practice character'
       img.src = factory.art(person.id, person.color)
       el('portrait').append(img)
     }
@@ -53,7 +53,12 @@ function home() {
     if (!expanded) el('exercises').scrollIntoView()
     else el('cards').children[3].focus({ preventScroll: true })
   }
+}
+function setupPlayer() {
+  const factory = window.PranaFactory
   const player = el('player')
+  const rhythms = { '3-3': [3000, 3000], '3-4': [3000, 4000], '4-4': [4000, 4000] }
+  let inhale, exhale
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   let bloom, clock, frame, own
   function say(phase) {
@@ -84,15 +89,23 @@ function home() {
     if (!clock || clock.paused) return
     const ms = clock.sample(now)
     if (ms >= 60000) return finish()
-    const out = ms % 6000 >= 3000
+    const cycle = inhale + exhale
+    const offset = ms % cycle
+    if (!own && ms >= 60000 - (60000 % cycle)) natural()
+    const out = offset >= inhale
+    const elapsed = out ? offset - inhale : offset
+    const duration = out ? exhale : inhale
+    const progress = elapsed / duration
     say(own ? 'Your pace' : out ? 'Exhale' : 'Inhale')
-    const count = own ? '' : String(3 - Math.floor((ms % 3000) / 1000))
+    const count = own ? '' : String(Math.ceil((duration - elapsed) / 1000))
     if (el('count').textContent !== count) el('count').textContent = count
     const left = Math.ceil((60000 - ms) / 1000) + ' seconds left'
     if (el('left').textContent !== left) el('left').textContent = left
     if (bloom)
       bloom.draw(
-        own || motion.matches ? 0.54 : 0.5 - 0.5 * Math.cos((Math.PI * (ms % 6000)) / 3000),
+        own || motion.matches
+          ? 0.54
+          : 0.5 - 0.5 * Math.cos(Math.PI * (out ? 1 - progress : progress)),
         out && !own && !motion.matches,
         false,
       )
@@ -100,15 +113,23 @@ function home() {
   }
   function start() {
     if (!factory || typeof player.showModal !== 'function') {
-      location.href = './equal-breathing/'
+      location.href = el('orb') ? './equal-breathing/' : '../equal-breathing/'
       return
     }
     el('controls').hidden = false
     el('result').hidden = true
     el('pause').textContent = 'Pause'
-    el('natural').hidden = false
-    own = false
-    el('sessionTitle').textContent = 'One minute of equal breathing'
+    const selection = el('rhythm')?.value || '3-3'
+    const rhythm = rhythms[selection] || rhythms['3-3']
+    inhale = rhythm[0]
+    exhale = rhythm[1]
+    own = selection === 'natural'
+    el('natural').hidden = own
+    el('sessionTitle').textContent = own
+      ? 'One quiet minute'
+      : inhale === exhale
+        ? 'One minute of equal breathing'
+        : 'One minute of longer exhales'
     player.showModal()
     try {
       bloom ??= new factory.Bloom(el('bloom'))
@@ -126,22 +147,25 @@ function home() {
     el('pause').textContent = 'Pause'
     tick(performance.now())
   }
-  el('natural').onclick = () => {
+  function natural() {
     own = true
     el('natural').hidden = true
     el('sessionTitle').textContent = 'One quiet minute'
-    el('pause').focus()
+    if (document.activeElement === el('natural')) el('pause').focus()
   }
+  el('natural').onclick = natural
   el('end').onclick = el('done').onclick = stop
   player.oncancel = stop
-  el('start').onclick = el('orb').onclick = start
+  el('start').onclick = start
+  if (el('orb')) el('orb').onclick = start
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause()
   })
   window.addEventListener('blur', pause)
   window.addEventListener('pagehide', pause)
 }
-if (el('start')) home()
+if (el('orb')) home()
+if (el('start')) setupPlayer()
 
 const share = el('shareDialog')
 const address = el('publicAddress')
@@ -165,7 +189,7 @@ if (navigator.share) {
   el('nativeShare').hidden = false
   el('nativeShare').onclick = async () => {
     try {
-      await navigator.share({ title: 'Pranatma', url: address.value })
+      await navigator.share({ title: document.title, url: address.value })
     } catch (e) {
       if (e.name !== 'AbortError') el('copied').textContent = 'Use Copy link to share instead.'
     }

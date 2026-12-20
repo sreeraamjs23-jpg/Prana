@@ -28,6 +28,11 @@ cpSync('app/build/web/factory.js', out + '/factory.js')
 cpSync('site/media', out, { recursive: true })
 for (const f of ['mark.svg', 'site.css', 'landing.js']) cpSync('site/' + f, out + '/' + f)
 save('.nojekyll', '')
+if (base.href === 'https://pranatma.com/') {
+  const key = read('site/indexnow.txt').trim()
+  if (!/^[a-f0-9]{32}$/.test(key)) throw Error('Invalid IndexNow verification file')
+  save(key + '.txt', key)
+}
 const pages = []
 const verification = process.env.GOOGLE_SITE_VERIFICATION || ''
 if (verification && !/^[A-Za-z0-9_-]{10,180}$/.test(verification))
@@ -39,50 +44,50 @@ const paths = {
   menu: 'M3 8h18M3 16h18',
   close: 'M5 5l14 14M5 19 19 5',
   play: 'M6 4Q6 2 8 3L21 11Q23 12 21 13L8 21Q6 22 6 20Z',
-  check: 'M4 13l5 5L20 6',
-  clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
-  spark: 'M12 0C13 9 15 11 24 12 15 13 13 15 12 24 11 15 9 13 0 12 9 11 11 9 12 0Z',
 }
 const icon = (id) =>
-  `<svg aria-hidden="true" viewBox="0 0 24 24" fill="${['play', 'spark'].includes(id) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="${id === 'spark' ? 0 : 1.65}" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[id]}"/></svg>`
-const logo = (prefix) =>
-  `<a class="logo" href="${prefix}"><img src="${prefix}mark.svg" width="45" height="45" alt="">Pranatma</a>`
+  `<svg aria-hidden="true" viewBox="0 0 24 24" fill="${id === 'play' ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[id]}"/></svg>`
+const lotus = read('site/mark.svg').replace('<svg ', '<svg aria-hidden="true" ')
+const logo = (prefix) => `<a class="logo" href="${prefix}">${lotus}Pranatma</a>`
 const header = (p) =>
-  `<a class="skip" href="#main">Skip to content</a><header class="wrap">${logo(p)}<nav id="links" aria-label="Main"><a href="${p}#exercises">Exercises</a><a href="${p}21-day-journey/">21-day journey</a><a href="${p}pranayama/">Pranayama</a><a href="${p}#faq">FAQ</a></nav><a class="open" href="${p}app/">Google Play</a><button id="menu" aria-label="Navigation menu" aria-expanded="false" aria-controls="links">${icon('menu')}${icon('close')}</button></header>`
-const encoded = encodeURIComponent(base.href)
-const invitation = encodeURIComponent('Take two gentle breaths with me. Try Pranatma for free.')
-const shares = [
-  ['X', 'https://twitter.com/intent/tweet?text=' + invitation + '&amp;url=' + encoded],
-  ['WhatsApp', 'https://wa.me/?text=' + invitation + '%20' + encoded],
-  ['Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + encoded],
-  ['LinkedIn', 'https://www.linkedin.com/sharing/share-offsite/?url=' + encoded],
-  ['Telegram', 'https://t.me/share/url?url=' + encoded + '&amp;text=' + invitation],
-  ['Bluesky', 'https://bsky.app/intent/compose?text=' + invitation + '%20' + encoded],
-  ['Reddit', 'https://www.reddit.com/submit?url=' + encoded + '&amp;title=' + invitation],
-]
+  `<a class="skip" href="#main">Skip to content</a><header class="wrap">${logo(p)}<nav id="links" aria-label="Main"><a href="${p}#exercises">Exercises</a><a href="${p}breathing-timer/">Breathing timer</a><a href="${p}pranayama/">Pranayama</a><a href="${p}#faq">FAQ</a></nav><a class="open" href="${p}app/">Google Play</a><button id="menu" aria-label="Navigation menu" aria-expanded="false" aria-controls="links">${icon('menu')}${icon('close')}</button></header>`
 const brandProfiles = [profiles.YouTube, profiles.Instagram, profiles.X]
-const footer = (p) =>
-  `<footer><div class="wrap">${logo(p)}<nav aria-label="Information"><a href="${p}answers/">Help</a><a href="${p}channels/">Video</a><a href="${p}about/">About &amp; sources</a><a href="${p}app/">Android app</a><a href="${p}safety/">Safety</a><a href="${p}privacy/">Privacy</a></nav></div>
+const email = 'kognitivlabs@gmail.com'
+const contact = `<a href="mailto:${email}">${email}</a>`
+function footer(p, url, title) {
+  const encoded = encodeURIComponent(url)
+  const invitation = encodeURIComponent(title)
+  const shares = [
+    ['X', 'https://twitter.com/intent/tweet?text=' + invitation + '&amp;url=' + encoded],
+    ['WhatsApp', 'https://wa.me/?text=' + invitation + '%20' + encoded],
+    ['Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + encoded],
+    ['LinkedIn', 'https://www.linkedin.com/sharing/share-offsite/?url=' + encoded],
+    ['Telegram', 'https://t.me/share/url?url=' + encoded + '&amp;text=' + invitation],
+    ['Bluesky', 'https://bsky.app/intent/compose?text=' + invitation + '%20' + encoded],
+    ['Reddit', 'https://www.reddit.com/submit?url=' + encoded + '&amp;title=' + invitation],
+  ]
+  return `<footer><div class="wrap">${logo(p)}<nav aria-label="Information"><a href="${p}answers/">Help</a><a href="${p}channels/">Video</a><a href="${p}about/">About &amp; sources</a><a href="${p}app/">Android app</a><a href="${p}safety/">Safety</a><a href="${p}privacy/">Privacy</a><a href="mailto:${email}">Contact</a></nav></div>
   <div class="wrap bottom"><nav aria-label="Channels">${channelLinks()}</nav>
   <button id="shareSite" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none"><circle cx="5" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8 11 7-4M8 13l7 4"/></svg>Share Pranatma</button></div>
   </footer>
   <dialog id="shareDialog" aria-labelledby="shareTitle"><button class="exit" aria-label="Close sharing">${icon('close')}</button>
-  <h2 id="shareTitle">Share a quiet minute</h2><p>Only the website link is shared. Your practice stays private.</p>
+  <h2 id="shareTitle">Share this page</h2><p>Only this page’s public link is shared. Your practice stays private.</p>
   <div class="shareButtons"><button id="copySite" class="button">Copy link</button><button class="open" hidden id="nativeShare">More apps</button></div>
-  <input type="text" readonly hidden aria-label="Website address" id="publicAddress" value="${base.href}"><span role="status" id="copied"></span>
+  <input type="text" readonly hidden aria-label="Website address" id="publicAddress" value="${url}"><span role="status" id="copied"></span>
   <div class="social">${shares.map(([label, href]) => `<a target="_blank" rel="noopener noreferrer" href="${href}">${label}</a>`).join('')}</div>
   <a class="filmDownload" href="${p}pranatma.mp4" download="Pranatma.mp4">Save video for Instagram or YouTube Shorts</a>
   </dialog>`
+}
 const spotlight = `<section class="wrap tips" aria-labelledby="tipTitle">
 <button id="watch" aria-label="Watch Two gentle breaths, 25 seconds" aria-haspopup="dialog">
-<img src="./film-cover.jpg" width="540" height="960" loading="lazy" alt=""><span>${icon('play')}</span><small>Watch · 0:25</small></button>
+<img src="./film-cover.jpg" width="540" height="960" loading="lazy" alt="Two gentle breaths, a 25-second guided practice"><span>${icon('play')}</span><small>Watch · 0:25</small></button>
 <div><h2 id="tipTitle">A few ways to begin</h2>
 <details data-tip="pace"><summary>What if the count is too long?</summary><p>Tap <strong>Own pace</strong> in the one-minute player. The timer keeps going while you breathe naturally. Stop if you feel uncomfortable.</p></details>
 <details data-tip="quiet"><summary>Can I practise with my eyes closed?</summary><p>Sit somewhere safe. Notice the air at your nose, then let the next breath come on its own. You can ignore the count.</p></details>
 <details data-tip="time"><summary>Only have a minute?</summary><p>Tap <a href="#start">Try one minute</a> at the top of this page. Choose Own pace whenever you want to drop the count.</p></details>
 </div></section>
 <dialog id="filmDialog" aria-label="Two gentle breaths"><button class="exit" aria-label="Close video">${icon('close')}</button><video id="launchFilm" controls playsinline preload="none" width="540" height="960" src="./pranatma.mp4" aria-label="Two gentle breaths with music and on-screen instructions"><track kind="captions" srclang="en" label="English" src="./captions.vtt"></video><a href="./pranatma.mp4" download="Pranatma.mp4">Save video</a></dialog>`
-const kicker = (t) => `<div class="kicker">${icon('spark')}${t}</div>`
+const kicker = (t) => `<div class="kicker">${t}</div>`
 const playLink = '<a class="button" href="../app/">Coming to Google Play this year</a>'
 const escape = (s) => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
 const urls = []
@@ -95,7 +100,17 @@ function page(slug, title, description, body, extras = []) {
     '@context': 'https://schema.org',
     '@graph': [
       {
+        '@type': 'Organization',
+        '@id': link('#publisher'),
+        name: 'Pranatma',
+        email,
+        logo: link('icon-192.png'),
+        url: base.href,
+        sameAs: brandProfiles,
+      },
+      {
         '@type': 'WebSite',
+        publisher: { '@id': link('#publisher') },
         '@id': link('#website'),
         name: 'Pranatma',
         url: base.href,
@@ -138,12 +153,14 @@ ${!slug && verification ? `<meta name="google-site-verification" content="${veri
 <link rel="canonical" href="${url}"><meta name="theme-color" content="#08121e">
 <meta property="og:type" content="website"><meta property="og:title" content="${escape(title)}"><meta property="og:site_name" content="Pranatma"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${url}">
 <meta property="og:image" content="${link('share.jpg')}"><meta property="og:image:alt" content="Pranatma’s golden breathing guide above a mountain lake"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/svg+xml" href="${p}mark.svg"><link rel="apple-touch-icon" href="${p}icon-192.png">
+<link rel="icon" sizes="16x16 32x32 48x48 64x64" href="${p}favicon.ico">
+<link rel="icon" type="image/png" sizes="192x192" href="${p}icon-192.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="${p}mark.svg"><link rel="apple-touch-icon" href="${p}icon-192.png">
 <link rel="preload" href="${p}fonts/lora-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${p}site.css">
 <script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>
-${slug ? '' : '<script defer src="./factory.js"></script>'}<script defer src="${p}landing.js"></script></head>
-<body class="${slug ? 'inner' : 'home'}">${header(p)}<main id="main">${body}</main>${footer(p)}</body></html>`,
+${!slug || slug === 'breathing-timer' ? `<script defer src="${p}factory.js"></script>` : ''}<script defer src="${p}landing.js"></script></head>
+<body class="${slug ? 'inner' : 'home'}">${header(p)}<main id="main">${body}</main>${footer(p, url, title)}</body></html>`,
   )
 }
 const questions = (items) =>
@@ -156,11 +173,42 @@ const qa = (items) => ({
     acceptedAnswer: { '@type': 'Answer', text },
   })),
 })
-const cards = practices
-  .map(
-    ([slug, title, sub, category, n], i) =>
-      `<a class="card scene${i}" data-category="${category}" href="./${slug}/"><div class="picture"><span>${icon('clock')} ${n} min</span><i></i></div><div class="caption"><div><h3>${title}</h3><span>${sub}</span></div>${icon('up')}</div></a>`,
-  )
+// The rhythm marks are sketches, not measurements.
+const cues = {
+  'sama-vritti': [
+    '4 seconds in, 4 seconds out',
+    'M2 30C15 30 15 6 28 6S41 30 54 30 67 6 80 6 93 30 106 30',
+  ],
+  'long-exhale': [
+    '3 seconds in, 4 seconds out',
+    'M2 30C10 30 10 6 20 6S37 30 54 30C62 30 62 6 72 6S89 30 106 30',
+  ],
+  'lights-low': [
+    'Rest without counting',
+    'M2 24Q16 16 29 24T55 24T81 24T106 24M44 4a13 13 0 0 0 23 8A16 16 0 0 1 44 4Z',
+  ],
+  'anulom-vilom': [
+    'Switch sides after each inhale',
+    'M2 18Q15 -6 28 18T54 18T80 18T106 18M2 18Q15 42 28 18T54 18T80 18T106 18',
+  ],
+  bhramari: [
+    'Hum softly as you breathe out',
+    'M2 18h8l4 -7 5 14 6 -21 7 28 7 -25 6 22 5 -18 6 15 5 -12 5 9 6 -8 5 6 6 -5 5 3 5 -1h13',
+  ],
+  resonance: ['5½ seconds each way', 'M2 30C28 30 28 6 54 6S80 30 106 30'],
+  'three-oclock': [
+    'Follow the start of each inhale',
+    'M2 29C9 29 13 7 19 7S29 29 36 29 47 7 54 7 64 29 71 29 81 7 88 7 99 29 106 29',
+  ],
+  'quiet-noise': ['Listen for a steady sound', 'M2 24Q13 0 24 16T46 20T68 19T90 18L106 18'],
+}
+const directory = practices
+  .map(([slug, title, , category, n, id]) => {
+    const [cue, path] = cues[id]
+    return `<a class="practice" data-category="${category}" href="./${slug}/">
+ <svg class="rhythm" aria-hidden="true" viewBox="0 0 108 36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>
+ <strong>${title}</strong><span class="cue">${cue}</span><span class="duration">${n} min</span>${icon('arrow')}</a>`
+  })
   .join('')
 const player = `<dialog id="player" aria-labelledby="sessionTitle"><div class="session">
 <button class="exit" aria-label="End practice" id="end">${icon('close')}</button>
@@ -171,21 +219,33 @@ const player = `<dialog id="player" aria-labelledby="sessionTitle"><div class="s
 page(
   '',
   'Free Breathing Exercises & Pranayama Timer | Pranatma',
-  'Try one minute of guided breathing. Read free pranayama guides for focus, stress and sleep. Pranatma is coming to Google Play this year.',
+  'Start a free one-minute breathing timer or choose from eight breathing exercises for stress, sleep and focus. Follow step-by-step pranayama guides without signing up.',
   `
 <section class="hero"><div class="wrap split">
-<div class="intro">${kicker('Free breathing exercises')}<h1>Breathe in.<br><em>Let go.</em></h1>
-<p>Try a minute of guided breathing. Choose a pranayama exercise for focus, a quiet break or bedtime.</p>
-<div class="actions"><button id="start" class="button">${icon('play')}Try one minute</button><a href="#exercises">Explore exercises</a></div>
-<div class="benefits">${['Free forever', 'No ads', 'No sign-up'].map((t) => `<span>${icon('check')}${t}</span>`).join('')}</div></div>
-<button id="orb" aria-label="Start one minute of guided breathing"><picture><source media="(max-width: 750px)" srcset="./small.webp"><img class="threads" src="./loom.webp" width="1080" height="1080" alt="" fetchpriority="high"></picture><img src="./mark.svg" alt=""></button></div></section>
+<div class="intro">${kicker('Free breathing exercises')}<h1>Breathe in.<br><em>Breathe out.</em></h1>
+<p>Follow the light for three seconds in and three seconds out. Let your breath stay easy.</p>
+<div class="actions"><button id="start" class="button">${icon('play')}Try one minute</button><a href="#exercises">Explore exercises ${icon('down')}</a></div>
+<div class="benefits">Free forever. No ads or sign-up.</div></div>
+<button id="orb" aria-label="Start one minute of guided breathing"><picture><source media="(max-width: 750px)" srcset="./small.webp"><img class="threads" src="./loom.webp" width="1080" height="1080" alt="Fine gold threads form a ring around the breathing guide" fetchpriority="high"></picture><img src="./mark.svg" alt="Lotus at the centre of the guide"></button></div></section>
 <noscript><p class="wrap">Enable JavaScript for the breathing timer. All written guides are available below.</p></noscript>
-<section id="exercises" class="wrap section"><div class="row"><h2>Choose your practice</h2><div class="chips filters" aria-label="Filter exercises" role="group">${['All', 'Unwind', 'Focus', 'Sleep'].map((t) => `<button data-filter="${t}" aria-pressed="${t === 'All'}">${t}</button>`).join('')}</div></div>
-<div id="cards">${cards}</div><button class="more" id="moreGuides" aria-controls="cards" hidden>View all 8 guides</button></section>
-<section class="journey wrap"><div>${kicker('My Path')}<h2>21 days, at your pace.</h2><p>In the upcoming Android app, choose a character and follow one lesson a day. Take a day off whenever you need.</p><a href="./21-day-journey/" class="open">See the journey</a></div><div id="portrait" aria-hidden="true"></div></section>
-<section class="wrap section features"><div>${kicker('Pranatma for Android')}<h2>Coming to Google Play this year.</h2><p>Choose a rhythm on the <a href="./breathing-timer/">breathing timer</a>. Follow the light, or let a flute or bell guide you with your eyes closed.</p><a class="more" href="./app/">See the Android preview</a></div><div><h3>Bloom or Wave</h3><p>Switch views mid-breath, use a still guide or dim the screen.</p><h3>Private practice history</h3><p>Keep a record of your sessions and how you felt afterwards on your phone.</p><h3>Offline practice</h3><p>Use the timer and lessons without an internet connection.</p></div></section>
+<section id="exercises" class="section"><div class="wrap"><div class="row"><h2>Choose your practice</h2><div class="filters" aria-label="Filter exercises" role="group">${['All', 'Unwind', 'Focus', 'Sleep'].map((t) => `<button data-filter="${t}" aria-pressed="${t === 'All'}">${t}</button>`).join('')}</div></div>
+<div id="cards">${directory}</div><button class="more" id="moreGuides" aria-controls="cards" hidden>View all 8 guides</button>
+<p class="timer-link">Another pace? <a href="./breathing-timer/">Set the breathing timer</a>.</p></div></section>
+<section class="journey wrap"><div>${kicker('Coming to Google Play this year')}<h2>A practice for 21 days</h2><p>Choose one of six characters to guide you through a short daily lesson. Take a day off whenever you need. Your place is saved on your phone.</p><a href="./21-day-journey/" class="more">See how the journey works ${icon('arrow')}</a></div><div id="portrait"></div></section>
 <section class="wrap section faq" id="faq"><h2>Common questions</h2>${questions(faq)}<p>Practise seated somewhere safe. Never while driving or in water. <a href="./safety/">Read the safety guide</a>.</p></section>${spotlight}${player}`,
-  [qa(faq)],
+  [
+    qa(faq),
+    {
+      '@type': 'ItemList',
+      name: 'Breathing exercises',
+      itemListElement: practices.map(([slug, name], i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name,
+        url: link(slug + '/'),
+      })),
+    },
+  ],
 )
 const sources = (ids) =>
   '<ul>' +
@@ -199,7 +259,9 @@ for (const [
   i,
   [slug, name, sub, type, n, id, q, answer, steps, question, response],
 ] of practices.entries()) {
-  const related = practices[(i + 1) % practices.length]
+  const related =
+    practices.find((other) => other[0] !== slug && other[3] === type) ??
+    practices.find(([key]) => key === 'long-exhale')
   const technique = {
     'sama-vritti': 'Sama Vritti',
     'anulom-vilom': 'Anulom Vilom',
@@ -215,9 +277,10 @@ for (const [
       type + ' · ' + n + ' min',
       name,
       `<p class="lead">${sub}</p><h2>${q}</h2><p>${answer}</p>
- <h2>How to practise</h2><ol>${steps.map((step) => '<li>' + step + '</li>').join('')}</ol>${caution}
+ <h2>How to practise</h2><ol>${steps.map((step, index) => `<li id="step-${index + 1}">${step}</li>`).join('')}</ol>${caution}
+ <p>For a shorter practice, try the <a href="../breathing-timer/">one-minute breathing timer</a>.</p>
  ${playLink}<h2>${question}</h2><p>${response}</p>
- <h2>Background reading</h2>${sources([3, 4].includes(i) ? [1, 2] : [0, 2])}<p>Try next · <a href="../${related[0]}/">${related[1]}</a></p>`,
+ <h2>Background reading</h2>${sources([3, 4].includes(i) ? [1, 2] : [0, 2])}<p>Related practice · <a href="../${related[0]}/">${related[1]}</a></p>`,
     ),
     [
       {
@@ -226,17 +289,23 @@ for (const [
         description: answer,
         totalTime: 'PT' + n + 'M',
         url: link(slug + '/'),
-        step: steps.map((text, i) => ({ '@type': 'HowToStep', position: i + 1, text })),
+        step: steps.map((text, i) => ({
+          '@type': 'HowToStep',
+          position: i + 1,
+          text,
+          url: link(slug + '/#step-' + (i + 1)),
+        })),
       },
     ],
   )
 }
-const info = (slug, title, heading, description, body) =>
+const info = (slug, title, heading, description, body, extras) =>
   page(
     slug,
     title + ' | Pranatma',
     description,
     article('Pranatma', heading, '<p class="lead">' + description + '</p>' + body),
+    extras,
   )
 info(
   'pranayama',
@@ -263,7 +332,7 @@ info(
 <h2>Our approach</h2><p>Follow the opening petals as you breathe in and the closing petals as you breathe out. We keep all exercises open to everyone. There are no ads, accounts or paid plans.</p>
 <p>Our <a href="../pranayama/">pranayama guide</a> explains the traditional influences. The optional reflection after a session takes inspiration from introspection in Vethathiri Maharishi’s SKY Yoga. We teach no initiation or advanced practices. No endorsement is implied.</p>
 <h2>What does research say?</h2><p>A 2023 review by Fincham and colleagues pooled 12 randomised studies of self-reported stress in 785 adults. The average improvement was small to moderate. The studies varied and the authors identified risks of bias. These findings do not establish a benefit from this app or any individual rhythm.</p>
-<h2>References</h2>${sources([0, 1, 2, 3, 4, 5])}${caution}`,
+<h2>Contact</h2><p>For feedback, accessibility requests or corrections, email ${contact}. Please keep personal health information out of your message.</p><h2>References</h2>${sources([0, 1, 2, 3, 4, 5])}${caution}`,
 )
 info(
   'safety',
@@ -282,7 +351,7 @@ info(
   'The one-minute preview runs in your browser. It does not save a session log or send breathing data to a server.',
   `<h2>What does the Android app save?</h2><p>The upcoming app keeps your settings, character, lessons, practice dates, duration, rhythm and optional feelings on your device. There is no account, advertising, analytics or cloud backup. Anyone who can unlock the device may see the record.</p>
   <p>Quiz answers and exhale timings are discarded. The timer uses touch, without a camera or microphone.</p>
-  <h2>Connections and sharing</h2><p>The web host may log IP addresses, browser details and requested pages. The share button sends the public site address. Social platforms and external sources have their own privacy policies.</p>
+  <h2>Connections and sharing</h2><p>The web host may log IP addresses, browser details and requested pages. Cloudflare may set a short-lived cookie to distinguish visitors from automated traffic. When you share, only the public page link and its title are offered to the service you choose. Social platforms and external sources have their own privacy policies.</p>
   <h2>How do I delete my data?</h2><p>In the Android app, open Settings, then Reset local data and Erase local data. If you used the earlier web app, its records may still be in your browser. Clearing this site’s browser data removes them permanently.</p>`,
 )
 page(
@@ -294,7 +363,7 @@ page(
   <p>Follow the light through a single breath or build a daily practice over 21 days. Free to use. No ads. No account.</p>
   <p>We’ll share the release date on <a href="${profiles.Instagram}">Instagram</a> and <a href="${profiles.YouTube}">YouTube</a>.</p>
   <a class="button" href="../#exercises">Explore free exercises</a></div>
-  <img src="../small.webp" alt="" width="540" height="540"></section>`,
+  <img src="../small.webp" alt="The circular golden light used for breathing cues" width="540" height="540"></section>`,
 )
 mkdirSync(out + '/install')
 save(
@@ -310,36 +379,59 @@ page(
     'Quick answers',
     'How to use Pranatma',
     timerAnswers.map(([q, a]) => `<h2>${q}</h2><p>${a}</p>`).join('') +
-      `<h2>Choose a starting point</h2><p>Try the <a href="../breathing-timer/">custom timer</a>, begin the <a href="../21-day-journey/">21-day journey</a> or read the <a href="../pranayama/">beginner’s guide to pranayama</a>.</p>
+      `<h2>Choose a starting point</h2><p>Try the <a href="../breathing-timer/">one-minute timer</a>, read about the <a href="../21-day-journey/">21-day journey</a> or read the <a href="../pranayama/">beginner’s guide to pranayama</a>.</p>
     <p><a href="../llms-full.txt">Read all guides in plain text</a> · <a href="../privacy/">Privacy</a> · <a href="../safety/">Safety</a></p>`,
   ),
   [qa(timerAnswers)],
 )
 info(
   'breathing-timer',
-  'Breathing timer with visual and sound cues for Android',
-  'Set a breathing timer',
-  'Choose how long to breathe in and out, or use your own pace. The upcoming Android timer uses optional sound, a moving light and no breath holds.',
-  `${playLink}
-  <h2>How do I set a custom rhythm?</h2>
+  'Free online breathing timer with visual cues',
+  'Breathing timer',
+  'Choose a rhythm for one minute. Breathe in as the light opens and out as it closes. There are no holds.',
+  `<div class="timer"><label for="rhythm">Breathing rhythm</label>
+  <select id="rhythm"><option value="3-3">3 seconds in, 3 seconds out</option><option value="3-4">3 seconds in, 4 seconds out</option><option value="4-4">4 seconds in, 4 seconds out</option><option value="natural">My own pace</option></select>
+  <button class="button" id="start">${icon('play')}Start one minute</button></div>
+  <noscript><p>Enable JavaScript for the timer or follow the <a href="../equal-breathing/">equal breathing instructions</a>.</p></noscript>
+  <p>The timer finishes each full breath, then leaves any remaining seconds uncounted. You can switch to your own pace at any time.</p>${caution}${player}
+  <h2>How many breaths fit in a minute?</h2>
+  <p>One inhale and one exhale make a cycle. At three seconds each way you get ten full cycles in a minute. With three seconds in and four out, you get eight cycles and four seconds to rest. Four seconds each way gives you seven cycles and four seconds to rest.</p>
+  <h2>How do I set a custom rhythm in the upcoming Android app?</h2>
   <ol><li>Open Studio. Tap the exercise name to choose a technique, or select Adjust rhythm to change the timing.</li>
   <li>Set the inhale and exhale in seconds. Choose the session target and check the estimated length.</li>
   <li>Tap Use this rhythm, then begin when you are ready. If counts are off, you can keep breathing naturally.</li></ol>
-  <h2>How many breaths fit in a minute?</h2>
-  <p>One cycle is an inhale and an exhale. Three seconds in and three out takes six seconds, so ten cycles take a minute. Choose a pace that feels easy. Try <a href="../#start">one minute</a> on the homepage and choose Own pace.</p>
-  ${caution}
-  <h2>Can I follow sound instead?</h2><p>Open Settings and choose Sound. Preview a cue at low volume. If you prefer silence, follow Bloom or Wave on screen.</p>
+  ${playLink}
+  <h2>Can I follow sound instead?</h2><p>The web timer is silent. In the upcoming Android app, open Settings and choose Sound. Preview a cue at low volume. If you prefer silence, follow Bloom or Wave on screen.</p>
   <p>See <a href="../answers/">how to find a completed session</a> or <a href="../app/">preview the Android app</a>.</p>`,
 )
+const transcript = read('site/media/captions.vtt')
+  .split(/\r?\n/)
+  .filter((line) => line && line !== 'WEBVTT' && !/^\d/.test(line))
+  .join(' ')
 info(
   'channels',
-  'Pranatma video and social links',
+  'Two gentle breaths · 25-second guided breathing video',
   'Two gentle breaths',
   'Take 25 seconds to follow the light. Breathe at your own pace and stop if you feel uncomfortable.',
   `<video class="short-film" controls playsinline preload="none" poster="../film-cover.jpg" src="../pranatma.mp4"><track kind="captions" srclang="en" label="English" src="../captions.vtt"></video>
-  <details><summary>Read the video transcript</summary><p>Two gentle breaths. Go at your own pace. Breathe in gently, then out. Breathe in gently, then out. Six characters. A 21-day practice. Or choose a single minute. Pranatma. Free breathing exercises. No ads. No sign-up. Coming to Google Play this year.</p></details>
+  <details><summary>Read the video transcript</summary><p>${escape(transcript)}</p></details>
   <h2>Follow @layarabreath</h2><p><a href="${profiles.Instagram}">Instagram</a> · <a href="${profiles.YouTube}">YouTube</a> · <a href="${profiles.X}">X</a></p>
   <h2>Writing</h2><p>Follow <a href="${profiles.Substack}">@sreeraamjs on Substack</a>.</p>`,
+  [
+    {
+      '@type': 'VideoObject',
+      name: 'Two gentle breaths',
+      description: 'Follow the light through two gentle breaths at your own pace.',
+      mainEntityOfPage: link('channels/'),
+      contentUrl: link('pranatma.mp4'),
+      thumbnailUrl: link('film-cover.jpg'),
+      duration: 'PT25S',
+      uploadDate: '2026-12-20',
+      transcript,
+      inLanguage: 'en',
+      isAccessibleForFree: true,
+    },
+  ],
 )
 
 save('robots.txt', 'User-agent: *\nAllow: /\nSitemap: ' + link('sitemap.xml') + '\n')

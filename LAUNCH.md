@@ -1,7 +1,7 @@
 # Pranatma · launch guide
 
 **Release status**
-The public site at https://pranatma.com/ contains the one-minute preview, written guides and short film. The /app/ page announces Pranatma for Android. Replace it with the verified Google Play destination after the listing goes live.
+The public site at https://pranatma.com/ contains the adjustable one-minute timer, eight written guides and short film. The /app/ page announces Pranatma for Android. Replace it with the verified Google Play destination after the listing goes live.
 
 ## 1 · Public address
 
@@ -35,6 +35,9 @@ If the founder later requests a move to GitHub Pages, put the extracted files, i
 - Keep Cloudflare DNS records for the apex and www set to DNS only. Keep verification records in place for future renewals. Confirm HTTPS on both hosts after changes.
 - Set SITE_URL for the new production build and change the default origin and regression check together. Confirm /robots.txt, /sitemap.xml, /llms.txt, /llms-full.txt, share links and every canonical URL on the final host. The plain text comes from the public HTML. The sitemap covers 18 pages including the Play announcement.
 - To verify a URL-prefix property in Google Search Console, supply the public HTML tag's content value as GOOGLE_SITE_VERIFICATION at build time. Keep that value in future builds. A DNS-verified Domain property needs no HTML tag. Use URL Inspection and the Page indexing report to separate discovery from ranking.
+- In Search Console, add pranatma.com as a Domain property. Use Google's exact public TXT value at the root in Cloudflare. After verification, submit https://pranatma.com/sitemap.xml and inspect the homepage, /breathing-timer/ and /alternate-nostril-breathing/. Compare clicks, impressions and search queries for each page over successive 28-day windows. No tracking script is needed.
+- The production build writes the public verification value in site/indexnow.txt to the matching filename at the domain root. After publishing, check the file and the updated pages over HTTPS. Send only changed canonical URLs to https://api.indexnow.org/indexnow following https://www.indexnow.org/documentation. A received notification does not establish indexing or rank. Google verification is separate.
+- Keep the film transcript and captions in sync. When replacing the actual video, update its publication date and duration in site/build.mjs. The public contact is kognitivlabs@gmail.com.
 - The @layarabreath profiles are in site/discovery.mjs. Those addresses drive the footer, channel page and site identity metadata. The founder's personal Substack link stays separate from brand identity.
 
 ## 4 · Android is a separate release

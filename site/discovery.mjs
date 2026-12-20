@@ -61,12 +61,14 @@ export async function writeReadingCopies(tab, pages, save, link) {
           .forEach((e) => e.remove())
         for (const a of doc.querySelectorAll('a[href]')) {
           const target = new URL(a.getAttribute('href'), url).href
-          if (a.classList.contains('card')) {
+          if (a.classList.contains('practice')) {
             const line = doc.createElement('p')
             line.textContent =
-              a.querySelector('h3').textContent +
+              a.querySelector('strong').textContent +
               ' · ' +
-              a.querySelector('.picture span').textContent.trim() +
+              a.querySelector('.cue').textContent +
+              ' · ' +
+              a.querySelector('.duration').textContent.trim() +
               ' (' +
               target +
               ')'

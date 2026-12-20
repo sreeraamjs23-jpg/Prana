@@ -1,3 +1,4 @@
+import { practices } from '../site/content.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
@@ -41,9 +42,7 @@ test('Pranatma launch bundle has crawlable answers, unique metadata, validated l
   }
   if (!process.env.SITE_URL)
     assert.ok(
-      read('robots.txt').includes(
-        'Sitemap: https://pranatma.com/sitemap.xml',
-      ),
+      read('robots.txt').includes('Sitemap: https://pranatma.com/sitemap.xml'),
       'default release origin should be the actual live website',
     )
   const sitemap = read('sitemap.xml')
@@ -60,7 +59,7 @@ test('Pranatma launch bundle has crawlable answers, unique metadata, validated l
     assert.ok(canonical.endsWith('/' + (route ? route + '/' : '')))
     if (!process.env.SITE_URL) {
       assert.equal(new URL(canonical).origin, 'https://pranatma.com')
-      assert.ok(html.includes('id="publicAddress" value="https://pranatma.com/"'))
+      assert.ok(html.includes(`id="publicAddress" value="${canonical}"`))
       assert.ok(!html.includes('.chatgpt.site'), route)
     }
     assert.ok(html.includes('property="og:image"'))
@@ -69,7 +68,7 @@ test('Pranatma launch bundle has crawlable answers, unique metadata, validated l
     const data = JSON.parse(html.match(/application\/ld\+json">([\s\S]+?)<\/script>/)[1])
     assert.ok(data['@graph'].some((x) => x.url === canonical))
     for (const [, url] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
-      if (url.startsWith('https:') || url.startsWith('#')) continue
+      if (url.startsWith('mailto:') || url.startsWith('https:') || url.startsWith('#')) continue
       const path = new URL(url, 'https://local/' + file).pathname
       assert.ok(
         existsSync(dir + path + (path.endsWith('/') ? 'index.html' : '')),
@@ -196,6 +195,19 @@ test('Responsive guides, private one-minute preview and legacy Play links', asyn
   assert.match(await p.innerText('#phase'), /Inhale/)
   await p.click('#end')
   assert.equal(await p.evaluate(() => localStorage.sessions), undefined)
+  await p.goto(url + 'breathing-timer/')
+  await p.selectOption('#rhythm', '3-4')
+  await p.click('#start')
+  await p.clock.runFor(3100)
+  assert.equal(await p.innerText('#phase'), 'Exhale')
+  assert.equal(await p.innerText('#count'), '4')
+  await p.clock.runFor(4000)
+  assert.equal(await p.innerText('#phase'), 'Inhale')
+  await p.clock.fastForward(49500)
+  assert.equal(await p.innerText('#phase'), 'Your pace')
+  await p.clock.fastForward(4000)
+  assert.ok(await p.locator('#done').isVisible())
+  await p.click('#done')
   await p.close()
   const phone = await context.newPage()
   await phone.setViewportSize({ width: 360, height: 740 })
@@ -249,7 +261,7 @@ test('Public app, guides and plain text share canonical facts and remain crawlab
     for (const label of ['YouTube', 'Instagram', 'X', 'Substack'])
       assert.ok(html.includes('data-channel="' + label + '"'))
     const graph = JSON.parse(html.match(/application\/ld\+json">([\s\S]+?)<\/script>/)[1])['@graph']
-    if (html.includes('Try the guided exercise')) {
+    if (practices.some(([slug]) => slug === path)) {
       const guide = graph.find((n) => n['@type'] === 'HowTo')
       assert.ok(guide.step.length >= 3)
       for (const step of guide.step) assert.ok(html.includes(step.text) && full.includes(step.text))
@@ -292,5 +304,49 @@ test('Pranatma links to its Play announcement and the official accounts on every
       assert.ok(html.includes('"' + destination + '"'))
     }
     assert.equal((html.match(/data-channel="[^"]+"[^>]*><svg/g) || []).length, 4)
+  }
+})
+
+test('Practice directory, public contact and discovery files', () => {
+  assert.ok(existsSync(dir + '/favicon.ico'), 'standard favicon')
+  const ico = readFileSync(dir + '/favicon.ico')
+  assert.equal(ico.readUInt16LE(2), 1)
+  assert.ok(ico.readUInt16LE(4) >= 3)
+  const home = read('index.html')
+  const graph = JSON.parse(home.match(/application\/ld\+json">([\s\S]+?)<\/script>/)[1])['@graph']
+  const list = graph.find((node) => node['@type'] === 'ItemList')
+  assert.equal(list.itemListElement.length, practices.length)
+  for (const [slug, name] of practices) {
+    assert.ok(
+      list.itemListElement.some(
+        (item) => item.url.endsWith('/' + slug + '/') && item.name === name,
+      ),
+    )
+    assert.ok(read(slug + '/index.html').includes('id="step-1"'))
+  }
+  assert.ok(read('llms-full.txt').includes('3 seconds in, 4 seconds out'))
+  for (const path of routes) {
+    const html = read(path ? path + '/index.html' : 'index.html')
+    assert.ok(html.includes('mailto:kognitivlabs@gmail.com'))
+    assert.ok(html.includes('favicon.ico'))
+    for (const [tag] of html.matchAll(/<img [^>]*>/g)) assert.match(tag, /alt="[^"]{8,}"/)
+  }
+  if (!process.env.SITE_URL) {
+    const key = readFileSync('site/indexnow.txt', 'utf8').trim()
+    assert.match(key, /^[0-9a-f]{32}$/)
+    assert.equal(read(key + '.txt'), key)
+  }
+})
+
+test('The film has a discoverable watch page with the real video and transcript', () => {
+  const page = read('channels/index.html')
+  const graph = JSON.parse(page.match(/application\/ld\+json">([\s\S]+?)<\/script>/)[1])['@graph']
+  const film = graph.find((node) => node['@type'] === 'VideoObject')
+  assert.ok(film, 'missing video metadata')
+  assert.equal(film.duration, 'PT25S')
+  assert.ok(page.includes(film.transcript))
+  for (const url of [film.contentUrl, film.thumbnailUrl]) {
+    const file = new URL(url).pathname.split('/').pop()
+    assert.ok(page.includes('../' + file) && existsSync(dir + '/' + file))
   }
 })
