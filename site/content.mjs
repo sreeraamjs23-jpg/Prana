@@ -42,11 +42,11 @@ export const practices = [
     4,
     'lights-low',
     'What is a gentle breathing exercise before bed?',
-    'Try four quiet minutes of natural breathing. Lights Low dims the screen and leaves the timing to you. There is no count to finish and no need to stay awake to complete it.',
+    'Try four quiet minutes of natural breathing. Set the brightness low and let your body set the pace. There is no count to finish and no need to stay awake to complete it.',
     [
       'Settle into a comfortable resting position and set the device down.',
       'Notice the movement of your belly or the air passing your nose.',
-      'When a thought takes your attention, gently return to the next exhale. Tap the screen to bring the controls back.',
+      'When a thought takes your attention, gently return to the next exhale.',
     ],
     'Will it make me fall asleep?',
     'It can be a quiet way to wind down. It cannot guarantee sleep or treat insomnia. Speak with a clinician if sleep problems persist.',
@@ -153,7 +153,7 @@ export const faq = [
   ],
   [
     'When can I download Pranatma?',
-    'Pranatma is coming to Google Play this year. You can try one minute of guided breathing here today. The Android app will include offline practice.',
+    'We’re aiming for December 2026 on Google Play. You can try one minute of guided breathing here today. The Android app will include offline practice.',
   ],
   [
     'How does the 21-day journey work?',

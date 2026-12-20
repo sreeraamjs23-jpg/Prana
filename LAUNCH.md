@@ -1,7 +1,7 @@
 # Pranatma · launch guide
 
 **Release status**
-The public site at https://pranatma.com/ contains the adjustable one-minute timer, eight written guides and short film. The /app/ page announces Pranatma for Android. Replace it with the verified Google Play destination after the listing goes live.
+The public site at https://pranatma.com/ contains the adjustable timer, eight playable guides and short film. The /app/ page announces Pranatma for Android. Replace it with the verified Google Play destination after the listing goes live.
 
 ## 1 · Public address
 
@@ -32,8 +32,8 @@ If the founder later requests a move to GitHub Pages, put the extracted files, i
 
 ### Search and profile updates
 
-- Keep Cloudflare DNS records for the apex and www set to DNS only. Keep verification records in place for future renewals. Confirm HTTPS on both hosts after changes.
-- Set SITE_URL for the new production build and change the default origin and regression check together. Confirm /robots.txt, /sitemap.xml, /llms.txt, /llms-full.txt, share links and every canonical URL on the final host. The plain text comes from the public HTML. The sitemap covers 18 pages including the Play announcement.
+- Keep the apex DNS-only and www proxied for the Cloudflare 301 redirect. Keep verification records in place for future renewals. Confirm HTTPS on both hosts after changes.
+- Set SITE_URL for the new production build and change the default origin and regression check together. Confirm /robots.txt, /sitemap.xml, /llms.txt, /llms-full.txt, share links and every canonical URL on the final host. The plain text comes from the public HTML. The new sitemap covers 19 pages including the Play announcement.
 - To verify a URL-prefix property in Google Search Console, supply the public HTML tag's content value as GOOGLE_SITE_VERIFICATION at build time. Keep that value in future builds. A DNS-verified Domain property needs no HTML tag. Use URL Inspection and the Page indexing report to separate discovery from ranking.
 - In Search Console, add pranatma.com as a Domain property. Use Google's exact public TXT value at the root in Cloudflare. After verification, submit https://pranatma.com/sitemap.xml and inspect the homepage, /breathing-timer/ and /alternate-nostril-breathing/. Compare clicks, impressions and search queries for each page over successive 28-day windows. No tracking script is needed.
 - The production build writes the public verification value in site/indexnow.txt to the matching filename at the domain root. After publishing, check the file and the updated pages over HTTPS. Send only changed canonical URLs to https://api.indexnow.org/indexnow following https://www.indexnow.org/documentation. A received notification does not establish indexing or rank. Google verification is separate.
@@ -93,3 +93,16 @@ Use the [25-second vertical film](https://pranatma.com/pranatma.mp4), [poster](h
 ### What to measure
 
 Compare outbound profile clicks and saves in each platform’s own reports. In Search Console, compare the timer and the individual guides by query. Record the first reporting date before comparing periods. If people search for a specific technique, share the [alternate nostril instructions](https://pranatma.com/alternate-nostril-breathing/) or the [humming bee guide](https://pranatma.com/humming-bee-breath/) directly.
+
+## 6 · December 2026 release
+
+The website is public. The Android app remains in prelaunch. Retain the current support address and public profile links until the founder approves changes.
+
+The website build has 19 canonical pages, including /terms/. Its sample Android history is fictional. The four captures use the bundled app interface in Chromium. The sample day selector reads the app’s actual lesson prompts. Try a minute opens a short version of the suggested rhythm. It does not log a lesson or award credit.
+
+### Notification list and redirect
+
+- The private preview short-circuits form submission before the network. No address is retained there. The submit handler sends a request only on the canonical host. The static site alone cannot run the signup handler.
+- The pranatma-launch Worker serves launch.pranatma.com/notify. Its DB binding uses the dedicated pranatma-launch D1 database with site/launch.sql. SIGNUP_LIMIT enforces five requests per minute per IP per location. Updating the static site does not update site/edge.mjs on the Worker. Test preflight, validation, duplicates and failure handling when changing either side. Never add subscribers to the repository.
+- The Cloudflare redirect rule handles www with a 301 preserving the path and query. The Worker’s 308 fallback is not the active redirect. Keep the apex unproxied. To revert the redirect, restore the existing www CNAME to DNS-only and check both aliases.
+- The list is for one launch notice. It sends no automatic mail. Confirm sending arrangements and a working removal inbox before opening signups. Delete opt-outs on request. Erase the list within 30 days of launch notification or cancellation. Check that this is reflected in the final privacy policy.

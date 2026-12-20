@@ -22,6 +22,7 @@ const routes = [
   '21-day-journey',
   'about',
   'privacy',
+  'terms',
   'safety',
   'app',
   'answers',
@@ -168,6 +169,14 @@ test('Responsive guides, private one-minute preview and legacy Play links', asyn
     ),
     'no oversized empty band before exercise cards',
   )
+  assert.ok(
+    await p.evaluate(
+      () =>
+        document.querySelector('#motion').getBoundingClientRect().bottom <=
+        document.querySelector('#exercises').getBoundingClientRect().top,
+    ),
+    'animation control clears exercise directory',
+  )
   await p.click('#shareSite')
   assert.ok(await p.locator('#shareDialog').isVisible())
   await p.keyboard.press('Escape')
@@ -220,11 +229,81 @@ test('Responsive guides, private one-minute preview and legacy Play links', asyn
   for (const path of ['app/#explore', 'install/', '#practice=anulom-vilom']) {
     await phone.goto(url + path)
     await phone.waitForURL((u) => u.pathname === '/app/')
-    assert.match(await phone.innerText('h1'), /Coming to Google Play this year/)
+    assert.match(await phone.innerText('h1'), /Pranatma for Android/)
   }
   await phone.goto(url + 'alternate-nostril-breathing/')
-  await phone.click('article .button')
-  assert.equal(new URL(phone.url()).pathname, '/app/')
+  await phone.click('#start')
+  assert.equal(await phone.innerText('#phase'), 'Inhale left')
+  await phone.click('#pause')
+  await phone.click('#natural')
+  assert.equal(await phone.innerText('#count'), '')
+  assert.equal(await phone.innerText('#phase'), 'Paused')
+  await phone.click('#end')
+  await phone.click('.practice-actions a')
+  assert.equal(new URL(phone.url()).pathname, '/breathing-timer/')
+  assert.equal(await phone.inputValue('#rhythm'), 'sides')
+  assert.equal(await phone.inputValue('#minutes'), '2')
+  assert.match(await phone.innerText('#cueHelp'), /blocked/)
+  await phone.clock.install()
+  await phone.click('#start')
+  for (const cue of ['Inhale left', 'Exhale right', 'Inhale right', 'Exhale left']) {
+    assert.equal(await phone.innerText('#phase'), cue)
+    await phone.clock.fastForward(4000)
+  }
+  await phone.click('#end')
+  await phone.selectOption('#rhythm', 'hum')
+  await phone.click('#start')
+  await phone.clock.fastForward(4250)
+  assert.equal(await phone.innerText('#phase'), 'Hum')
+  await phone.click('#end')
+  await phone.goto(url + 'breathing-timer/#rhythm=bad&minutes=-40')
+  assert.equal(await phone.inputValue('#rhythm'), '3-3')
+  assert.equal(await phone.inputValue('#minutes'), '1')
+  await phone.setViewportSize({ width: 320, height: 568 })
+  await phone.goto(url + 'breathing-timer/')
+  assert.ok(
+    await phone.evaluate(
+      () => document.getElementById('start').getBoundingClientRect().bottom <= innerHeight,
+    ),
+  )
+  await phone.selectOption('#rhythm', 'custom')
+  await phone.selectOption('#inhale', '2.5')
+  await phone.selectOption('#exhale', '4.5')
+  await phone.click('#start')
+  await phone.clock.fastForward(2650)
+  assert.equal(await phone.innerText('#phase'), 'Exhale')
+  await phone.click('#end')
+  for (const [slug, , , , minutes] of practices) {
+    await phone.goto(url + slug + '/')
+    await phone.click('#start')
+    assert.equal(await phone.innerText('#left'), 60 * minutes + ' seconds left', slug)
+    assert.ok(
+      await phone.evaluate(
+        () => document.getElementById('pause').getBoundingClientRect().bottom <= innerHeight,
+      ),
+      slug,
+    )
+    if (slug === 'resonance-breathing') {
+      await phone.clock.fastForward(5000)
+      assert.equal(await phone.innerText('#phase'), 'Inhale')
+      await phone.clock.fastForward(700)
+      assert.equal(await phone.innerText('#phase'), 'Exhale')
+    }
+    await phone.clock.fastForward(minutes * 60000 + 1000)
+    assert.ok(await phone.locator('#done').isVisible(), slug)
+    await phone.click('#done')
+  }
+  await phone.goto(url + 'app/')
+  await phone.click('[data-screen="3"]')
+  assert.ok(await phone.locator('img[src$="history.webp"]').isVisible())
+  assert.equal(await phone.locator('#people button').count(), 6)
+  await phone.click('[aria-label="Quiet Sentinel"]')
+  await phone.click('#nextDay')
+  assert.equal(await phone.innerText('#personName'), 'Quiet Sentinel')
+  assert.equal(await phone.innerText('#dayLabel'), 'Day 2 of 21')
+  await phone.fill('#address', 'test@example.com')
+  await phone.locator('#notify button').click()
+  assert.match(await phone.innerText('#notice'), /not sent or saved/)
   assert.deepEqual(errors, [])
 })
 
@@ -279,13 +358,13 @@ test('Guide titles include common technique names, and reading copies report And
     assert.ok(title.includes(term), title)
   }
   const full = read('llms-full.txt')
-  assert.ok(full.includes('Coming to Google Play this year'))
+  assert.ok(full.includes('December 2026'))
   assert.ok(!full.includes('app/#'))
 })
 
 test('Pranatma links to its Play announcement and the official accounts on every page', () => {
   const launch = read('app/index.html')
-  assert.ok(launch.includes('Coming to Google Play this year'), 'missing Play announcement')
+  assert.ok(launch.includes('December 2026'), 'missing Play announcement')
   assert.ok(!existsSync(dir + '/app/app.js'))
   assert.ok(!existsSync(dir + '/app/manifest.webmanifest'))
   for (const path of routes) {
@@ -294,7 +373,7 @@ test('Pranatma links to its Play announcement and the official accounts on every
       !/Breathloom|href="[^"]*app\/#|Open app|Install app|play\.google\.com/.test(html),
       path,
     )
-    assert.ok(html.includes('app/">Google Play</a>'), path)
+    assert.ok(html.includes('app/">Android app</a>'), path)
     for (const destination of [
       'https://www.youtube.com/@layarabreath',
       'https://www.instagram.com/layarabreath/',
@@ -349,4 +428,105 @@ test('The film has a discoverable watch page with the real video and transcript'
     const file = new URL(url).pathname.split('/').pop()
     assert.ok(page.includes('../' + file) && existsSync(dir + '/' + file))
   }
+})
+
+test('Every practice opens a configured timer and the landing page has a motion control', () => {
+  assert.ok(read('index.html').includes('id="living"'), 'live orb canvas')
+  assert.ok(read('index.html').includes('id="motion"'))
+  const expected = ['4-4', '3-4', 'natural', 'sides', 'hum', 'resonance', '4-4', 'natural']
+  for (const [i, [slug, , , , minutes]] of practices.entries()) {
+    const page = read(slug + '/index.html')
+    assert.ok(
+      page.includes(
+        '../breathing-timer/#rhythm=' +
+          expected[i] +
+          '&amp;minutes=' +
+          minutes +
+          '&amp;practice=' +
+          slug,
+      ),
+      slug,
+    )
+  }
+})
+
+test('Website has Android signup, accurate identity, legal links and playable practices', () => {
+  assert.ok(existsSync(dir + '/terms/index.html'), 'missing terms')
+  for (const route of routes) {
+    const html = read(route ? route + '/index.html' : 'index.html')
+    assert.ok(!/this year/i.test(html), route)
+    assert.ok(html.includes('terms/">Terms'))
+    assert.ok(html.includes('Android app</a>'))
+    assert.ok(html.includes('mailto:kognitivlabs@gmail.com'))
+  }
+  assert.ok(read('about/index.html').includes('@layarabreath'))
+  assert.ok(read('privacy/index.html').includes('Effective'))
+  const app = read('app/index.html')
+  assert.ok(app.includes('type="email"') && app.includes('December 2026'))
+  assert.ok(app.includes('id="companions"'))
+  for (const [slug, , , , min] of practices) {
+    const html = read(slug + '/index.html')
+    assert.ok(html.includes('id="start"') && html.includes('data-minutes="' + min + '"'), slug)
+  }
+})
+
+test('Launch edge keeps the canonical path, rejects invalid signups and stores duplicates only once', async () => {
+  const { default: worker } = await import('../site/edge.mjs')
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(':memory:')
+  db.exec(readFileSync('site/launch.sql', 'utf8'))
+  const env = {
+    SIGNUP_LIMIT: { limit: async () => ({ success: true }) },
+    DB: {
+      prepare: (sql) => ({ bind: (...values) => ({ run: () => db.prepare(sql).run(...values) }) }),
+    },
+  }
+  const redirect = await worker.fetch(
+    new Request('https://www.pranatma.com/long-exhale/?ref=book'),
+    env,
+  )
+  assert.equal(redirect.status, 308)
+  assert.equal(redirect.headers.get('Location'), 'https://pranatma.com/long-exhale/?ref=book')
+  const join = (email, origin = 'https://pranatma.com') =>
+    worker.fetch(
+      new Request('https://launch.pranatma.com/notify', {
+        method: 'POST',
+        headers: { Origin: origin, 'content-type': 'application/json' },
+        body: JSON.stringify({ email }),
+      }),
+      env,
+    )
+  assert.equal((await join('wrong')).status, 400)
+  assert.equal((await join('hi@example.com', 'https://other.invalid')).status, 403)
+  for (const email of ['Hello@example.com', 'hello@example.com']) {
+    const r = await join(email)
+    assert.equal(r.status, 200)
+    assert.deepEqual(await r.json(), { accepted: true })
+  }
+  env.SIGNUP_LIMIT.limit = async () => ({ success: false })
+  assert.equal((await join('limit@example.com')).status, 429)
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM subscribers').get().n, 1)
+  db.close()
+})
+
+test('The breathing timer is identified as a free browser tool, with no download required', () => {
+  const timer = read('breathing-timer/index.html')
+  const graph = JSON.parse(timer.match(/application\/ld\+json">([\s\S]+?)<\/script>/)[1])['@graph']
+  const tool = graph.find((item) => item['@type'] === 'WebApplication')
+  assert.ok(tool?.isAccessibleForFree)
+  assert.ok(tool.url.endsWith('/breathing-timer/'))
+})
+
+test('Public pages keep the approved support address and social links', () => {
+  for (const path of routes) {
+    const html = read(path ? path + '/index.html' : 'index.html')
+    assert.ok(
+      html.includes('mailto:kognitivlabs@gmail.com'),
+      'missing public support contact on /' + path,
+    )
+    assert.ok(html.includes('https://www.instagram.com/layarabreath/'))
+    assert.ok(!html.includes('Preview only.'), path)
+  }
+  const full = read('llms-full.txt')
+  assert.ok(full.includes('mailto:kognitivlabs@gmail.com'))
 })

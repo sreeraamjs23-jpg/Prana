@@ -26,7 +26,7 @@ export function channelLinks() {
 export const timerAnswers = [
   [
     'What is Pranatma?',
-    'Pranatma is a free pranayama app for adults, coming to Google Play this year. Try a one-minute breathing exercise on the website. The Android app will include a custom timer and a 21-day path.',
+    'Pranatma is a free pranayama app for adults, targeting a December 2026 release on Google Play. Try a one-minute breathing exercise on the website. The Android app will include a custom timer and a 21-day path.',
   ],
   [
     'What is the difference between My Path, Studio and Explore?',
@@ -38,7 +38,7 @@ export const timerAnswers = [
   ],
   [
     'Why is my history missing on another device?',
-    'The Android app keeps your history on the phone you use. There is no account or cloud backup. The one-minute website preview does not save sessions.',
+    'The Android app keeps your history on the phone you use. There is no account or cloud backup. The website timer does not save sessions.',
   ],
   [
     'How does the moving light guide me?',
@@ -57,7 +57,9 @@ export async function writeReadingCopies(tab, pages, save, link) {
       entries.map(({ body, url, title, description }) => {
         const doc = new DOMParser().parseFromString(body, 'text/html')
         doc
-          .querySelectorAll('dialog,script,style,button,noscript,svg,[aria-hidden="true"]')
+          .querySelectorAll(
+            'dialog,script,style,button,noscript,svg,form,a[href="#companions"],[aria-hidden="true"]',
+          )
           .forEach((e) => e.remove())
         for (const a of doc.querySelectorAll('a[href]')) {
           const target = new URL(a.getAttribute('href'), url).href
@@ -80,6 +82,7 @@ export async function writeReadingCopies(tab, pages, save, link) {
           } else a.append(' (' + target + ')')
         }
         const text = Array.from(doc.querySelectorAll('h1,h2,h3,summary,p,li,figcaption'))
+          .filter((e) => e.textContent.trim())
           .map((e) => {
             e.querySelectorAll('br').forEach((br) => br.replaceWith(' '))
             const prefix =
