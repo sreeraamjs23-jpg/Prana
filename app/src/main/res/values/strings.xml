@@ -8,4 +8,10 @@
     <string name="widget_b2">Alternate\nsides</string>
     <string name="widget_b3">Resonance</string>
     <string name="widget_description">A changing landscape, a practice for this time of day and four breathing rhythms.</string>
+    <string name="player_error">The full player couldn’t open. Try simple mode, or take a quiet minute here.</string>
+    <string name="retry_player">Open simple mode</string>
+    <string name="minute_info">Breathe at your own pace. Stop if uncomfortable. This minute won’t appear in History.</string>
+    <string name="start_minute">Start a quiet minute</string>
+    <string name="stop_minute">Stop · %1$d s left</string>
+    <string name="minute_done">One quiet minute complete.</string>
 </resources>

@@ -3022,3 +3022,13 @@ body.immersive {--nav:0px}
 #visual.simple #dial { display: none }
 #visual.simple #orb { border: 1px solid currentColor; border-radius: 50%; opacity: .35 }
 #visual.simple .readout * { font-family: system-ui, sans-serif }
+
+/* Recovery is independent of packaged type, large backdrops and animated effects. */
+html.recovery, html.recovery * {
+  font-family: system-ui, sans-serif !important;
+  animation: none !important;
+  transition: none !important;
+}
+.recovery #landscape, .recovery #discovery {
+  background-image: none !important;
+}

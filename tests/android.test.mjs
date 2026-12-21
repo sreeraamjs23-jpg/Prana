@@ -113,3 +113,14 @@ test('renderer exit discards the dead view and bounds automatic retries', () => 
   assert.match(src, /onRenderProcessGone[\s\S]*removeView\(view\)[\s\S]*view.destroy\(\)[\s\S]*!recovering/)
   assert.ok(src.includes('&recovery=1'))
 })
+
+test('startup requires player acknowledgement and a drawn frame or offers native recovery', () => {
+  const src = read('app/src/main/java/com/pranatma/app/MainActivity.java')
+  assert.match(src, /window\.pranatmaReady/)
+  assert.match(src, /postVisualStateCallback/)
+  assert.match(src, /postDelayed\(.*START_TIMEOUT_MS\)/)
+  assert.match(src, /if \(view != w/)
+  assert.match(src, /if \(recovering\).*LAYER_TYPE_SOFTWARE/)
+  assert.match(src, /onPause\(\)[\s\S]*?stopMinute\(\)/)
+  assert.doesNotMatch(src, /clearData\(|clearCache\(|deleteAllData\(/)
+})

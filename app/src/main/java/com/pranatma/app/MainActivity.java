@@ -17,8 +17,20 @@ import android.window.OnBackInvokedDispatcher;
 
 public class MainActivity extends Activity {
     WebView w;
-    private boolean recovering;
     private FrameLayout frame;
+    private boolean recovering;
+    private boolean foreground;
+    private static final long START_TIMEOUT_MS = 8000;
+    private CountDownTimer minute;
+    private android.widget.TextView launchCover;
+    private final Runnable startTimeout = () -> {
+        if (launchCover == null || w == null || !foreground || isFinishing() || isDestroyed()) return;
+        WebView stalled = w;
+        w = null;
+        frame.removeView(stalled);
+        stalled.destroy();
+        showRecovery();
+    };
     private int pendingChoices;
     private static final int SAVE_CARD = 61;
     private Uri pendingCard;
@@ -176,7 +188,13 @@ public class MainActivity extends Activity {
         attachPlayer(getIntent());
     }
     private void attachPlayer(Intent intent) {
-        w = new WebView(this);
+        try {
+            w = new WebView(this);
+        } catch (RuntimeException unavailable) {
+            showRecovery();
+            return;
+        }
+        if (recovering) w.setLayerType(android.view.View.LAYER_TYPE_SOFTWARE, null);
         w.setBackgroundColor(Color.parseColor("#07090F"));
         WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
@@ -189,6 +207,7 @@ public class MainActivity extends Activity {
         w.setWebViewClient(new WebViewClient() {
             @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
                 if (view != w) return true;
+                dismissCover();
                 w = null;
                 frame.removeView(view);
                 view.destroy();
@@ -203,15 +222,7 @@ public class MainActivity extends Activity {
                         }
                     });
                 } else {
-                    android.widget.Button retry = new android.widget.Button(MainActivity.this);
-                    retry.setText("Practice interrupted. Breathe naturally. Tap to reopen.");
-                    retry.setOnClickListener(v -> {
-                        frame.removeView(retry);
-                        attachPlayer(null);
-                    });
-                    frame.addView(retry, new FrameLayout.LayoutParams(
-                            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT,
-                            android.view.Gravity.CENTER));
+                    showRecovery();
                 }
                 return true;
             }
@@ -229,10 +240,89 @@ public class MainActivity extends Activity {
             }
         });
         frame.addView(w);
+        launchCover = new android.widget.TextView(this);
+        android.widget.TextView title = launchCover;
+        title.setText(R.string.widget_title);
+        title.setGravity(android.view.Gravity.CENTER);
+        title.setTextSize(28);
+        title.setTextColor(0xffffdfa0);
+        title.setTypeface(android.graphics.Typeface.SERIF);
+        title.setBackgroundColor(0xff07090f);
+        title.setClickable(true);
+        frame.addView(title);
+        if (foreground) watchStart(w);
         load(intent);
         w.post(this::registerShortcuts);
     }
+
+    // A visible HTML shell does not guarantee that the player has bound its buttons.
+    // Check the script independently of onPageFinished, which waits for optional images.
+    private void watchStart(WebView view) {
+        frame.removeCallbacks(startTimeout);
+        frame.postDelayed(startTimeout, START_TIMEOUT_MS);
+        checkPlayer(view);
+    }
+    private void checkPlayer(WebView view) {
+        if (view != w || launchCover == null || !foreground || isDestroyed()) return;
+        view.evaluateJavascript("window.pranatmaReady === true", result -> {
+            if (view != w || launchCover == null || !foreground || isDestroyed()) return;
+            if (!"true".equals(result)) {
+                frame.postDelayed(() -> checkPlayer(view), 150);
+                return;
+            }
+            view.postVisualStateCallback(1, new WebView.VisualStateCallback() {
+                @Override public void onComplete(long requestId) {
+                    if (view == w && !isDestroyed()) dismissCover();
+                }
+            });
+        });
+    }
+    private void dismissCover() {
+        frame.removeCallbacks(startTimeout);
+        if (launchCover != null) frame.removeView(launchCover);
+        launchCover = null;
+    }
+
+    // This screen must work even if the WebView provider cannot be created.
+    private void showRecovery() {
+        dismissCover();
+        android.view.View panel = getLayoutInflater().inflate(R.layout.recovery, frame, false);
+        frame.addView(panel);
+        android.widget.Button start = panel.findViewById(R.id.quiet_minute);
+        start.setOnClickListener(v -> {
+            if (minute != null) {
+                stopMinute();
+                return;
+            }
+            minute = new CountDownTimer(60000, 1000) {
+                @Override public void onTick(long left) {
+                    start.setText(getString(R.string.stop_minute, (left + 999) / 1000));
+                }
+                @Override public void onFinish() {
+                    stopMinute();
+                    hint(getString(R.string.minute_done));
+                }
+            };
+            minute.start();
+        });
+        panel.findViewById(R.id.retry_player).setOnClickListener(v -> {
+            stopMinute();
+            frame.removeView(panel);
+            recovering = true;
+            attachPlayer(null);
+        });
+    }
+    private void stopMinute() {
+        if (minute == null) return;
+        minute.cancel();
+        minute = null;
+        android.widget.Button start = frame.findViewById(R.id.quiet_minute);
+        if (start != null) start.setText(R.string.start_minute);
+    }
     @Override protected void onPause() {
+        foreground = false;
+        frame.removeCallbacks(startTimeout);
+        stopMinute();
         if (w != null) {
             w.evaluateJavascript("window.pausePractice && window.pausePractice()", null);
             w.onPause();
@@ -241,8 +331,10 @@ public class MainActivity extends Activity {
     }
     @Override protected void onResume() {
         super.onResume();
+        foreground = true;
         if (w == null) return;
         w.onResume();
+        if (launchCover != null) watchStart(w);
         w.evaluateJavascript("window.refreshWidget && window.refreshWidget()", null);
     }
     // API 26–32 need the old callback. API 33+ uses the registered dispatcher above.
@@ -252,7 +344,7 @@ public class MainActivity extends Activity {
         else super.onBackPressed();
     }
     private void handleBack() {
-        if (w == null) { finish(); return; }
+        if (w == null || launchCover != null) { finish(); return; }
         w.evaluateJavascript("window.handleBack && window.handleBack()", handled -> {
             if (!"true".equals(handled)) finish();
         });

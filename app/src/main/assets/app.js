@@ -54,7 +54,7 @@ const colours = {
   'Deep Indigo': 'hue-rotate(216deg) saturate(1.55)',
   'Amber Dusk': 'hue-rotate(-19deg) saturate(1.6)',
 }
-if (Object.hasOwn(colours, stored.tone) && typeof stored.tone === 'string' && (milestones[stored.tone] || 0) <= pathChoice.active.length) settings.tone = stored.tone
+if (typeof stored.tone === 'string' && Object.prototype.hasOwnProperty.call(colours, stored.tone) && (milestones[stored.tone] || 0) <= pathChoice.active.length) settings.tone = stored.tone
 if (['soft', 'normal', 'strong'].includes(stored.strength)) settings.strength = stored.strength
 if (Array.from($('sound').options).some((o) => o.value === stored.sound)) settings.sound = stored.sound
 if (Number.isFinite(stored.volume) && stored.volume >= 0 && stored.volume <= 100)
@@ -69,7 +69,9 @@ function localStorageTheme() {
   }
 }
 const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)')
-const reduced = () => settings.reduce || reducedQuery.matches
+const recovery = new URLSearchParams(location.search).has('recovery')
+document.documentElement.classList.toggle('recovery', recovery)
+const reduced = () => recovery || settings.reduce || reducedQuery.matches
 const defaults = { id: 0, pattern: [4, 0, 4, 0], target: 10, mode: 'cycles' }
 const savedRhythm = read('rhythm', defaults)
 const reviewRhythm = !validRhythm(savedRhythm)
@@ -306,8 +308,8 @@ $('strength').onchange = () => {
   if (settings.haptic) PranatmaFactory.pulse(window, 'single', settings.strength)
 }
 $('volume').onchange = () => cue({ kind: 0 }, 1, true)
-reducedQuery.addEventListener('change', refreshSettings)
-const recovery = new URLSearchParams(location.search).has('recovery')
+if (reducedQuery.addEventListener) reducedQuery.addEventListener('change', refreshSettings)
+else reducedQuery.addListener(refreshSettings)
 let simpleGuide = recovery
 let guideReady = false
 let compact = navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 2
@@ -442,7 +444,7 @@ $('about').onclick = () => {
   modal('details', $('name').textContent)
 }
 function presetList(container, current, select) {
-  container.replaceChildren()
+  container.textContent = ''
   practices.forEach((item, id) => {
     const el = document.createElement('button')
     el.className = 'preset'
@@ -1128,7 +1130,7 @@ function setupDaily(finish) {
   const title = (text) => '<h1 id="dailyTitle">' + text + '</h1>'
   function close() {
     daily.close()
-    daily.replaceChildren()
+    daily.textContent = ''
     window.refreshWidget = null
     if (finish) {
       save('introduced', true)
@@ -1306,7 +1308,7 @@ function drawHistory(limit = 12) {
       ' · ' +
       clock(list.reduce((sum, r) => sum + r.length, 0)),
   )
-  $('history').replaceChildren()
+  $('history').textContent = ''
   if (!list.length) $('history').innerHTML = '<p>Complete a practice to see your sessions here.</p>'
   for (const record of list.slice(0, limit)) {
     const reopen = trail.revisit(record)
@@ -1366,7 +1368,7 @@ $('reset').onclick = () => {
     }
     pathChoice = PranatmaFactory.restoreProgress(null)
     journey.reset()
-    $('tones').replaceChildren()
+    $('tones').textContent = ''
     showColours()
     historyLog.length = 0
     historySaved = true
@@ -1431,4 +1433,5 @@ guideReady = true
 if (tab === 'sanctuary') render()
 if (window.Android?.routine && pathChoice.character && savedPath && !location.hash && !read('introduced', false) && !sheet.open)
   setupDaily(() => {})
-beginRitual()
+if (!recovery) beginRitual()
+window.pranatmaReady = true

@@ -32,7 +32,11 @@ async function open(t, options = {}) {
     }
     return route.fulfill({ path: file })
   })
-  await page.addInitScript(({ denyStorage, android, corrupt, fresh, splash }) => {
+  await page.addInitScript(({ denyStorage, android, corrupt, fresh, splash, legacy }) => {
+    if (legacy) {
+      delete Object.hasOwn
+      delete Element.prototype.replaceChildren
+    }
     if (!splash) new MutationObserver(() => document.querySelector('#arrival[open]')?.close())
       .observe(document, {childList: true, subtree: true})
     if (denyStorage)
@@ -1643,9 +1647,42 @@ test('canvas failure still allows timed breathing and pause', async t => {
 
 test('renderer recovery defers canvas and keeps normal controls available', async t => {
   const page = await open(t, {hash: '?recovery=1#studio'})
+  assert.match(await page.locator('#toggle').evaluate(el => getComputedStyle(el).fontFamily), /^system-ui/)
+  assert.equal(await page.locator('#landscape').evaluate(el => getComputedStyle(el).backgroundImage), 'none')
   assert.ok(await page.locator('#visual.simple').isVisible())
   assert.ok(await page.locator('#bloom').isHidden())
   await page.locator('#toggle').click()
   await page.evaluate(() => window.frame(1500))
   assert.equal(await page.locator('#phase').textContent(), 'Inhale')
+})
+
+
+test('older WebViews initialise both Studio controls and can begin and pause', async (t) => {
+  const page = await open(t, { android: true, legacy: true })
+  assert.equal(await page.locator('#toggle').textContent(), 'Begin practice')
+  assert.equal(await page.locator('#adjust svg').count(), 1)
+  await page.locator('#toggle').click()
+  assert.equal(await page.locator('#toggle').textContent(), 'Pause')
+  await page.locator('#toggle').click()
+  assert.equal(await page.locator('#phase').textContent(), 'Paused')
+})
+
+test('offline startup remains interactive when all subsidiary asset requests fail', async t => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 810 } })
+  t.after(() => page.close())
+  await page.route('**/*', route => route.request().resourceType() === 'document'
+    ? route.fulfill({ path: resolve(root, 'index.html') })
+    : route.abort())
+  await page.goto('https://pranatma.invalid/index.html')
+  assert.equal(await page.evaluate(() => window.pranatmaReady), true)
+  await page.locator('#arrival').waitFor({ state: 'detached', timeout: 4000 })
+  await page.locator('#browse').click({ timeout: 2000 })
+  await page.locator('[data-character]').first().click()
+  await page.locator('#keepCharacter').click()
+  await page.locator('[data-tab=sanctuary]').click()
+  await page.locator('#settings').click()
+  assert.ok(await page.locator('#sheet').isVisible())
+  await page.keyboard.press('Escape')
+  await page.locator('#toggle').click()
+  assert.equal(await page.locator('#toggle').textContent(), 'Pause')
 })

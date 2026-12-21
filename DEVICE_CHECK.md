@@ -2,6 +2,13 @@
 
 **Ready for a device run. No physical results recorded.** Use a dedicated Android 8+ test phone with a current System WebView. Use the Play internal track if available. Earlier preview packages are separate. Only use a test profile. Record build, model, OS, WebView version, refresh rate, renderer and text scale. Leave names and serial numbers out.
 
+## Vivo Y31 5G · 2.1.2 upgrade check
+
+- Keep the original installation and data. Use the same distribution channel and signing identity. A Play installation should receive code 17 through the Play test track.
+- Launch offline after a full stop. Check that the title opens into labelled controls or character discovery. In Studio, open Settings, return, begin, pause and resume. Check a previous reflection and the shelf. Repeat after locking and unlocking the phone.
+- A shell showing just the dial and icons is a failure. If the Android recovery panel appears after eight seconds, test the quiet minute, background the phone to stop it, then try simple mode. Expect system text, no moving canvas and a manual start. The fallback minute does not write to History.
+- Record which screen appeared and whether Settings responded. Include version code, Android and WebView versions. Avoid collecting personal history in screenshots.
+
 ## 1 · Start fresh
 
 1. Use a new test profile. Verify com.pranatma.app and the lotus icon. Start offline, complete a trial and a Studio practice. Choose Wave and an evening anchor.

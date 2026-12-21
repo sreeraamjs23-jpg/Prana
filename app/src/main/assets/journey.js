@@ -56,7 +56,7 @@ const journey = (() => {
   function reset() {
     clear()
     dialog.close()
-    dialog.replaceChildren()
+    dialog.textContent = ''
     badge()
   }
   function badge() {

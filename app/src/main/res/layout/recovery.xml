@@ -1,0 +1,22 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true" android:background="#07090F">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="30dp" android:gravity="center" android:orientation="vertical">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/widget_title" android:textSize="32sp"
+            android:fontFamily="serif" android:textColor="#FFDFA0" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginVertical="24dp" android:gravity="center" android:textSize="17sp"
+            android:text="@string/player_error" android:textColor="#FBF4E9" />
+        <Button android:id="@+id/retry_player" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:minHeight="56dp" android:textAllCaps="false"
+            android:backgroundTint="#FFCF88" android:textColor="#201405" android:text="@string/retry_player" />
+        <Button android:id="@+id/quiet_minute" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:minHeight="56dp" android:textAllCaps="false"
+            android:backgroundTint="#202634" android:textColor="#FFF3D9" android:text="@string/start_minute" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:gravity="center" android:textSize="15sp"
+            android:text="@string/minute_info" android:textColor="#C0C6CE" />
+    </LinearLayout>
+</ScrollView>
