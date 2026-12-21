@@ -623,7 +623,7 @@ function finish() {
   if (trial) record.character = trial.id
   if (free) record.free = true
   record.source =
-    trial || entry?.day || session.origin === 'practice' ? 'My Path' : entry ? 'Explore' : 'Studio'
+    trial || entry?.day || entry?.weekly || session.origin === 'practice' ? 'My Path' : entry ? 'Explore' : 'Studio'
   if (!entry && !trial && !free) {
     record.rhythm = config.pattern.filter(Boolean).join('s in · ') + 's out'
     record.recipe = { id: config.id, pattern: [...config.pattern], mode: config.mode, target: config.target }
@@ -659,7 +659,7 @@ function stopPractice() {
   const trial = session?.trial
   const entry = session?.entry
   end()
-  if (entry) changeTab(entry.day ? 'practice' : 'explore')
+  if (entry) changeTab(entry.day || entry.weekly ? 'practice' : 'explore')
   if (trial) journey.returnToCard()
 }
 $('completeFree').onclick = () => {
@@ -872,7 +872,8 @@ function background() {
   silence()
 }
 PranatmaFactory.bindLifecycle(window, background, () => {
-  if (sheet.open) sheet.close()
+  if (daily.open) daily.dispatchEvent(new Event('cancel', { cancelable: true }))
+  else if (sheet.open) sheet.close()
   else if ($('discovery').open) journey.back()
   else if (!$('dim').hidden) $('dim').hidden = true
   else if (tab === 'guidePage') changeTab('explore')
@@ -1027,6 +1028,78 @@ document.addEventListener('pointerup', (e) => {
 sheet.addEventListener('close', cancelGesture)
 $('dim').onclick = () => ($('dim').hidden = true)
 
+// Only the packaged app has the launcher and local reminder bridge.
+const daily = document.createElement('dialog')
+daily.id = 'dailySetup'
+daily.setAttribute('aria-labelledby', 'dailyTitle')
+document.body.append(daily)
+function setupDaily(finish) {
+  if (daily.open) return
+  const device = window.Android
+  const state = device.routine()
+  const pinned = () => (device.routine() & 16) !== 0
+  const title = (text) => '<h1 id="dailyTitle">' + text + '</h1>'
+  function close() {
+    daily.close()
+    daily.replaceChildren()
+    window.refreshWidget = null
+    if (finish) {
+      save('introduced', true)
+      finish()
+    }
+  }
+  function schedule() {
+    window.refreshWidget = null
+    const times = ['Morning · 8 am', 'Midday · 1 pm', 'Evening · 8 pm']
+    const cues = ['Visit My Path', 'One quiet minute', 'Lights Low']
+    daily.innerHTML = title('When would a pause help?') +
+      '<p>Choose any moments that fit. Reminders are quiet, local and approximate.</p>' +
+      times.map((time, i) => `<label class="row"><span>${time}<small>${cues[i]}</small></span><input id="return${i}" type="checkbox" ${state & (1 << i) ? 'checked' : ''}></label>`).join('') +
+      (state & 32 ? '<p>Notifications are off in Android. Allow them in system settings to receive reminders.</p>' : '') +
+      '<button class="primary wide" id="saveReturns">Save my choices</button><button class="wide" id="noReturns">No reminders</button>'
+    $('saveReturns').onclick = () => {
+      let mask = 0
+      for (let i = 0; i < 3; i++) if ($('return' + i).checked) mask |= 1 << i
+      device.chooseRoutine(mask)
+      close()
+    }
+    $('noReturns').onclick = () => {
+      device.chooseRoutine(0)
+      close()
+    }
+    daily.scrollTop = 0
+    $('saveReturns').focus({ preventScroll: true })
+  }
+  daily.oncancel = (e) => {
+    e.preventDefault()
+    if (!finish) close()
+  }
+  daily.innerHTML = title('A breath within reach') +
+    '<p>Put Quick Breath on your home screen. Tap a rhythm to see its guide before you begin.</p>' +
+    '<div class="widgetSample">Equal breathing · Long exhale<br>Alternate nostrils · Resonance</div>' +
+    '<p id="pinHint" role="status"></p><button class="primary wide" id="pinBreath">Add Quick Breath</button><button class="wide" id="laterWidget">Continue without widget</button>'
+  daily.showModal()
+  window.refreshWidget = () => {
+    const added = pinned()
+    $('pinHint').textContent = added ? 'Quick Breath is on your home screen.' :
+      state & 8 ? 'Confirm placement in Android.' : 'Long press your home screen, choose Widgets, then select Pranatma.'
+    $('pinBreath').hidden = !added && !(state & 8)
+    $('pinBreath').textContent = added ? 'Choose reminders' : 'Add Quick Breath'
+    $('laterWidget').textContent = added || !(state & 8) ? 'Continue' : 'Continue without widget'
+    $('laterWidget').hidden = added
+    $('pinBreath').onclick = added ? schedule : () => device.chooseRoutine(-1)
+  }
+  $('laterWidget').onclick = schedule
+  window.refreshWidget()
+}
+if (window.Android?.routine) {
+  const manage = document.createElement('button')
+  manage.className = 'wide chip'
+  manage.textContent = 'Widget & daily reminders'
+  manage.onclick = () => setupDaily(null)
+  $('comfort').prepend(manage)
+}
+
 let historySaved = true
 const feelings = ['Calmer', 'Energised', 'Same', 'Uncomfortable']
 function feedback(container) {
@@ -1059,7 +1132,22 @@ function feedback(container) {
     status()
     updateHistory()
   }
-  container.prepend(box)
+  const journal = document.createElement('details')
+  journal.className = 'journal'
+  journal.innerHTML = '<summary>Add a private reflection</summary><label>What did you notice?<textarea id="reflection" rows="3" maxlength="400" placeholder="A sensation, a thought, a small change…"></textarea></label><p class="note">Only on this device. Anyone who unlocks it can read your history.</p><button class="chip wide" id="saveReflection">Save to history</button>'
+  const input = journal.querySelector('textarea')
+  input.oninput = () => {
+    journal.querySelector('button').textContent = input.value.trim() ? 'Save to history' : 'Remove note'
+  }
+  journal.querySelector('button').onclick = () => {
+    record.note = input.value.trim().slice(0, 400)
+    historySaved = save('sessions', historyLog)
+    journal.querySelector('summary').textContent = record.note ? 'Edit reflection' : 'Add a private reflection'
+    journal.open = !historySaved
+    status()
+    updateHistory()
+  }
+  container.prepend(box, journal)
   status()
 }
 function originOf(r) {
@@ -1111,6 +1199,7 @@ function drawHistory(limit = 12) {
         .join(' · '),
       typeof record.rhythm === 'string' ? record.rhythm.slice(0, 60) : '',
       date,
+      typeof record.note === 'string' ? record.note.slice(0, 400) : '',
     ]) {
       if (!line) continue
       const small = document.createElement('small')
@@ -1136,9 +1225,10 @@ $('reset').onclick = () => {
     '<p>This ends the current practice and removes your preferences, saved rhythm, sessions and old hold records from this device.</p><button class="primary wide" id="cancelReset">Keep my data</button><button class="chip wide" id="confirmReset">Erase local data</button>'
   $('cancelReset').onclick = () => modal('preferences', 'Settings')
   $('confirmReset').onclick = () => {
+    window.Android?.chooseRoutine?.(0)
     let erased = true
     try {
-      for (const key of ['preferences', 'rhythm', 'sessions', 'bolt', 'th', 'path'])
+      for (const key of ['preferences', 'rhythm', 'sessions', 'bolt', 'th', 'path', 'introduced'])
         localStorage.removeItem(key)
     } catch {
       erased = false
@@ -1174,13 +1264,14 @@ refreshSettings()
 const widgetId = () => Number(/^#preset=([0-5])$/.exec(location.hash)?.[1] ?? -1)
 launch(reviewRhythm, widgetId())
 window.openSection = (id) => {
-  if (!['path', 'studio', 'explore'].includes(id)) return
+  if (!['path', 'studio', 'explore', 'minute', 'lights-low'].includes(id)) return
   if (session) {
     pause()
     announce('Resume or end this practice first.')
     return
   }
-  if (sheet.open || $('discovery').open) return
+  if (sheet.open || $('discovery').open || daily.open) return
+  if (id === 'minute' || id === 'lights-low') return trail.openBreak(id)
   changeTab(id === 'path' ? 'practice' : id === 'studio' ? 'sanctuary' : 'explore')
 }
 window.openPreset = (id) => {
@@ -1201,3 +1292,5 @@ if (!session && !reduced() && settings.view === 'bloom') idleFrame = requestAnim
 
 journey.init()
 trail.init()
+if (window.Android?.routine && savedPath && !location.hash && !read('introduced', false) && !sheet.open)
+  setupDaily(() => {})
