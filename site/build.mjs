@@ -375,14 +375,26 @@ info(
 info(
   'privacy',
   'Privacy policy',
-  'Your practice is private',
-  'The timer runs in your browser. It does not save a practice history or send your breathing counts to a server.',
-  `<p>Effective 20 December 2026</p>
-  <h2>Android launch notifications</h2><p>Signing up is optional. If you join, we will use your email address only to tell you when Prāṇātma launches on Google Play. Cloudflare limits repeated attempts by IP address. The signup list contains only your email address and the time you joined. It stays separate from your practice. We do not sell the list or use it for advertising.</p><p>To leave, email ${contact} from the address you used. We delete the list within 30 days of the announcement or cancellation of the launch.</p>
-  <h2>What does the Android app save?</h2><p>The upcoming app keeps your settings, character, lessons, practice dates, duration, rhythm and optional feelings, private reflections and reminder choices on your device. If enabled, Android schedules quiet reminders locally and restores them after restart. You can turn them off in Settings. Invitation images show your character and path day when you choose to share them. Reflections never appear in reminders or invitations. There is no account, advertising, analytics or cloud backup. Anyone who can unlock the device may see the record.</p>
-  <p>Quiz answers and exhale timings are discarded. The timer uses touch, without a camera or microphone.</p>
-  <h2>Connections and sharing</h2><p>The web host may log IP addresses, browser details and requested pages. Cloudflare may set a short-lived cookie to distinguish visitors from automated traffic. When you share a web page, only the public page link and its title are offered to the service you choose. Social platforms and external sources have their own privacy policies.</p>
-  <h2>How do I delete my data?</h2><p>In the Android app, open Settings, then Reset local data and Erase local data. If you used the earlier web app, its records may still be in your browser. Clearing this site’s browser data removes them permanently.</p>`,
+  'Privacy policy',
+  'Prāṇātma keeps your Android practice on your device. The website timer runs in your browser without saving your sessions.',
+  `<p>Effective 21 December 2026 · Android app and pranatma.com</p>
+  <h2>What stays on your phone?</h2>
+  <p>Prāṇātma works offline without an account. Your character, practice preferences, custom rhythms, sound, vibration and visual settings help the app remember your choices. The quiz and optional touch timer help suggest a starting practice. Individual answers and exhale timings are discarded after discovery.</p>
+  <p>History stores the practice, source, date, duration, rhythm and any feelings or reflections you enter. Completed lessons and practice dates determine your 21-day progress, weekly guidance, palettes, shields and Constellation Cup. Records have no automatic expiry. Anyone who can unlock your phone may see them.</p>
+  <h2>Permissions and device access</h2>
+  <p>The Android app has no internet permission. It does not send us your practice or health information, access Health Connect, or request your camera, microphone, contacts or location. It uses no advertising ID, ads, analytics SDK or cloud backup. We do not sell personal data.</p>
+  <p>Vibration provides tactile cues. Optional notifications use schedules stored on your phone. Android can restore reminders after a restart. You can turn them off in Settings. A reminder may appear on your lock screen. The home screen widget uses local time to suggest a break. Neither displays your reflections.</p>
+  <h2>When you share or save</h2>
+  <p>The app creates cards locally. An invitation can show your character and path day. Award cards show your shield or trophy and progress. Cards exclude your notes, feelings, quiz answers and session times. When you choose to share, the receiving app may get the image, invitation text and public link. Downloads, clipboard copies and messages can remain outside the app after a reset.</p>
+  <h2>How do I delete my data?</h2>
+  <p>Open Settings → Reset local data → Erase local data. This clears history, reflections, progress, preferences and legacy hold records and disables reminders on that installation. We cannot retrieve or restore those records. Remove widgets from your home screen separately.</p>
+  <h2>Website and external links</h2>
+  <p>The web timer does not send us breathing counts. Clear site data in your browser to remove cached files and any records from earlier web versions. Opening this page from Android uses your browser. Our hosting providers, OpenAI Sites and Cloudflare, may process IP addresses, requested pages and browser details for delivery and security. Cloudflare may set a short-lived security cookie.</p>
+  <p>Website sharing offers the public link and page text without practice records. Google Play, social networks and other external services handle activity under their own policies.</p>
+  <h2>Optional Android launch email</h2>
+  <p>If you join the website waitlist, we store your email address and signup time in Cloudflare D1 solely to announce the Android launch. Cloudflare limits repeated requests by IP address. The list is separate from practice data. We delete it within 30 days of the announcement or cancellation. Clearing the app does not unsubscribe you.</p>
+  <h2>Privacy requests</h2>
+  <p>For questions or deletion requests, email ${contact}. To leave the list, write from the address you registered. We use the details you send to respond and handle your request. Please leave private reflections and medical details out of your message.</p>`,
 )
 info(
   'terms',

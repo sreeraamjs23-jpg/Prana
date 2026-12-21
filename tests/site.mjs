@@ -530,3 +530,9 @@ test('Public pages keep the approved support address and social links', () => {
   const full = read('llms-full.txt')
   assert.ok(full.includes('mailto:kognitivlabs@gmail.com'))
 })
+
+test('privacy explains Android data, sharing and separate launch list', () => {
+  const policy = read('privacy/index.html')
+  for (const item of ['reflections', 'Constellation Cup', 'advertising ID', 'widget', 'Erase local data', '30 days', 'kognitivlabs@gmail.com'])
+    assert.ok(policy.includes(item), item)
+})

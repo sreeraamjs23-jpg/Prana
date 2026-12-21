@@ -219,11 +219,7 @@ function cue(step, seconds, preview = false) {
 
 function refreshSettings() {
   const root = document.documentElement
-  if (root.classList.contains('light') !== settings.light || !$('silk').dataset.drawn) {
-    root.classList.toggle('light', settings.light)
-    paintOrb($('silk'), settings.light)
-    $('silk').dataset.drawn = '1'
-  }
+  root.classList.toggle('light', settings.light)
   root.classList.toggle('reduce', reduced())
   for (const id of ['eyes', 'light', 'pan', 'haptic', 'sanskrit', 'reduce']) $(id).checked = settings[id]
   $('reduce').disabled = reducedQuery.matches
@@ -311,6 +307,17 @@ $('strength').onchange = () => {
 }
 $('volume').onchange = () => cue({ kind: 0 }, 1, true)
 reducedQuery.addEventListener('change', refreshSettings)
+const recovery = new URLSearchParams(location.search).has('recovery')
+let simpleGuide = recovery
+let guideReady = false
+let compact = navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 2
+function simplify() {
+  simpleGuide = true
+  syncView()
+  announce('Simple guide active. Follow the words and count.')
+}
+for (const id of ['silk', 'trace', 'bloom'])
+  $(id).addEventListener('contextlost', simplify)
 let bloom,
   guideSize = 0,
   idleFrame,
@@ -330,6 +337,14 @@ function syncView() {
   const free = session?.entry
     ? session.own || plan.mode === 'natural'
     : (session?.free ?? !pathChoice.paced)
+  $('visual').classList.toggle('simple', simpleGuide)
+  if (simpleGuide) {
+    $('views').hidden = true
+    $('orb').hidden = false
+    $('trace').hidden = $('bloom').hidden = $('silk').hidden = true
+    $('visual').classList.remove('wave')
+    return
+  }
   $('views').hidden = free
   const wave = settings.view === 'wave' && !free && !session?.own
   $('orb').hidden = wave
@@ -340,10 +355,11 @@ function syncView() {
   for (const el of views) el.setAttribute('aria-pressed', el.dataset.view === settings.view)
 }
 function paintBloom(level, out, glint = 0) {
+  if (simpleGuide || !guideReady) return
   try {
     if (!bloom) {
       bloom = new PranatmaFactory.Bloom($('bloom'))
-      bloom.resize(guideSize || $('visual').clientHeight)
+      bloom.resize(guideSize || $('visual').clientHeight, compact)
     }
     bloom.draw(level, out, settings.light, glint)
   } catch {
@@ -769,7 +785,10 @@ function tick(now) {
   if (settings.view === 'bloom' && !reduced() && slowFrames < 16) {
     // Let occasional dropped frames decay. Only sustained lag costs detail.
     slowFrames = delta > 23 && delta < 120 ? slowFrames + 1 : Math.max(0, slowFrames - 0.5)
-    if (slowFrames >= 16) bloom?.resize(guideSize, true)
+    if (slowFrames >= 16 && !compact) {
+      compact = true
+      resizeGuide()
+    }
   }
   if (elapsed >= plan.duration) return finish()
   const index = position(plan, elapsed)
@@ -886,12 +905,25 @@ function render() {
       ])
     }
   }
+  if (simpleGuide || !guideReady || $('discovery').open) return
+  try {
+    paintGuide(free, time, resting, step, fraction)
+  } catch {
+    simplify()
+  }
+}
+function paintGuide(free, time, resting, step, fraction) {
   if (settings.view === 'wave' && !free && !session?.own) paintTrace($('trace'), plan, time, settings.light, reduced())
   else {
     if (settings.view === 'bloom') {
       const moving = session && !free && !resting && !reduced()
       paintBloom(moving ? fullness(step, time) : 0, !!moving && step.kind === 2)
     } else {
+      const silk = $('silk')
+      if (silk.dataset.drawn !== String(settings.light)) {
+        paintOrb(silk, settings.light, compact)
+        silk.dataset.drawn = String(settings.light)
+      }
       // Begin at the ready pose. A fresh session must never shrink on inhale.
       let level = 0.68
       if (session?.entry && resting && !reduced() && !free) {
@@ -911,7 +943,9 @@ function render() {
 }
 function resizeGuide() {
   guideSize = $('visual').clientHeight
-  bloom?.resize(guideSize)
+  if (bloom && !simpleGuide && guideSize) {
+    try { bloom.resize(guideSize, compact) } catch { simplify() }
+  }
   if (plan) render()
 }
 window.addEventListener('resize', resizeGuide)
@@ -1393,6 +1427,8 @@ if (!session && !reduced() && settings.view === 'bloom') idleFrame = requestAnim
 
 journey.init()
 trail.init()
+guideReady = true
+if (tab === 'sanctuary') render()
 if (window.Android?.routine && pathChoice.character && savedPath && !location.hash && !read('introduced', false) && !sheet.open)
   setupDaily(() => {})
 beginRitual()

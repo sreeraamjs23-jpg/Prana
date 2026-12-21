@@ -86,7 +86,7 @@ test('Bloom starts offline, skips stale cues and resumes mid-phase without repea
   const check = await page.evaluate(() => {
     const click = (id) => document.getElementById(id).click()
     const text = (id) => document.getElementById(id).textContent
-    const ready = [text('name'), text('phase'), document.getElementById('silk').width]
+    const ready = [text('name'), text('phase'), document.getElementById('silk').dataset.drawn]
     click('toggle')
     window.frame(13100)
     const phase = [text('phase'), text('number')]
@@ -99,7 +99,7 @@ test('Bloom starts offline, skips stale cues and resumes mid-phase without repea
     const wave = [text('phase'), text('number'), !document.getElementById('trace').hidden]
     return { ready, phase, frozen, wave, pulses: window.pulses }
   })
-  assert.deepEqual(check.ready, ['Sama Vṛtti', 'Ready', 1320])
+  assert.deepEqual(check.ready, ['Sama Vṛtti', 'Ready', undefined])
   assert.deepEqual(check.phase, ['Exhale', '3'])
   assert.deepEqual(check.frozen, ['Paused', '3'])
   assert.deepEqual(check.wave, ['Exhale', '2', true])
@@ -363,6 +363,11 @@ test('dim mode keeps pause and end directly operable', async (t) => {
 })
 test('isolated dropped frames keep full detail, sustained lag reduces work without moving the clock', async (t) => {
   const page = await open(t)
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "hardwareConcurrency", {value: 8})
+    Object.defineProperty(navigator, "deviceMemory", {value: 8})
+  })
+  await page.reload()
   const result = await page.evaluate(() => {
     const canvas = document.getElementById('bloom')
     const original = canvas.width
@@ -1621,4 +1626,26 @@ test('shield shelf rewards each course day, keeps the trophy across repeats and 
   await p.locator('#shareAward').dispatchEvent('click')
   await p.waitForSelector('#postcard:not([hidden])',{timeout:5000})
   assert.match(await p.locator('#inviteText').inputValue(),/Day 7/)
+})
+
+test('canvas failure still allows timed breathing and pause', async t => {
+  const page = await open(t)
+  await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null })
+  await page.reload()
+  await page.evaluate(() => {
+    document.getElementById('toggle').click()
+    window.frame(4500)
+  })
+  assert.equal(await page.locator('#phase').textContent(), 'Exhale')
+  await page.locator('#toggle').click()
+  assert.equal(await page.locator('#phase').textContent(), 'Paused')
+})
+
+test('renderer recovery defers canvas and keeps normal controls available', async t => {
+  const page = await open(t, {hash: '?recovery=1#studio'})
+  assert.ok(await page.locator('#visual.simple').isVisible())
+  assert.ok(await page.locator('#bloom').isHidden())
+  await page.locator('#toggle').click()
+  await page.evaluate(() => window.frame(1500))
+  assert.equal(await page.locator('#phase').textContent(), 'Inhale')
 })

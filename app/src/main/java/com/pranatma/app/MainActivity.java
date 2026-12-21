@@ -17,6 +17,8 @@ import android.window.OnBackInvokedDispatcher;
 
 public class MainActivity extends Activity {
     WebView w;
+    private boolean recovering;
+    private FrameLayout frame;
     private int pendingChoices;
     private static final int SAVE_CARD = 61;
     private Uri pendingCard;
@@ -155,34 +157,9 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setStatusBarColor(Color.parseColor("#07090F"));
         getWindow().setNavigationBarColor(Color.parseColor("#07090F"));
-        w = new WebView(this);
-        w.setBackgroundColor(Color.parseColor("#07090F"));
-        WebSettings s = w.getSettings();
-        s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
-        // Android packaged assets are available even with filesystem access disabled.
-        s.setAllowFileAccess(false);
-        s.setAllowContentAccess(false);
-        s.setBlockNetworkLoads(true);
-        s.setMediaPlaybackRequiresUserGesture(false);
-        w.addJavascriptInterface(new Bridge(), "Android");
-        w.setWebViewClient(new WebViewClient() {
-            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                if (request.isForMainFrame() && request.hasGesture()
-                        && "https://pranatma.com/privacy/".equals(request.getUrl().toString())) {
-                    try {
-                        startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl()));
-                    } catch (android.content.ActivityNotFoundException | SecurityException ignored) {
-                        android.widget.Toast.makeText(MainActivity.this, "Open pranatma.com/privacy/ in your browser",
-                                android.widget.Toast.LENGTH_LONG).show();
-                    }
-                }
-                return true; // Never expose the vibration bridge to other pages.
-            }
-        });
         // Leave room for the status and navigation bars on edge-to-edge Android.
-        FrameLayout frame = new FrameLayout(this);
+        frame = new FrameLayout(this);
         frame.setBackgroundColor(Color.parseColor("#07090F"));
-        frame.addView(w);
         if (Build.VERSION.SDK_INT >= 35) {
             frame.setOnApplyWindowInsetsListener((view, insets) -> {
                 android.graphics.Insets bars = insets.getInsets(
@@ -196,16 +173,75 @@ public class MainActivity extends Activity {
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         }
         setContentView(frame);
-        load(getIntent());
+        attachPlayer(getIntent());
+    }
+    private void attachPlayer(Intent intent) {
+        w = new WebView(this);
+        w.setBackgroundColor(Color.parseColor("#07090F"));
+        WebSettings s = w.getSettings();
+        s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
+        // Android packaged assets are available even with filesystem access disabled.
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setBlockNetworkLoads(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        w.addJavascriptInterface(new Bridge(), "Android");
+        w.setWebViewClient(new WebViewClient() {
+            @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                if (view != w) return true;
+                w = null;
+                frame.removeView(view);
+                view.destroy();
+                if (isFinishing() || isDestroyed()) return true;
+                // Never replay a widget intent or resume a timed hold after a crash.
+                if (!recovering) {
+                    recovering = true;
+                    frame.post(() -> {
+                        if (!isFinishing() && !isDestroyed() && w == null) {
+                            attachPlayer(null);
+                            hint("Practice interrupted. Breathe naturally. Simple guide enabled.");
+                        }
+                    });
+                } else {
+                    android.widget.Button retry = new android.widget.Button(MainActivity.this);
+                    retry.setText("Practice interrupted. Breathe naturally. Tap to reopen.");
+                    retry.setOnClickListener(v -> {
+                        frame.removeView(retry);
+                        attachPlayer(null);
+                    });
+                    frame.addView(retry, new FrameLayout.LayoutParams(
+                            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+                            android.view.Gravity.CENTER));
+                }
+                return true;
+            }
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                if (request.isForMainFrame() && request.hasGesture()
+                        && "https://pranatma.com/privacy/".equals(request.getUrl().toString())) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl()));
+                    } catch (android.content.ActivityNotFoundException | SecurityException ignored) {
+                        android.widget.Toast.makeText(MainActivity.this, "Open pranatma.com/privacy/ in your browser",
+                                android.widget.Toast.LENGTH_LONG).show();
+                    }
+                }
+                return true; // Never expose the vibration bridge to other pages.
+            }
+        });
+        frame.addView(w);
+        load(intent);
         w.post(this::registerShortcuts);
     }
     @Override protected void onPause() {
-        w.evaluateJavascript("window.pausePractice && window.pausePractice()", null);
-        w.onPause();
+        if (w != null) {
+            w.evaluateJavascript("window.pausePractice && window.pausePractice()", null);
+            w.onPause();
+        }
         super.onPause();
     }
     @Override protected void onResume() {
         super.onResume();
+        if (w == null) return;
         w.onResume();
         w.evaluateJavascript("window.refreshWidget && window.refreshWidget()", null);
     }
@@ -216,6 +252,7 @@ public class MainActivity extends Activity {
         else super.onBackPressed();
     }
     private void handleBack() {
+        if (w == null) { finish(); return; }
         w.evaluateJavascript("window.handleBack && window.handleBack()", handled -> {
             if (!"true".equals(handled)) finish();
         });
@@ -257,11 +294,12 @@ public class MainActivity extends Activity {
         String name = section(i);
         if ("minute".equals(name) || "lights-low".equals(name)) name = "practice=" + name;
         String fragment = name != null ? "#" + name : (p >= 0 && p < 6 ? "#preset=" + p : "");
-        w.loadUrl("file:///android_asset/index.html?t=" + System.nanoTime() + fragment);
+        w.loadUrl("file:///android_asset/index.html?t=" + System.nanoTime() + (recovering ? "&recovery=1" : "") + fragment);
     }
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         setIntent(i);
+        if (w == null) return;
         // Reopening the app must not reload the player or discard a paused practice.
         int p = i == null ? -1 : i.getIntExtra("preset", -1);
         String name = section(i);

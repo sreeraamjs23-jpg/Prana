@@ -1,8 +1,9 @@
 // Draw the fine contours only on setup. Breathing uses a single composited layer.
-function paintOrb(canvas, light) {
+function paintOrb(canvas, light, compact) {
   const c = canvas.getContext('2d')
-  canvas.width = canvas.height = 1320
-  c.setTransform(1320 / 520, 0, 0, 1320 / 520, 660, 660)
+  const size = compact ? 640 : 1320
+  canvas.width = canvas.height = size
+  c.setTransform(size / 520, 0, 0, size / 520, size / 2, size / 2)
   const tau = Math.PI * 2
   let seed = 607
   const rand = () => (seed = Math.imul(seed, 16807) >>> 0) / 4294967296

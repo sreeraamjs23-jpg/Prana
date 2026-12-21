@@ -107,3 +107,9 @@ test('home screen and reminders reuse three offline scenes and support resize an
     assert.ok(art.length<150000)
   }
 })
+
+test('renderer exit discards the dead view and bounds automatic retries', () => {
+  const src = read('app/src/main/java/com/pranatma/app/MainActivity.java')
+  assert.match(src, /onRenderProcessGone[\s\S]*removeView\(view\)[\s\S]*view.destroy\(\)[\s\S]*!recovering/)
+  assert.ok(src.includes('&recovery=1'))
+})
