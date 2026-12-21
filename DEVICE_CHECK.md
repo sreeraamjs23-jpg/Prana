@@ -10,6 +10,9 @@
 
 4. Read the wellness notice directly on the welcome page and under Settings → Practice. Check the Privacy policy link opens only the public policy in a separate browser. Verify Back restores Pranatma. Offline, check that Privacy & safety remains readable.
 
+5. On a real launcher, test pin acceptance, cancellation and unsupported pinning. Check the return from Android. Choose only morning and evening, then test notification denial and grant, clock change and restart. Check that only selected slots post and that a tap opens the correct destination without auto-starting. Reset must cancel pending reminders.
+6. Write and save a private reflection. Reopen History, check its exact text, and verify it never appears in invitations or reminders. After Day 21, check the rotating practice and confirm all 21 lessons remain complete.
+
 ## 2 · Follow a real day
 
 - Choose the one-minute option for today. Complete it and choose Calmer. The path advances once if this is the first lesson today.
@@ -35,7 +38,7 @@ Record pass, fail or untested per section. For a defect include steps, expected 
 Copy this into a private note. Use pass, fail or untested. Include no personal history, phone ID or medical information.
 
 ```text
-Pranatma 1.9.1 (12)
+Pranatma 1.10.0 (13)
 Phone model / Android / System WebView
 Refresh rate / renderer / text size
 Clean offline launch / shortcuts / replay

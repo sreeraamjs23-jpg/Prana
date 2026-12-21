@@ -2690,3 +2690,11 @@ nav,
   color: var(--ac);
   text-underline-offset: 3px;
 }
+#dailySetup { max-width: min(94vw, 440px); max-height: 92dvh; overflow: auto; padding: 24px; }
+#dailySetup h1 { font-size: 29px; }
+#dailySetup small { display: block; color: var(--muted); }
+.widgetSample { line-height: 2; padding: 16px; border-radius: 16px; color: var(--ac); background: var(--tint); }
+.journal summary { color: var(--ac); }
+.journal textarea { display: block; width: 100%; margin-top: 8px; padding: 12px; color: var(--text); font: 16px DM, sans-serif; background: var(--tint); border: 1px solid var(--edge); border-radius: 12px; }
+#history small { white-space: pre-wrap; overflow-wrap: anywhere; }
+#history .row > span:first-child { min-width: 0; }

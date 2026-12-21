@@ -19,7 +19,7 @@ npm run build:web
 
 The web output lives in `app/build/web`. Serve that directory or open the local HTML. Edit the inputs in `app/src/main/assets` and the TypeScript workspaces. Rebuild after changes. First launch offers optional Character Discovery. Bloom is the default counted guide. Wave is preserved. Classic selections migrate to Bloom.
 
-Use a current browser or up-to-date Android System WebView. The app bundles both landscapes, its vector art and its fonts. Audio is synthesised locally. Only vibration permission is requested on Android. Local storage holds your chosen character, time and comfort preferences, practice dates and path progress, your last rhythm and all completed sessions that fit local storage. Settings → Reset local data also clears older hold records.
+Use a current browser or up-to-date Android System WebView. The app bundles both landscapes, its vector art and its fonts. Audio is synthesised locally. Android supports vibration and optional local notifications, restored after reboot. Local storage holds your chosen character, time and comfort preferences, practice dates and path progress, your last rhythm and all completed sessions that fit local storage. Settings → Reset local data also clears older hold records.
 
 ## Character Discovery
 
@@ -36,6 +36,8 @@ Tap the brand or the main portrait for your profile, settings, history or a shor
 Tap the colour swatch in Studio or use Settings → Display to choose one of five Bloom colours. Opening these settings pauses your session. Settings → Sound has eight synthesised cues and vibration with three strengths plus Off. Actual amplitude varies by device. The Android validation card is in DEVICE_CHECK.md.
 
 The Sanskrit words paired with each portrait are creative associations. They have no diagnostic meaning.
+
+After your practice, tap Add a private reflection and save up to 400 characters in History. After day 21, Today rotates through seven short guides. Use Settings → Widget & daily reminders to add Quick Breath or choose local reminders around 8 am, 1 pm and 8 pm. Android controls widget placement and delivery.
 
 My Path opens on Today. Choose **21 days** to see a week at a time, or **History** to see your practice days. The clock next to Begin sets your daily ritual. Explore separates Quick breaks and Techniques. Swipe sideways between these views or tap their names. Swipe on the bottom bar to switch main tabs while idle. Drag down on a sheet heading to dismiss it, or use Close. Sound, vibration and display settings have their own groups.
 

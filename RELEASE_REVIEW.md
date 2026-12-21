@@ -1,15 +1,15 @@
-# Pranatma 1.9.1 · Release review
+# Pranatma 1.10.0 · Release review
 
 **Website live · Android store release pending.** The public guides and Android announcement are at https://pranatma.com/ The test APK, unsigned bundle and private planning documents are excluded from that deployment. No participant has been enrolled and no store submission has been made. The exercise instructions, physical device behaviour and voluntary return rate remain unverified.
 
 ## Build evidence
 
-The Play candidate uses `com.pranatma.app`, version 1.9.1 (12), minimum API 26, target API 36. Debug uses `com.pranatma.app.preview`. This is a new package. Earlier installations and their private histories remain separate.
+The Play candidate uses `com.pranatma.app`, version 1.10.0 (13), minimum API 26, target API 36. Debug uses `com.pranatma.app.preview`. This is a new package. Earlier installations and their private histories remain separate.
 
 - The release kit contains the signed AAB, a universal device APK generated from that bundle, and separate private signing material. Never add them to this repository. Back up the upload key and its password separately. Let Google manage the app signing key. The distribution signature may differ from the sideload signature, so test from Play using a clean profile.
 - Check eligibility before the first upload. [Google’s account requirements](https://support.google.com/googleplay/android-developer/answer/13634885) require an organization account for health apps. The [health app categories](https://support.google.com/googleplay/android-developer/answer/13996367) cover wellness tracking. Confirm the right enrollment with Play support. Declare the relaxation functionality accurately.
 - Android lint reports a newer Gradle version and the use of JavaScript in WebView. Review any upgrade independently. JavaScript runs the local player. The WebView blocks network loads, external navigation, arbitrary file access and content access. The native bridge accepts only single and double pulses at three bounded strengths.
-- The packaged manifest requests vibration only. Backups and device transfer of app state are disabled. The exported launcher and widget accept bounded preset choices. A shortcut must never start a practice automatically.
+- The manifest requests vibration, notification and boot permissions. The reminder receiver is private and accepts only scheduled events, clock changes, boot and app upgrades. Backups and device transfer of app state are disabled. The exported launcher and widget accept bounded preset choices. A shortcut must never start a practice automatically.
 
 Gradle builds an unsigned bundle. The private candidate was signed separately and validated with bundletool. Never distribute the debug APK or upload the unsigned bundle to Play. Verify the publisher account, package ID, signing, store listing, app access and privacy contact. See LAUNCH.md for the web and app checklists.
 
@@ -35,4 +35,4 @@ Read PILOT.md and use a private copy of PILOT_BLANK.csv. Report each of the two 
 
 ## Verified in this workspace
 
-All 103 automated checks passed, including 32 logic and Android contract checks, 56 offline browser scenarios, two APK checks and 13 website checks. A history regression test retained 122 sessions across reload, including a newly completed Studio practice and its optional feeling. The test suite covers phone and landscape layout, gesture cancellation, one-tap pause, Back, preset interruption, next-day refresh and intentional deletion. The earlier web upgrade rehearsal covered the previous branding. No physical Android installation or performance measurement has been completed.
+All 106 automated checks passed, including 33 logic and Android contract checks, 58 offline browser scenarios, two APK checks and 13 website checks. A history regression test retained 122 sessions across reload, including a newly completed Studio practice and its optional feeling. The test suite covers phone and landscape layout, gesture cancellation, one-tap pause, Back, preset interruption, next-day refresh and intentional deletion. The earlier web upgrade rehearsal covered the previous branding. No physical Android installation or performance measurement has been completed.

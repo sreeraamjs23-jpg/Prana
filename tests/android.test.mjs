@@ -13,9 +13,9 @@ test('Android build uses generated web assets, same CLI and CI project', () => {
   assert.doesNotMatch(workflow, /cat > proj|gradle-version:/)
 })
 
-test('Android bridge exposes one bounded pulse method and blocks external navigation', () => {
+test('Android bridge exposes bounded pulse and routine methods and blocks external navigation', () => {
   const src = read('app/src/main/java/com/pranatma/app/MainActivity.java')
-  assert.equal(src.match(/@JavascriptInterface/g)?.length, 1)
+  assert.equal(src.match(/@JavascriptInterface/g)?.length, 3)
   assert.match(src, /void pulse\(String/)
   assert.doesNotMatch(src, /JSONArray/)
   assert.match(src, /setAllowFileAccess\(false\)/)
@@ -25,7 +25,7 @@ test('Android bridge exposes one bounded pulse method and blocks external naviga
   const manifest = read('app/src/main/AndroidManifest.xml')
   assert.deepEqual(
     [...manifest.matchAll(/uses-permission android:name="([^"]+)"/g)].map((m) => m[1]),
-    ['android.permission.VIBRATE'],
+    ['android.permission.VIBRATE', 'android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED'],
   )
 })
 
@@ -76,4 +76,13 @@ test('first Play upload has one permanent Pranatma identity for app, shortcuts a
   assert.match(read('app/src/main/java/com/pranatma/app/BreathWidget.java'), /pranatma:\/\/preset\//)
   assert.match(read('app/vite.config.ts'), /PranatmaFactory/)
   assert.equal(JSON.parse(read('app/package.json')).name, '@factory/pranatma')
+})
+test('local reminders are optional and widget placement uses launcher consent', () => {
+  const src = read('app/src/main/java/com/pranatma/app/MainActivity.java')
+  assert.ok(src.includes('requestPinAppWidget'))
+  const reminder = read('app/src/main/java/com/pranatma/app/Reminders.java')
+  assert.ok(reminder.includes("intent.getAction()"))
+  assert.ok(reminder.includes('AlarmManager.RTC'))
+  assert.ok(reminder.includes('PendingIntent.FLAG_IMMUTABLE'))
+  assert.doesNotMatch(reminder, /setExact/)
 })

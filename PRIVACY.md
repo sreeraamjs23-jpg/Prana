@@ -1,11 +1,13 @@
 # Pranatma · privacy and safety
 
-This notice covers the 1.9.1 Android test build, local HTML build and public website.
+This notice covers the 1.10.0 Android test build, local HTML build and public website.
 
 ## What stays on the device
 
+Optional reflections are stored with each session. Reminders contain only fixed prompts. Reset clears notes and disables reminders. Placement of the Quick Breath widget is controlled by your launcher.
+
 - The app uses local storage for settings, the last rhythm, a chosen character, duration, morning or evening preference, pace and quiet choices. It saves practice dates, progress through 21 lessons, recent local completion keys to avoid duplicates, and all saved completions including practice source, technique, time, duration, planned pace and optional feeling. There is no automatic expiry. Older versions may already have discarded entries beyond their 100-session limit. History displays 12 at a time with a source filter. A warning appears if local storage fails.
-- Answers and the optional exhale timer are used only during discovery. They are discarded when you leave. There is no microphone, camera, contact or location access. Sound is synthesised on the device. Android requests vibration permission and blocks WebView network loads.
+- Answers and the optional exhale timer are used only during discovery. They are discarded when you leave. There is no microphone, camera, contact or location access. Sound is synthesised on the device. Android supports vibration, optional notification permission, and rescheduling local reminders after reboot. The player blocks WebView network loads.
 - There is no account, user tracking, ad service, analytics or cloud sync. If storage is unavailable the app can run in memory. Closing or reloading may lose that progress. Anyone with access to your unlocked device or browser profile might see your history.
 - The website preview runs in memory. It does not save sessions. Browsers that previously installed the web app may retain local data until the user clears it. The host may log ordinary requests including IP address, user agent and requested files. The Android app works offline.
 

@@ -16,7 +16,39 @@ import android.window.OnBackInvokedDispatcher;
 
 public class MainActivity extends Activity {
     WebView w;
+    private int pendingChoices;
     class Bridge {
+        @JavascriptInterface public int routine() {
+            android.appwidget.AppWidgetManager widgets = android.appwidget.AppWidgetManager.getInstance(MainActivity.this);
+            int state = Reminders.choices(MainActivity.this);
+            if (widgets.isRequestPinAppWidgetSupported()) state |= 8;
+            if (widgets.getAppWidgetIds(new android.content.ComponentName(MainActivity.this, BreathWidget.class)).length > 0) state |= 16;
+            if ((state & 7) != 0 && !getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()) state |= 32;
+            return state;
+        }
+        @JavascriptInterface public void chooseRoutine(int choice) {
+            if (choice < -1 || choice > 7) return;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (choice == -1) {
+                    try {
+                        android.appwidget.AppWidgetManager.getInstance(MainActivity.this).requestPinAppWidget(
+                            new android.content.ComponentName(MainActivity.this, BreathWidget.class), null, null);
+                    } catch (IllegalStateException | SecurityException ignored) {
+                        hint("Long press Home and choose Widgets, then Pranatma.");
+                    }
+                } else if (choice != 0 && Build.VERSION.SDK_INT >= 33 &&
+                        checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    pendingChoices = choice;
+                    requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 71);
+                } else {
+                    Reminders.configure(MainActivity.this, choice);
+                    if (choice != 0 && !getSystemService(android.app.NotificationManager.class).areNotificationsEnabled())
+                        hint("Reminders are blocked in Android notification settings.");
+                }
+            });
+        }
+
         @JavascriptInterface public void pulse(String name) {
             if (name == null || !name.matches("(single|double)(-soft|-strong)?")) return;
             boolean soft = name.endsWith("-soft"), strong = name.endsWith("-strong");
@@ -40,6 +72,17 @@ public class MainActivity extends Activity {
                 // A disabled optional capability must not stop the session.
             }
         }
+    }
+    private void hint(String message) {
+        android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_LONG).show();
+    }
+    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        if (code != 71) return;
+        boolean allowed = results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        Reminders.configure(this, allowed ? pendingChoices : 0);
+        pendingChoices = 0;
+        if (!allowed) hint("Reminders are off. You can enable them later in Settings.");
     }
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -77,7 +120,7 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 35) {
             frame.setOnApplyWindowInsetsListener((view, insets) -> {
                 android.graphics.Insets bars = insets.getInsets(
-                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
                 frame.setPadding(bars.left, bars.top, bars.right, bars.bottom);
                 return WindowInsets.CONSUMED;
             });
@@ -98,6 +141,7 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         w.onResume();
+        w.evaluateJavascript("window.refreshWidget && window.refreshWidget()", null);
     }
     // API 26–32 need the old callback. API 33+ uses the registered dispatcher above.
     @android.annotation.SuppressLint("GestureBackNavigation")
@@ -138,12 +182,14 @@ public class MainActivity extends Activity {
     private String section(Intent intent) {
         String value = intent == null ? null : intent.getStringExtra("section");
         for (String name : SECTIONS) if (name.equals(value)) return name;
+        for (String name : Reminders.ROUTES) if (name.equals(value)) return name;
         return null;
     }
 
     void load(Intent i) {
         int p = i == null ? -1 : i.getIntExtra("preset", -1);
         String name = section(i);
+        if ("minute".equals(name) || "lights-low".equals(name)) name = "practice=" + name;
         String fragment = name != null ? "#" + name : (p >= 0 && p < 6 ? "#preset=" + p : "");
         w.loadUrl("file:///android_asset/index.html?t=" + System.nanoTime() + fragment);
     }

@@ -41,7 +41,8 @@ const trail = (() => {
     if (originOf(record) === 'My Path' && record.day && title(record) && !record.practice)
       return () => preview({ ...lesson(record.character, record.day), replay: true })
     const item = lookup(record.practice)
-    if (originOf(record) === 'Explore' && item) return () => preview(item)
+    if (item && originOf(record) === 'Explore') return () => preview(item)
+    if (item && originOf(record) === 'My Path') return () => preview({ ...item, weekly: true })
     const recipe = record.recipe
     if (originOf(record) !== 'Studio' || !validRhythm(recipe) || recipe.id !== record.id) return null
     return () => {
@@ -76,25 +77,38 @@ const trail = (() => {
     const entry = c ? describe(lesson(c.id, day)) : standalone[0]
     const minutes = c ? pathChoice.minutes : 1
     const completed = n === 21
+    const week = ['lights-low', 'sama-vritti', 'minute', 'long-exhale', 'anulom-vilom', 'before-speaking', 'quiet-noise']
+    const weekday = new Date().getDay()
+    const next = describe(lookup(week[weekday]))
+    const intentions = [
+      'Set aside the week. Let your eyes rest.',
+      'Start with an easy, even breath.',
+      'Pause between tasks. Let the breath choose its pace.',
+      'Soften your jaw and give the exhale a little room.',
+      'Follow one side at a time, without strain.',
+      'Release the effort in your voice.',
+      'Notice a sound, then return to your breath.',
+    ]
     $('showMap').hidden = !c
     selectPage($('showToday'))
     const label = c
       ? completed
-        ? 'Constellation · 21 of 21'
+        ? 'Constellation · 21 of 21 · Weekly guide'
         : (done ? 'Day ' + day + ' complete' : 'Day ' + day + ' of 21') + ' · ' + stage(n)
       : 'Pranatma · Breath Studio'
     $('today').innerHTML = `<div class="path-front">
    <div class="path-image"><div class="eyebrow">${label}</div>${jewel(c, n)}
    <button id="changeDirection" class="change">${c ? c.name : 'Find my character'} ${icon('down')}</button></div>
    <div class="path-intro"><div class="strand">${c ? c.practice : 'Rediscover the art of breathing'}${c && pathChoice.anchor ? ' · ' + pathChoice.anchor : ''}</div>
-    <h1>${completed ? 'A full constellation' : entry.title}</h1>
-    <p>${completed ? 'You’ve made room for 21 practices. Revisit this path or choose a new direction.' : done ? 'You’ve practised today. Repeat this session whenever you like.' : entry.prompt}</p>
-    <div class="begin-row">${session ? '<button class="primary wide" id="returnSession">Return to practice</button>' : completed ? '<button class="primary wide" id="repeatPath">Repeat the path</button>' : `<button class="primary wide" id="planDay">${icon('play')}${done ? 'Practise again' : 'Begin'} · ${minutes} min</button>`}
+    <h1>${completed ? next.title : entry.title}</h1>
+    <p>${completed ? intentions[weekday] + ' A new practice tomorrow.' : done ? 'You’ve practised today. Repeat this session whenever you like.' : entry.prompt}</p>
+    <div class="begin-row">${session ? '<button class="primary wide" id="returnSession">Return to practice</button>' : completed ? '<button class="primary wide" id="continueWeek">Begin · ' + next.minutes + ' min</button>' : `<button class="primary wide" id="planDay">${icon('play')}${done ? 'Practise again' : 'Begin'} · ${minutes} min</button>`}
     ${c && !session ? '<button id="schedule" class="round" aria-label="Time and daily ritual" title="Time and daily ritual">' + icon('clock') + '</button>' : ''}</div>
-    <div class="path-links"><button id="breatheHere">Breathe now</button><button id="allPractices">Explore all practices</button></div>
+    <div class="path-links">${completed && !session ? '<button id="repeatPath">Repeat the path</button>' : '<button id="breatheHere">Breathe now</button>'}<button id="allPractices">Explore all practices</button></div>
    </div></div>`
     $('portraitProfile').onclick = () => $('identity').click()
-    $('breatheHere').onclick = () => {
+    if ($('continueWeek')) $('continueWeek').onclick = () => preview({ ...next, weekly: true })
+    if ($('breatheHere')) $('breatheHere').onclick = () => {
       if (!blocked()) start(null, true)
     }
     $('allPractices').onclick = () => changeTab('explore')
@@ -285,16 +299,18 @@ const trail = (() => {
   }
   function finish(entry, prior, seconds) {
     const n = pathChoice.lessons.length
-    const report = entry.replay
+    const report = n === 21 && prior === 20
+      ? 'Day 21 complete. Open Today for a new seven-day rotation. Your lessons and notes stay in History.'
+      : entry.replay
       ? 'Replay complete. Your next lesson is still waiting.'
       : entry.day
         ? n > prior
           ? 'Day ' + n + ' complete · ' + stage(n)
           : 'Your path is already up to date today.'
         : 'A moment for yourself.'
-    changeTab(entry.day ? 'practice' : 'explore')
+    changeTab(entry.day || entry.weekly ? 'practice' : 'explore')
     $('details').innerHTML =
-      `<p>${report}</p><p class="note">${entry.title} · ${clock(seconds)}</p><details><summary>Reflect for a moment</summary><p>What do you notice now? Is there one thought you can set down? This optional reflection draws on SKY introspection.</p></details><button id="done" class="primary wide">Done</button>`
+      `<p>${report}</p><p class="note">${entry.title} · ${clock(seconds)}</p><button id="done" class="primary wide">Done</button>`
     offerShare($('details'))
     modal('details', 'Practice complete')
     $('done').onclick = () => sheet.close()
@@ -416,9 +432,9 @@ const trail = (() => {
   }
   function privacy() {
     $('details').innerHTML =
-      '<p>Your practice is private to this installation. No account, analytics or cloud sync.</p><details><summary>What stays here</summary><p>Your character, comfort settings, rhythm and practice dates stay in local storage. Each completion can include its source, technique, time, duration, planned rhythm and optional feeling. Quiz answers and timed exhale samples are discarded. No camera or microphone is used.</p></details><details><summary>Retention and deletion</summary><p>History has no automatic expiry. Anyone with access to this unlocked profile can read it. Storage limits, clearing browser data or uninstalling can cause loss. Settings → Reset local data erases this installation’s records. There is no server backup.</p></details><details><summary>Sharing and connections</summary><p>Android blocks network loads and requests vibration only. Web hosts may log requests and IP addresses. Invitations never include your answers, history or feelings. Exported copies may remain with other apps after reset.</p></details><h2>Practice safely</h2><p>' + wellnessNotice + ' Characters are creative prompts.</p><p>' +
+      '<p>Your practice is private to this installation. No account, analytics or cloud sync.</p><details><summary>What stays here</summary><p>Your character, comfort settings, rhythm and practice dates stay in local storage. Each completion can include its source, technique, time, duration, planned rhythm, optional feeling and private reflection. Quiz answers and timed exhale samples are discarded. No camera or microphone is used.</p></details><details><summary>Retention and deletion</summary><p>History has no automatic expiry. Anyone with access to this unlocked profile can read it. Storage limits, clearing browser data or uninstalling can cause loss. Settings → Reset local data erases this installation’s records. There is no server backup.</p></details><details><summary>Sharing and connections</summary><p>Reminders run locally at the times you choose. Android may request notification permission. Reset turns reminders off. The player blocks network loads. Web hosts may log requests and IP addresses. Invitations never include your answers, history or feelings. Exported copies may remain with other apps after reset.</p></details><h2>Practice safely</h2><p>' + wellnessNotice + ' Characters are creative prompts.</p><p>' +
       caution +
-      '</p><h2>Contact</h2><p>kognitivlabs@gmail.com</p>' + policyLink + ''
+      '</p><h2>Contact</h2><p>kognitivlabs@gmail.com</p>' + policyLink
     modal('details', 'Privacy & safety')
   }
   function init() {
@@ -468,5 +484,9 @@ const trail = (() => {
     route()
     window.addEventListener('hashchange', route)
   }
-  return { init, home, explore, title, revisit, finish, offerShare }
+  function openBreak(id) {
+    changeTab('explore')
+    preview(lookup(id))
+  }
+  return { init, home, explore, openBreak, title, revisit, finish, offerShare }
 })()

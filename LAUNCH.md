@@ -42,7 +42,7 @@ If the founder later requests a move to GitHub Pages, put the extracted files, i
 
 ## 4 · Android is a separate release
 
-The test APK installs as com.pranatma.app.preview. Keep it for device validation. The release bundle uses com.pranatma.app, code 12. Confirm application ID ownership and version code availability in the intended Play account. Confirm Play eligibility, any required testing track and fees before proceeding. No paid services have been authorised.
+The test APK installs as com.pranatma.app.preview. Keep it for device validation. The release bundle uses com.pranatma.app, code 13. Confirm application ID ownership and version code availability in the intended Play account. Confirm Play eligibility, any required testing track and fees before proceeding. No paid services have been authorised.
 
 ```sh
 ./gradlew --project-cache-dir .gradle/factory :app:bundleRelease :app:lintRelease --console=plain

@@ -79,17 +79,22 @@ const journey = (() => {
       '</small></span>' +
       arrow
   }
-  function leave() {
+  function leave(next) {
+    if (window.Android?.routine && !read('introduced', false))
+      return setupDaily(() => depart(next))
+    depart(next)
+  }
+  function depart(next) {
     if (!savedPath && !read('path', null)) storePath({})
     reset()
     changeTab(pathChoice.character ? 'practice' : 'sanctuary')
     refreshSettings()
     if (tab === 'practice') trail.home()
     else $('identity').focus()
+    if (typeof next === 'function') next()
   }
   function explore() {
-    leave()
-    changeTab('explore')
+    leave(() => changeTab('explore'))
   }
   function back() {
     if (!stack.length) return leave()
@@ -211,8 +216,7 @@ const journey = (() => {
       show('gallery')
     }
     $('breatheNow').onclick = () => {
-      leave()
-      start(null, true)
+      leave(() => start(null, true))
     }
     $('exploreNow').onclick = explore
   }
@@ -328,7 +332,7 @@ const journey = (() => {
     }
     $('trial').onclick = () => {
       storePath(selection)
-      leave()
+      depart()
       start(c)
       $('toggle').focus()
     }
@@ -351,7 +355,7 @@ const journey = (() => {
     $('journeyBody').innerHTML =
       `<div>${photo(c)}<div class="kicker">${earnedSpark ? 'Day 1 · Spark earned' : 'Three breaths complete'}</div>
     <h1 id="journeyTitle">What felt comfortable?</h1><p>Take a moment. Let your breath settle.</p></div>
-    <div><h2>Choose a time to return</h2><p>Optional · Saved here, without notifications</p>
+    <div><h2>Choose a time to return</h2><p>Optional · Your preferred practice time</p>
     <div class="anchors">${button('morning', 'Morning', 'chip')}${button('evening', 'Evening', 'chip')}</div></div>
     <div class="journey-actions">${button('keepPace', 'Keep this pace', 'primary wide')}${button('easier', 'Go easier · Use my own pace', 'link')}</div>`
     trail.offerShare($('journeyBody').querySelector('.journey-actions'))

@@ -1491,3 +1491,43 @@ test('wellness disclosure and public privacy policy appear at entry and in Setti
     assert.equal(await p.locator(area + ' a').first().getAttribute('href', { timeout: 1000 }), 'https://pranatma.com/privacy/')
   }
 })
+
+test('daily setup keeps onboarding open until widget choice and saves only selected times', async (t) => {
+  const p = await open(t, { fresh: true })
+  const state = await p.evaluate(() => {
+    const calls = []
+    window.Android = { routine: () => 8, chooseRoutine: (n) => calls.push(n) }
+    const click = (id) => document.getElementById(id).click()
+    click('skipDiscovery')
+    if (!document.getElementById('dailySetup')?.open) return false
+    click('pinBreath')
+    const blocked = document.getElementById('discovery').open
+    click('laterWidget')
+    click('return0')
+    click('return2')
+    click('saveReturns')
+    return [blocked, calls, document.getElementById('discovery').open]
+  })
+  assert.deepEqual(state, [true, [-1, 5], false])
+})
+
+test('daily reflections survive reload as text and a finished path offers a guided week', async (t) => {
+  const p = await returning(t, {
+    version: 2,
+    lessons: Array.from({ length: 21 }, (_, i) => '2025-01-' + String(i + 1).padStart(2, '0')),
+  })
+  assert.equal(await p.locator('#continueWeek').count(), 1)
+  await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    click('continueWeek')
+    click('beginPlan')
+    window.frame(600000)
+  })
+  await p.locator('#details .journal summary').click({ timeout: 3000 })
+  await p.locator('#reflection').fill('My shoulders softened <b>today</b>')
+  await p.evaluate(() => document.getElementById('saveReflection').click())
+  await p.reload()
+  await p.evaluate(() => document.getElementById('showHistory').click())
+  assert.match(await p.locator('#history').innerText(), /softened <b>today<\/b>/)
+  assert.equal(await p.evaluate(() => JSON.parse(localStorage.path).lessons.length), 21)
+})
