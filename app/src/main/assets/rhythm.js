@@ -1,7 +1,7 @@
 // Seconds in each phase. A cycle is a complete round, including both sides.
 const practices = [
   {
-    name: 'Sama Vritti',
+    name: 'Sama Vṛtti',
     label: 'Equal breathing',
     pattern: [4, 0, 4, 0],
     guide:
@@ -37,6 +37,14 @@ const practices = [
     guide:
       'Breathe softly in and out for an even five and a half seconds each. The count is a suggested pace. Use a shorter rhythm if this feels slow.',
   },
+  {
+    name: 'Sama Vṛtti · Box Breath', label: 'Box breathing · 4-4-4-4', pattern: [4, 4, 4, 4],
+    guide: 'Inhale, hold, exhale and pause for four counts each. Skip holds if uncomfortable.',
+  },
+  {
+    name: '4-7-8 Wind-Down · Viṣama Vṛtti', label: '4-7-8 breathing', pattern: [4, 7, 8, 0],
+    guide: 'Breathe in for four, hold for seven, then breathe out gently for eight. Never force the hold or exhale.',
+  },
 ]
 const archivedNames = { 5: 'Box breathing', 6: '4–7–8' }
 const caution =
@@ -47,7 +55,7 @@ const custom = {
   guide: 'Let each breath stay light. Return to Studio to change the length of any phase.',
 }
 
-// Keep the old four-slot format readable. Slots 1 and 3 must remain empty.
+// Keep the old four-slot format readable. Only the two named classics allow pauses.
 function validRhythm(c) {
   if (
     !c ||
@@ -57,13 +65,15 @@ function validRhythm(c) {
     !Number.isInteger(c.target) ||
     c.target < 1 ||
     c.target > 99 ||
+    (c.id >= 5 && (c.mode !== 'cycles' || c.target > 4)) ||
     !['minutes', 'cycles'].includes(c.mode) ||
     (c.ramp !== undefined && c.ramp !== false)
   )
     return false
   const v = c.pattern
-  if (!Array.isArray(v) || v.length !== 4 || v[1] !== 0 || v[3] !== 0) return false
+  if (!Array.isArray(v) || v.length !== 4) return false
   if (c.id !== -1) return practices[c.id].pattern.every((n, i) => v[i] === n)
+  if (v[1] !== 0 || v[3] !== 0) return false
   return [v[0], v[2]].every((n) => typeof n === 'number' && Number.isInteger(2 * n) && n >= 3 && n <= 6)
 }
 function buildPlan(config) {

@@ -4,11 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#0b141f" />
-    <title>Pranatma — Breath Studio · Breathwork &amp; Pranayama</title>
+    <title>Prāṇātma — Breath Studio · Breathwork &amp; Pranayama</title>
     <link rel="stylesheet" href="style.css" />
     <script defer src="factory.js"></script>
     <script defer src="rhythm.js"></script>
     <script defer src="guide.js"></script>
+    <script defer src="ritual.js"></script>
     <script defer src="journey.js"></script>
     <script defer src="path.js"></script>
     <script defer src="app.js"></script>
@@ -101,7 +102,7 @@
     <div id="landscape"></div>
     <header>
       <button id="identity" class="brand" aria-label="Find my character">
-        <svg><use href="#lotus" /></svg>Pranatma
+        <svg><use href="#lotus" /></svg>Prāṇātma
       </button>
       <nav aria-label="Main">
         <button data-tab="practice">
@@ -127,7 +128,7 @@
         <div class="heading">
           <h1>
             <button id="picker" aria-haspopup="dialog">
-              <span id="name">Sama Vritti</span><svg><use href="#down" /></svg>
+              <span id="name">Sama Vṛtti</span><svg><use href="#down" /></svg>
             </button>
           </h1>
           <button id="about" aria-haspopup="dialog">
@@ -141,6 +142,7 @@
           <button id="waveView" data-view="wave">
             <svg aria-hidden="true"><use href="#wave" /></svg>Wave
           </button>
+          <button id="orbView" data-view="orb">Orb</button>
           <button id="colourButton" aria-label="Bloom colour and display settings">
             <span aria-hidden="true"></span>
           </button>
@@ -234,13 +236,9 @@
           <h1>History</h1>
           <div id="weekLog"></div>
           <h2 id="total">All sessions</h2>
-          <select id="sourceFilter" aria-label="Filter practice history">
-            <option>All sessions</option>
-            <option>My Path</option>
-            <option>Studio</option>
-            <option>Explore</option>
-            <option>Earlier</option>
-          </select>
+          <div id="sourceFilter" role="group" aria-label="Filter practice history">
+            <button aria-pressed="true">All</button><button>My Path</button><button>Studio</button><button>Explore</button>
+          </div>
           <div class="panel" id="history"></div>
           <button class="chip wide" id="older" hidden>Show older sessions</button>
           <p>Your sessions stay on this device.</p>
@@ -345,6 +343,7 @@
           </p>
         </div>
         <div id="sounds" hidden>
+          <label class="row"><span>Eyes closed<small>Progressive pulses and a cycle chime</small></span><input type="checkbox" id="eyes" /></label>
           <div class="panel">
             <label class="row"
               >Cue

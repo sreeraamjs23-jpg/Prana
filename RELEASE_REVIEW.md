@@ -1,21 +1,21 @@
-# Pranatma 1.10.0 · Release review
+# Prāṇātma 2.0.0 · Release review
 
 **Website live · Android store release pending.** The public guides and Android announcement are at https://pranatma.com/ The test APK, unsigned bundle and private planning documents are excluded from that deployment. No participant has been enrolled and no store submission has been made. The exercise instructions, physical device behaviour and voluntary return rate remain unverified.
 
 ## Build evidence
 
-The Play candidate uses `com.pranatma.app`, version 1.10.0 (13), minimum API 26, target API 36. Debug uses `com.pranatma.app.preview`. This is a new package. Earlier installations and their private histories remain separate.
+The Play candidate uses `com.pranatma.app`, version 2.0.0 (14), minimum API 26, target API 36. Debug uses `com.pranatma.app.preview`. This is a new package. Earlier installations and their private histories remain separate.
 
 - The release kit contains the signed AAB, a universal device APK generated from that bundle, and separate private signing material. Never add them to this repository. Back up the upload key and its password separately. Let Google manage the app signing key. The distribution signature may differ from the sideload signature, so test from Play using a clean profile.
 - Check eligibility before the first upload. [Google’s account requirements](https://support.google.com/googleplay/android-developer/answer/13634885) require an organization account for health apps. The [health app categories](https://support.google.com/googleplay/android-developer/answer/13996367) cover wellness tracking. Confirm the right enrollment with Play support. Declare the relaxation functionality accurately.
-- Android lint reports a newer Gradle version and the use of JavaScript in WebView. Review any upgrade independently. JavaScript runs the local player. The WebView blocks network loads, external navigation, arbitrary file access and content access. The native bridge accepts only single and double pulses at three bounded strengths.
+- Android lint reports a newer Gradle version and the use of JavaScript in WebView. Review any upgrade independently. JavaScript runs the local player. The WebView blocks network loads, external navigation, arbitrary file access and content access. The native bridge handles bounded vibration, sound checks, local reminder times and choices, widget pinning and export of a user-selected invitation. A private provider grants temporary read access to one PNG.
 - The manifest requests vibration, notification and boot permissions. The reminder receiver is private and accepts only scheduled events, clock changes, boot and app upgrades. Backups and device transfer of app state are disabled. The exported launcher and widget accept bounded preset choices. A shortcut must never start a practice automatically.
 
 Gradle builds an unsigned bundle. The private candidate was signed separately and validated with bundletool. Never distribute the debug APK or upload the unsigned bundle to Play. Verify the publisher account, package ID, signing, store listing, app access and privacy contact. See LAUNCH.md for the web and app checklists.
 
 ## Materials and rights
 
-The packaged fonts are Lora and DM Sans with SIL Open Font License 1.1 notices in `app/src/main/assets/fonts`. The studio synthesises cue sounds locally. Character and invitation art uses local SVG and Canvas. Dawn and dusk assets entered the repository in 6a7e8d3 and the lotus launcher vector was drawn for this release. Retain an ownership record for the visual assets and clear the brand name before launch. The reference recording and Kognitiv material are excluded.
+The packaged fonts are Lora, DM Sans and Noto Serif and Sans subsets with SIL Open Font License 1.1 notices in `app/src/main/assets/fonts`. The studio synthesises cue sounds locally. Character and invitation art uses local SVG and Canvas. Dawn and dusk assets entered the repository in 6a7e8d3 and the lotus launcher vector was drawn for this release. Retain an ownership record for the visual assets and clear the brand name before launch. The reference recording and Kognitiv material are excluded.
 
 The npm app depends on the local core and device workspaces. The source ZIP includes build tooling and its lockfile. Review notices for any release-time code and distribution channel. See RESEARCH.md for practice references. The six characters are original prompts. No diagnostic claims or endorsements have been cleared. Have a qualified pranayama teacher and clinician review counts, sides, humming, safety language and the own-pace alternative.
 
@@ -35,4 +35,4 @@ Read PILOT.md and use a private copy of PILOT_BLANK.csv. Report each of the two 
 
 ## Verified in this workspace
 
-All 106 automated checks passed, including 33 logic and Android contract checks, 58 offline browser scenarios, two APK checks and 13 website checks. A history regression test retained 122 sessions across reload, including a newly completed Studio practice and its optional feeling. The test suite covers phone and landscape layout, gesture cancellation, one-tap pause, Back, preset interruption, next-day refresh and intentional deletion. The earlier web upgrade rehearsal covered the previous branding. No physical Android installation or performance measurement has been completed.
+All 111 automated checks passed, including 35 logic and Android contract checks, 61 offline browser scenarios, two APK checks and 13 website checks. A history regression test retained 122 sessions across reload, including a newly completed Studio practice and its optional feeling. The test suite covers phone and landscape layout, gesture cancellation, one-tap pause, Back, preset interruption, next-day refresh and intentional deletion. The earlier web upgrade rehearsal covered the previous branding. No physical Android installation or performance measurement has been completed.

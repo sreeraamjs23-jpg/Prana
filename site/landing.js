@@ -458,7 +458,7 @@ function android() {
       })
       if (!res.ok || (await res.json()).accepted !== true) throw Error()
       form.reset()
-      message.textContent = 'You’re on the list. We’ll email you when Pranatma launches.'
+      message.textContent = 'You’re on the list. We’ll email you when Prāṇātma launches.'
     } catch {
       message.textContent = 'We couldn’t confirm your signup. Please try again later.'
     } finally {

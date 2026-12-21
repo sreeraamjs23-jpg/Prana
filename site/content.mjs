@@ -3,12 +3,12 @@ export const practices = [
   [
     'equal-breathing',
     'Equal breathing',
-    'Sama Vritti',
+    'Sama Vṛtti',
     'Focus',
     2,
     'sama-vritti',
     'How do I practise equal breathing?',
-    'Breathe in gently for the same length of time that you breathe out. In this version of Sama Vritti, you move straight from one phase to the next without holding your breath.',
+    'Breathe in gently for the same length of time that you breathe out. In this version of Sama Vṛtti, you move straight from one phase to the next without holding your breath.',
     [
       'Rest your hands on your thighs and let your shoulders drop.',
       'Inhale softly for a comfortable count, then exhale for the same count.',
@@ -100,7 +100,7 @@ export const practices = [
       'Follow the rising and falling guide without taking extra-large breaths.',
       'Keep the transitions continuous. Stop counting if you need a bigger breath to catch up.',
     ],
-    'Does Pranatma measure my resonance frequency?',
+    'Does Prāṇātma measure my resonance frequency?',
     'No. The timer offers a general example of about five and a half breaths per minute. It has no heart sensor and cannot identify your personal frequency.',
   ],
   [
@@ -140,7 +140,7 @@ export const practices = [
 ]
 export const faq = [
   [
-    'Is Pranatma free?',
+    'Is Prāṇātma free?',
     'Yes. Every exercise, the 21-day journey and the custom breathing timer are free. There are no ads, subscriptions or accounts.',
   ],
   [
@@ -149,10 +149,10 @@ export const faq = [
   ],
   [
     'What is pranayama?',
-    'Pranayama is the yogic practice of working with the breath. Pranatma offers gentle versions of equal breathing, alternate nostril breathing and humming bee breath without breath holds.',
+    'Pranayama is the yogic practice of working with the breath. Prāṇātma offers gentle versions of equal breathing, alternate nostril breathing and humming bee breath without breath holds.',
   ],
   [
-    'When can I download Pranatma?',
+    'When can I download Prāṇātma?',
     'We’re aiming for December 2026 on Google Play. You can try one minute of guided breathing here today. The Android app will include offline practice.',
   ],
   [

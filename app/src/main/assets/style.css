@@ -2698,3 +2698,301 @@ nav,
 .journal textarea { display: block; width: 100%; margin-top: 8px; padding: 12px; color: var(--text); font: 16px DM, sans-serif; background: var(--tint); border: 1px solid var(--edge); border-radius: 12px; }
 #history small { white-space: pre-wrap; overflow-wrap: anywhere; }
 #history .row > span:first-child { min-width: 0; }
+@font-face {
+  font-family: Lora;
+  src: url(fonts/notoserif.ttf);
+  font-weight: 100 900;
+  unicode-range: U+0100-0101,U+012A-012B,U+1E00-1EFF;
+  font-display: swap;
+}
+@font-face {
+  font-family: DM;
+  src: url(fonts/notosans.ttf);
+  font-weight: 100 900;
+  unicode-range: U+0100-0101,U+012A-012B,U+1E00-1EFF;
+  font-display: swap;
+}
+body.immersive nav {display:none}
+
+/* Launch and attunement share the same five-petal mark. */
+#arrival {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  background: #07090f;
+  color: #ffdfa0;
+}
+#arrival[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  animation: dissolve 2s both;
+}
+#arrival::backdrop {background: transparent}
+#arrival strong {
+  margin-top: -1.1em;
+  font: 500 clamp(28px,9vmin,52px) Lora,serif;
+  letter-spacing: .03em;
+  animation: ignite 1s .24s both;
+}
+#arrival .seal, #discovery .seal {
+  display: block;
+  width: min(76vw,60dvh,360px);
+  height: auto;
+  margin-inline: auto;
+  overflow: visible;
+  stroke: #efc782;
+  fill: none;
+  stroke-width: 1.25;
+  background: radial-gradient(closest-side,#ffc26a40, #ab661718 60%, transparent);
+  animation: ignite 1.35s both;
+}
+.seal .halo, .seal .threads, .seal .star { transform-origin: 120px 120px }
+.seal .threads { opacity: .4; stroke-width: .55; animation: revolve 28s linear infinite }
+.seal .halo {animation: expand 1.54s .43s both}
+.seal .petals path { transform-origin: 120px 156px; animation: unfurl 1.32s both }
+.seal .star { fill: #ffe9b0; animation: glimmer 1.5s both }
+#arrival i {
+  position: absolute;
+  pointer-events: none;
+  width: 164px;
+  height: 164px;
+  margin: -82px;
+  border-radius: 50%;
+  border: 1px solid #ffdd9f;
+  box-shadow: inset 0 0 32px #ffc56066;
+  animation: expand .8s both;
+}
+@keyframes dissolve { 0%,82% {opacity:1} 100% {opacity:0} }
+@keyframes ignite {from {opacity:0; transform:scale(.85)} to {opacity:1; transform:scale(1)}}
+@keyframes expand {from {opacity:0;transform:scale(.23)} 30% {opacity:.72} to {opacity:0;transform:scale(1.34)}}
+@keyframes unfurl { from {transform:scaleX(.08) rotate(45deg);opacity:0} }
+@keyframes glimmer { from {transform:rotate(-90deg) scale(.25);opacity:0} }
+@keyframes revolve {to {transform:rotate(360deg)}}
+#discovery .attune { justify-content:center; align-items:center; flex-direction:column; gap:4dvh }
+#discovery .attune h1 {font-size:clamp(21px,5.6vw,30px)}
+.attune .threads { animation-duration: 7s; opacity:.82 }
+.attune .thread { animation: gather 2.55s ease-in-out both }
+@keyframes gather { from {transform:translateY(-120px);opacity:0} 60% {opacity:1} to {transform:translateY(30px);opacity:.25} }
+.journey-shell::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(1px 1px at 20% 27%,#ffda85,transparent) 0 0/89px 119px,
+    radial-gradient(1.6px 1.6px at 74% 67%,#ffe5b2,transparent) 0 0/137px 141px,
+    radial-gradient(closest-side,#ef9d281e,transparent);
+  animation: drift 9s ease-in-out infinite alternate, ignite .52s both;
+}
+@keyframes drift {from {translate:0 0;filter:opacity(.58)} to {translate:4px -28px;filter:opacity(.9)}}
+#discovery .fine, .fine, .journal .note, #details .precautions summary {
+  font: 400 11px/1.35 DM,sans-serif;
+  color: var(--text);
+  opacity: .5;
+  text-align: center;
+}
+#discovery .fine {white-space:nowrap;padding:0;width:100%}
+#details .precautions summary {padding:14px 0; list-style:none;cursor:pointer;opacity:.72}
+@keyframes appear {from { opacity:0 }}
+#discovery .scene {animation: appear .42s both}
+#discovery .journey-bar {position:relative}
+#discovery .complete img {width:min(12dvh,124px)}
+#discovery .portrait-block img {width:min(23dvh,52vw,292px)}
+#discovery .welcome #ember {width:min(30dvh,70vw,304px)}
+#discovery .complete .journal {text-align:left}
+#discovery .complete p.note,.journal p.note {font-size:11px}
+#discovery .complete .feedback p {margin-block:6px}
+#discovery .complete .feedback > p:first-child {color:var(--text);font-size:18px}
+#discovery .complete .journey-actions {margin-top:0}
+#discovery .complete .feedback button {padding-inline:9px}
+#details:has(.feedback) > p {font-size:14px;color:var(--muted)}
+#details .feedback > p:first-child {font: 400 25px Lora,serif}
+#postcard {width:min(100%,20dvh)}
+/* The same idle clock runs through pauses and settle. Ease its weight to zero
+   as the timed canvas starts moving, without resetting phase. */
+@property --idle { syntax: '<number>'; inherits: false; initial-value: 0 }
+#orb, #ember img {
+  animation: breatheIdle 6s ease-in-out infinite;
+  transition: --idle .65s ease;
+}
+#orb.idle, #ember img {--idle:1}
+@keyframes breatheIdle {
+  0%,100% {scale:calc(1 - .04 * var(--idle));opacity:calc(1 - .25 * var(--idle))}
+  50% {scale:calc(1 + .03 * var(--idle));opacity:1}
+}
+#orb::before, #orb::after, #ember::after {
+  content:'';
+  position:absolute;
+  inset:6% 4%;
+  border:1px solid #eec87945;
+  border-bottom-color:transparent;
+  border-radius:50%;
+  pointer-events:none;
+  animation:revolve 24s linear infinite;
+  transition:opacity .6s;
+}
+#orb::after {inset:4% 6%;animation:revolve 31s linear reverse infinite}
+#orb:not(.idle)::before,#orb:not(.idle)::after {opacity:0}
+#number.settling {animation: countBeat 1s ease-in-out infinite}
+@keyframes countBeat {0%,100% {opacity:.52} 30%,65% {opacity:1}}
+.readout:has(.settling) #phase {font:500 11px DM,sans-serif;letter-spacing:.22em;text-transform:uppercase}
+body.immersive {--nav:0px}
+#views button {min-width:48px;padding-inline:clamp(7px,2vw,15px)}
+#views #colourButton {flex-shrink:0}
+#tones {flex-wrap:wrap;justify-content:center;gap:4px}
+#sourceFilter {display:flex;gap:4px;padding:6px 0 14px}
+#sourceFilter button {
+  flex:1;
+  border:1px solid var(--edge);
+  border-radius:28px;
+  height:48px;
+  padding-inline:4px;
+  color:var(--muted);
+  white-space:nowrap;
+  font-size:clamp(13px,3.7vw,16px);
+}
+#sourceFilter [aria-pressed=true] {background:var(--select);color:var(--ac);border-color:var(--ac)}
+#momentNow {display:flex;gap:9px;align-items:center;margin:8px auto 0;min-height:48px;color:var(--ac);width:100%;border-top:1px solid var(--edge)}
+#momentNow img {width:38px;height:38px}
+#momentNow small {margin-left:auto;color:var(--muted)}
+#momentNow svg {width:16px}
+.latest path {animation:starlit 1.4s both;transform-origin:center;transform-box:fill-box}
+@keyframes starlit {from {opacity:.1;scale:.3} 50% {scale:1.7;filter:drop-shadow(0 0 2px #ffdb92)}}
+@media (max-height:760px) {
+  #discovery .scene {gap:6px;padding-block:2px 6px}
+  #discovery .portrait-block img {width:min(19dvh,44vw)}
+  #discovery .complete img {width:9dvh}
+  #discovery .complete h1 {font-size:26px}
+  #discovery .complete > div:first-child p {display:none}
+  #discovery .reveal .invitation p {font-size:14px;line-height:1.3}
+  #discovery .welcome #ember {width:24dvh}
+  #discovery .answer-list button {padding-block:10px}
+}
+@media (max-height:660px) {
+  #discovery .portrait-block p,#discovery .complete img,#discovery .complete h1 {display:none}
+  #discovery .portrait-block img {width:17dvh}
+  #discovery .welcome #ember {width:22dvh}
+  #discovery .complete .kicker {margin:0}
+  #discovery .collection small:last-child {display:none}
+  #discovery .scene h1 {font-size:clamp(24px,7.6vw,30px)}
+  #discovery .scene p {font-size:14px;line-height:1.3;margin-top:4px}
+  #discovery .scene .invitation h2 {font-size:21px}
+  #discovery .answer-list button {font-size:15px;padding:7px 9px}
+  #discovery .scene .feedback p.note {font-size:11px}
+  #details:has(.feedback) p {margin-block:6px}
+}
+@media (orientation:landscape) and (max-height:540px) {
+  #discovery .journey-shell {padding-inline:3vw}
+  #discovery .scene:not(.attune,.gallery) {display:grid;width:100%;grid-template-columns: 1fr 1fr;align-items:center;gap:3vw}
+  #discovery .welcome #ember {grid-column:1;grid-row:2;width:30dvh}
+  #discovery .welcome > div:nth-child(3) {grid-column:2;grid-row:1}
+  #discovery .scene .journey-actions {margin:0 auto}
+  #discovery .scene .portrait-block img {width:40dvh}
+  #discovery .scene .answer-list {gap:4px}
+  #discovery .q1 .answer-list {display:grid;grid-template-columns:1fr 1fr}
+  #discovery .q1 {grid-template-columns: 1fr 2fr!important}
+  #discovery .q1 button svg {display:none}
+  #discovery .attune .seal {width:46dvh}
+  #discovery .complete h1 {display:block}
+  #discovery .scene.complete .feedback {margin:0}
+}
+@media (prefers-reduced-motion: reduce) {
+  #orb,#orb::before,#orb::after,#ember img,#ember::after,#arrival,#arrival *,#discovery *, .journey-shell::before,.latest path,#number.settling {animation:none!important;transition:none!important}
+}
+.reduce #orb,.reduce #orb::before,.reduce #orb::after,.reduce #ember::after,.reduce .journey-shell::before {animation:none}
+/* Keep the stepped actions in thumb reach, even on a rotated compact phone. */
+#discovery .journey-shell {min-height:100dvh}
+#discovery .journey-shell::before {bottom:30px}
+#discovery .collection strong {font-size:clamp(15px,3.7vw,20px)}
+#discovery .gallery {gap:5px;padding-block:0 4px}
+#discovery .gallery .collection img {width:min(11dvh,32vw,145px)}
+@media (orientation:landscape) and (max-height:540px) {
+  #discovery .welcome > div:first-child {grid-area:1/1}
+  #discovery .welcome #ember {grid-area:2/1;width:36dvh}
+  #discovery .welcome > div:nth-child(3) {grid-area:1/2}
+  #discovery .welcome .journey-actions {grid-area:2/2}
+  #discovery .scene.reveal {padding:0}
+  #discovery .reveal .invitation strong {margin-top:4px}
+  #discovery .reveal #previewWeeks {min-height:44px}
+  #discovery .scene.complete {gap:0 3vw}
+  #discovery .complete .journey-actions {display:contents}
+  #discovery .complete > div:first-child {grid-area:1/1}
+  #discovery .complete .feedback {grid-area:2/1/5/2}
+  #discovery .complete .journal {grid-area:1/2}
+  #discovery .complete h1 {display:none}
+  #discovery .complete #keepPace {grid-area:2/2}
+  #discovery .complete #easier {grid-area:3/2}
+  #discovery .complete #previewInvite {grid-area:4/2}
+  #discovery .gallery > div:first-child p, #discovery .gallery .kicker {display:none}
+  #discovery .gallery .collection {gap:6px}
+  #discovery .gallery .collection img {width:min(14dvh,70px)}
+  #discovery .gallery .collection strong {font-size:15px}
+  #discovery .gallery .collection small {display:none}
+  #discovery .gallery h1 {font-size:21px}
+  #sheet:has(#details:not([hidden]) .feedback) {max-height:98dvh;width:min(98vw,740px);padding:8px 14px}
+  #details:not([hidden]):has(.feedback) {display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:center}
+  #details .feedback {grid-area:1/1/5/2;margin:0}
+  #details .feedback p {margin-block:4px}
+}
+@media (max-height:600px) and (orientation:portrait) {
+  #sheet:has(#details:not([hidden]) .feedback) {max-height:98dvh;padding:10px 14px}
+  #details:has(.feedback) .wide {margin-top:6px}
+}
+@media (orientation:portrait) {
+  #today .jewel {width:clamp(92px,calc(100dvh - 550px),min(24dvh,68vw,308px))}
+  #today .path-front {row-gap:4px}
+  #today .path-intro .primary {margin-top:10px}
+  #today .path-links {margin-top:2px}
+}
+@media (max-height:625px) and (orientation:portrait), (max-height:370px) and (orientation:landscape) {
+  #today .path-intro p {display:none}
+  #today #momentNow {margin-top:1px}
+}
+@media (max-height:370px) and (orientation:landscape) {
+  #today .path-intro .primary {margin-top:3px}
+  #today {padding-top:0}
+}
+@media (orientation:landscape) and (max-height:360px) {
+  #discovery .scene.reveal {position:relative}
+  #discovery .reveal .portrait-block {padding-bottom:44px}
+  #discovery .reveal .invitation p {position:absolute;left:0;width:47%;bottom:8%;text-align:center}
+  #discovery .reveal .portrait-block img {width:33dvh}
+}
+.widgetSample {
+  color:#f2c584;background:#090f19;border:1px solid #d8ac7066;
+  border-radius:24px;padding:8px;line-height:1.25;
+}
+.widgetSample > div {display:flex;align-items:center;gap:4px}
+.widgetSample > div:first-child span {flex:1;font-size:11px;letter-spacing:.09em;padding-left:9px}
+.widgetSample strong {display:block;color:#fff2d8;font:400 clamp(15px,4.4vw,20px) Lora,serif;letter-spacing:0;margin-top:4px}
+.widgetSample img {width:40%;height:75px;object-fit:cover;border-radius:16px}
+.widgetSample > div + div {margin-top:6px}
+.widgetSample > div + div span {
+  display:grid;place-items:center;height:48px;flex:1;
+  font-size:clamp(10px,3vw,14px);text-align:center;
+  color:#f6dfbd;background:#141d2a;border-radius:14px;border:1px solid #f4bc7133;
+}
+#dailySetup .slot,#dailySetup .slot label {display:flex;align-items:center;gap:8px}
+#dailySetup .slot {border-top:1px solid var(--edge);min-height:60px}
+#dailySetup .slot label {flex:1;min-height:48px}
+#dailySetup .slot small {font-size:12px}
+.slot input[type=time] {border:0;color:var(--ac);background:var(--tint);border-radius:12px;min-height:48px;padding:4px;font:500 15px DM,sans-serif}
+.noticeSample {position:relative;margin:16px 0 10px}
+.noticeSample img {width:100%;height:clamp(90px,18dvh,164px);object-fit:cover;border-radius:18px;display:block}
+#dailySetup .noticeSample p {text-align:center;color:var(--ac);font-size:14px;margin:8px auto}
+#dailySetup #deliveryInfo,#dailySetup #pinHint {font-size:13px;line-height:1.4;color:var(--muted)}
+@media(max-width:365px) {
+  #dailySetup {padding:14px}
+  #dailySetup .slot {gap:3px}
+  #dailySetup .slot small {font-size:11px}
+  .slot input[type=time] {max-width:116px;font-size:14px}
+}

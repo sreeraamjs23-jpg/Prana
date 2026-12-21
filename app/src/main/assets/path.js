@@ -58,7 +58,7 @@ const trail = (() => {
       const angle = (i / 21) * 2 * Math.PI - Math.PI / 2
       const x = 180 + 159 * Math.cos(angle),
         y = 180 + 159 * Math.sin(angle)
-      return `<g transform="translate(${x} ${y})" class="${i < n ? 'earned' : ''}">${i < n ? '<path d="M0-7Q1-1 6 0Q1 1 0 7Q-1 1-6 0Q-1-1 0-7"/>' : '<circle r="2.2"/>'}</g>`
+      return `<g transform="translate(${x} ${y})" class="${i < n ? i === n-1 ? 'earned latest' : 'earned' : ''}">${i < n ? '<path d="M0-7Q1-1 6 0Q1 1 0 7Q-1 1-6 0Q-1-1 0-7"/>' : '<circle r="2.2"/>'}</g>`
     }).join('')
     return `<button id="portraitProfile" aria-label="Profile and settings" ${session ? 'disabled' : ''} class="jewel tier-${tier}" style="--stone:${c?.color || '#ffd391'}">${image(c?.id || 'ember')}<svg aria-hidden="true" viewBox="0 0 360 360">
     <circle cx="180" cy="180" r="159" class="orbit" />
@@ -66,7 +66,7 @@ const trail = (() => {
     ${tier ? Array.from({ length: 42 }, (_, i) => `<path class="ray" transform="rotate(${(i * 360) / 42} 180 180)" d="M180 33Q${tier === 1 ? 185 : 195} ${tier === 1 ? 21 : 15} 180 ${tier === 1 ? 14 : 3}Q${tier === 1 ? 175 : 165} 15 180 33Z"/>`).join('') : ''}
     ${stars}</svg></button>`
   }
-  let shownDay
+  let shownDay, shownHour
   function home() {
     const c = character(),
       n = pathChoice.lessons.length,
@@ -95,7 +95,10 @@ const trail = (() => {
       ? completed
         ? 'Constellation · 21 of 21 · Weekly guide'
         : (done ? 'Day ' + day + ' complete' : 'Day ' + day + ' of 21') + ' · ' + stage(n)
-      : 'Pranatma · Breath Studio'
+      : 'Prāṇātma · Breath Studio'
+    const hour = new Date().getHours()
+    shownHour = hour
+    const moment = lookup(hour >= 20 || hour < 5 ? 'lights-low' : hour < 12 ? 'minute' : hour < 17 ? 'three-oclock' : 'quiet-noise')
     $('today').innerHTML = `<div class="path-front">
    <div class="path-image"><div class="eyebrow">${label}</div>${jewel(c, n)}
    <button id="changeDirection" class="change">${c ? c.name : 'Find my character'} ${icon('down')}</button></div>
@@ -106,6 +109,13 @@ const trail = (() => {
     ${c && !session ? '<button id="schedule" class="round" aria-label="Time and daily ritual" title="Time and daily ritual">' + icon('clock') + '</button>' : ''}</div>
     <div class="path-links">${completed && !session ? '<button id="repeatPath">Repeat the path</button>' : '<button id="breatheHere">Breathe now</button>'}<button id="allPractices">Explore all practices</button></div>
    </div></div>`
+    if (!session) {
+      const shortcut = document.createElement('button')
+      shortcut.id = 'momentNow'
+      shortcut.innerHTML = image(moment.symbol) + '<span>' + moment.title + '</span><small>' + moment.minutes + ' min</small>' + icon('play')
+      shortcut.onclick = () => preview(moment)
+      $('today').querySelector('.path-intro').append(shortcut)
+    }
     $('portraitProfile').onclick = () => $('identity').click()
     if ($('continueWeek')) $('continueWeek').onclick = () => preview({ ...next, weekly: true })
     if ($('breatheHere')) $('breatheHere').onclick = () => {
@@ -248,8 +258,8 @@ const trail = (() => {
    ${options.paced && (item.mode !== 'natural' || choice) && !(options.quiet && item.mode === 'hum') ? check('noCounts', 'Use my own pace') : ''}
    <details class="tweaks"><summary>More options</summary>${check('extra', 'Include more short sets with rests')}${check('skipOpening', 'Skip settling in')}
    </details>
-   <p class="note">Sit somewhere safe. Stop if dizzy, breathless or uncomfortable. Return to ordinary breathing.</p>
-   <button id="beginPlan" class="primary wide"></button><details><summary>Practice precautions</summary><p class="note">${caution}</p></details>`
+
+   <button id="beginPlan" class="primary wide"></button><details class="precautions"><summary>Practice precautions ⓘ</summary><p class="note">${caution}</p></details>`
     function update() {
       const built = compilePractice(item, options)
       for (const b of $('details').querySelectorAll('[data-minutes]'))
@@ -310,18 +320,19 @@ const trail = (() => {
         : 'A moment for yourself.'
     changeTab(entry.day || entry.weekly ? 'practice' : 'explore')
     $('details').innerHTML =
-      `<p>${report}</p><p class="note">${entry.title} · ${clock(seconds)}</p><button id="done" class="primary wide">Done</button>`
+      `<p class="note">${report} · ${clock(seconds)}</p><button id="done" class="primary wide">Keep this pace</button>`
     offerShare($('details'))
     modal('details', 'Practice complete')
     $('done').onclick = () => sheet.close()
   }
-  // The postcard takes no session or progress data. Only these fixed words leave the preview.
-  const invitation =
-    'Take a quiet minute with me. Sit somewhere safe, let your shoulders soften and breathe at your own pace. Stop if uncomfortable. — Pranatma · Breath Studio'
+  const { APP_SHARE_URL } = PranatmaFactory
+  const invitation = 'Take a quiet minute with me on Prāṇātma.'
   async function postcard() {
+    const c = character()
     const ember = new Image()
-    ember.src = art('ember', '#ffbf68')
-    await Promise.all([ember.decode(), document.fonts.ready])
+    ember.src = art(c?.id || 'ember', c?.color || '#ffbf68')
+    await Promise.all([ember.decode(), document.fonts.load('500 86px Lora', 'Prāṇātma'),
+      document.fonts.load('500 42px DM', 'Prāṇātma')])
     const paper = document.createElement('canvas')
     paper.width = 1080
     paper.height = 1920
@@ -329,8 +340,8 @@ const trail = (() => {
     const sky = ctx.createLinearGradient(0, 0, 0, 1920)
     for (const [y, tone] of [
       [0, '#080f1b'],
-      [0.43, '#1f2a40'],
-      [0.68, '#985d43'],
+      [0.43, '#181a24'],
+      [0.68, '#805c32'],
       [1, '#081326'],
     ])
       sky.addColorStop(y, tone)
@@ -342,7 +353,7 @@ const trail = (() => {
       ctx.arc((i * 787) % 1080, (i * i * 19) % 1180, (i % 3) + 0.5, 0, Math.PI * 2)
       ctx.fill()
     }
-    for (const [index, color] of ['#462f37', '#302736', '#1a1f33', '#0a1424'].entries()) {
+    for (const [index, color] of ['#4c392c', '#302736', '#1a1f33', '#0a1424'].entries()) {
       ctx.beginPath()
       ctx.moveTo(0, 1920)
       for (let x = 0; x <= 1080; x += 9) {
@@ -357,20 +368,32 @@ const trail = (() => {
       ctx.fillStyle = color
       ctx.fill()
     }
-    ctx.drawImage(ember, 84, 215, 912, 912)
+    ctx.drawImage(ember, 160, 316, 760, 760)
+    ctx.save()
+    ctx.translate(540, 167)
+    ctx.strokeStyle = '#ffd18d'
+    ctx.lineWidth = 3
+    for (const angle of [-64,-32,0,32,64]) {
+      ctx.save()
+      ctx.rotate(angle * Math.PI / 180)
+      ctx.stroke(new Path2D('M0 0 Q-37 -35 0 -78 Q37 -35 0 0Z'))
+      ctx.restore()
+    }
+    ctx.restore()
     ctx.textAlign = 'center'
     function line(value, y, font, color = '#fff3dd') {
       ctx.font = font
       ctx.fillStyle = color
       ctx.fillText(value, 540, y, 980)
     }
-    line('Pranatma', 154, '500 86px Lora')
-    line('B R E A T H   S T U D I O', 220, '500 31px DM', '#ffd18d')
+    line('Prāṇātma', 294, '500 86px Lora')
+    line(c?.name || 'A moment of quiet', 1080, '500 61px Lora')
+    line('✧   DAY ' + Math.min(21, Math.max(1, pathChoice.lessons.length)) + '   ✧', 1165, '500 40px DM', '#ffd18d')
     line('Take a quiet', 1395, '500 104px Lora')
     line('minute with me', 1516, '500 104px Lora')
     line('Sit somewhere safe. Soften your shoulders.', 1660, '42px DM')
     line('Breathe at your own pace.', 1720, '42px DM')
-    line('Stop if uncomfortable.', 1810, '35px DM', '#ffd18d')
+    line(APP_SHARE_URL, 1830, '500 42px DM', '#ffd18d')
     return paper.toDataURL('image/png')
   }
   function offerShare(container) {
@@ -383,56 +406,63 @@ const trail = (() => {
     container.append(b)
   }
   async function share() {
-    $('details').innerHTML =
-      `<p class="note">Only the words or artwork you choose will be shared. Your practice stays private.</p>
-   <img id="postcard" alt="An amber ember rises over layered hills" hidden>
-   <textarea id="inviteText" rows="5" aria-label="Invitation" readonly>${invitation}</textarea>
-   <button class="primary wide" id="copyInvite">Copy invitation</button>
-   <button class="chip wide" id="sendText" hidden>Share text</button>
-   <a class="chip wide" id="saveArt" download="Pranatma.png" hidden>Save artwork</a>
-   <p class="note" role="status" id="shareStatus"></p>`
+    $('details').innerHTML = `
+      <img id="postcard" alt="Your character and path day over golden hills" hidden>
+      <p class="note">The image includes your character and path day.</p>
+      <textarea id="inviteText" rows="2" aria-label="Invitation" readonly>${invitation} ${APP_SHARE_URL}</textarea>
+      <button class="primary wide" id="sendText" hidden>Share invitation</button>
+      <a class="chip wide" id="saveArt" download="Prāṇātma.png" hidden>Download Image</a>
+      <button class="chip wide" id="copyInvite">Copy Invite Link</button>
+      <p class="fine" role="status" id="shareStatus">🔒 Stored privately on this device</p>`
     modal('details', 'Invite a friend')
-    const card = $('postcard'),
-      note = $('shareStatus'),
-      field = $('inviteText')
+    const card = $('postcard'), note = $('shareStatus'), field = $('inviteText')
+    const send = $('sendText'), download = $('saveArt')
     $('copyInvite').onclick = async () => {
       try {
-        await navigator.clipboard.writeText(invitation)
-        note.textContent = 'Invitation copied.'
+        await navigator.clipboard.writeText(APP_SHARE_URL)
+        note.textContent = 'Link copied.'
       } catch {
         field.focus()
-        field.select()
-        note.textContent = document.execCommand?.('copy')
-          ? 'Invitation copied.'
-          : 'Select and copy the invitation above.'
-      }
-    }
-    if (navigator.share) {
-      $('sendText').hidden = false
-      $('sendText').onclick = async () => {
-        try {
-          await navigator.share({ text: invitation })
-        } catch (e) {
-          if (e.name !== 'AbortError') note.textContent = 'Please copy the invitation instead.'
-        }
+        field.setSelectionRange(field.value.indexOf(APP_SHARE_URL), field.value.length)
+        note.textContent = document.execCommand?.('copy') ? 'Link copied.' : 'Copy the selected link.'
       }
     }
     try {
       const src = await postcard()
       if (!card.isConnected) return
       card.src = src
-      card.hidden = false
-      if (!window.Android) {
-        $('saveArt').href = src
-        $('saveArt').hidden = false
+      card.hidden = download.hidden = false
+      if (window.Android?.exportCard) {
+        download.href = '#'
+        download.onclick = e => {
+          e.preventDefault()
+          window.Android.exportCard(src, field.value, true)
+        }
+        send.hidden = false
+        send.onclick = () => window.Android.exportCard(src, field.value, false)
+      } else {
+        download.href = src
+        if (!navigator.share || !navigator.canShare) return
+        const bytes = Uint8Array.from(atob(src.split(',')[1]), ch => ch.charCodeAt(0))
+        const files = [new File([bytes], 'Prāṇātma.png', { type: 'image/png' })]
+        const payload = { files, title: 'Prāṇātma', text: invitation, url: APP_SHARE_URL }
+        if (!navigator.canShare(payload)) return
+        send.hidden = false
+        send.onclick = async () => {
+          try {
+            await navigator.share(payload)
+          } catch (e) {
+            if (e.name !== 'AbortError') note.textContent = 'Download the image or copy the link below.'
+          }
+        }
       }
     } catch {
-      note.textContent = 'Artwork unavailable. You can still copy the invitation.'
+      note.textContent = 'You can still copy the invitation link.'
     }
   }
   function privacy() {
     $('details').innerHTML =
-      '<p>Your practice is private to this installation. No account, analytics or cloud sync.</p><details><summary>What stays here</summary><p>Your character, comfort settings, rhythm and practice dates stay in local storage. Each completion can include its source, technique, time, duration, planned rhythm, optional feeling and private reflection. Quiz answers and timed exhale samples are discarded. No camera or microphone is used.</p></details><details><summary>Retention and deletion</summary><p>History has no automatic expiry. Anyone with access to this unlocked profile can read it. Storage limits, clearing browser data or uninstalling can cause loss. Settings → Reset local data erases this installation’s records. There is no server backup.</p></details><details><summary>Sharing and connections</summary><p>Reminders run locally at the times you choose. Android may request notification permission. Reset turns reminders off. The player blocks network loads. Web hosts may log requests and IP addresses. Invitations never include your answers, history or feelings. Exported copies may remain with other apps after reset.</p></details><h2>Practice safely</h2><p>' + wellnessNotice + ' Characters are creative prompts.</p><p>' +
+      '<p>Your practice is private to this installation. No account, analytics or cloud sync.</p><details><summary>What stays here</summary><p>Your character, comfort settings, rhythm and practice dates stay in local storage. Each completion can include its source, technique, time, duration, planned rhythm, optional feeling and private reflection. Quiz answers and timed exhale samples are discarded. No camera or microphone is used.</p></details><details><summary>Retention and deletion</summary><p>History has no automatic expiry. Anyone with access to this unlocked profile can read it. Storage limits, clearing browser data or uninstalling can cause loss. Settings → Reset local data erases this installation’s records. There is no server backup.</p></details><details><summary>Sharing and connections</summary><p>Reminders run locally at the times you choose. Android may request notification permission. Reset turns reminders off. The player blocks network loads. Web hosts may log requests and IP addresses. Invitation images show your character and path day. Your notes, answers and feelings stay here. Exported copies may remain with other apps after reset.</p></details><h2>Practice safely</h2><p>' + wellnessNotice + ' Characters are creative prompts.</p><p>' +
       caution +
       '</p><h2>Contact</h2><p>kognitivlabs@gmail.com</p>' + policyLink
     modal('details', 'Privacy & safety')
@@ -445,7 +475,7 @@ const trail = (() => {
         !session &&
         !sheet.open &&
         !$('discovery').open &&
-        shownDay !== localDay()
+        (shownDay !== localDay() || shownHour !== new Date().getHours())
       ) {
         const current = $('pathPages').querySelector('[aria-pressed=true]')
         home()
@@ -458,14 +488,15 @@ const trail = (() => {
     $('comfort').insertAdjacentHTML('beforeend', '<p class="note">' + wellnessNotice + '</p>' + policyLink)
     $('privacy').onclick = privacy
     $('letGo').onclick = () => {
-      if (!session?.entry) return
+      if (!session || session.trial) return
       session.own = true
+      hush()
       silence()
       updateControls()
       render()
     }
     function route() {
-      if (session || sheet.open) return
+      if (!pathChoice.character || session || sheet.open) return
       const item = location.hash.startsWith('#practice=') ? lookup(location.hash.slice(10)) : null
       if ($('discovery').open) {
         if (!item && !['#path', '#studio', '#explore'].includes(location.hash)) return

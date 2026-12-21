@@ -6,3 +6,5 @@ export { characters, suggest, restorePath, Ember } from './discovery.mjs'
 export { art } from './portraits.mjs'
 export { restoreProgress, stage, recordDay, localDay, repeatPath } from './progress.mts'
 export { lesson, quick, standalone, compilePractice, modes } from './library.mts'
+
+export const APP_SHARE_URL = 'https://pranatma.com/' // TODO: Swap with Google Play Store URL after beta testing

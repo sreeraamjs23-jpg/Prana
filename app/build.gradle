@@ -21,15 +21,15 @@ android {
         applicationId = 'com.pranatma.app'
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = '1.10.0'
-        manifestPlaceholders = [appLabel: 'Pranatma']
+        versionCode = 14
+        versionName = '2.0.0'
+        manifestPlaceholders = [appLabel: 'Prāṇātma']
     }
 
     buildTypes {
         debug {
             applicationIdSuffix = '.preview'
-            manifestPlaceholders = [appLabel: 'Pranatma Preview']
+            manifestPlaceholders = [appLabel: 'Prāṇātma Preview']
         }
     }
     sourceSets.main.assets.srcDirs = ['build/web']

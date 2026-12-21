@@ -48,7 +48,7 @@ const paths = {
 const icon = (id) =>
   `<svg aria-hidden="true" viewBox="0 0 24 24" fill="${id === 'play' ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[id]}"/></svg>`
 const lotus = read('site/mark.svg').replace('<svg ', '<svg aria-hidden="true" ')
-const logo = (prefix) => `<a class="logo" href="${prefix}">${lotus}Pranatma</a>`
+const logo = (prefix) => `<a class="logo" href="${prefix}">${lotus}Prāṇātma</a>`
 const header = (p) =>
   `<a class="skip" href="#main">Skip to content</a><header class="wrap">${logo(p)}<nav id="links" aria-label="Main"><a href="${p}#exercises">Exercises</a><a href="${p}breathing-timer/">Breathing timer</a><a href="${p}pranayama/">Pranayama</a><a href="${p}#faq">FAQ</a></nav><a class="open" href="${p}app/">Android app</a><button id="menu" aria-label="Navigation menu" aria-expanded="false" aria-controls="links">${icon('menu')}${icon('close')}</button></header>`
 const brandProfiles = [profiles.YouTube, profiles.Instagram, profiles.X]
@@ -68,14 +68,14 @@ function footer(p, url, title) {
   ]
   return `<footer><div class="wrap">${logo(p)}<nav aria-label="Information"><a href="${p}answers/">Help</a><a href="${p}channels/">Video</a><a href="${p}about/">About &amp; sources</a><a href="${p}app/">Android app</a><a href="${p}safety/">Safety</a><a href="${p}privacy/">Privacy</a><a href="${p}terms/">Terms</a><a href="mailto:${email}">Contact</a></nav></div>
   <div class="wrap bottom"><nav aria-label="Channels">${channelLinks()}</nav>
-  <button id="shareSite" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none"><circle cx="5" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8 11 7-4M8 13l7 4"/></svg>Share Pranatma</button></div>
+  <button id="shareSite" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none"><circle cx="5" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8 11 7-4M8 13l7 4"/></svg>Share Prāṇātma</button></div>
   </footer>
   <dialog id="shareDialog" aria-labelledby="shareTitle"><button class="exit" aria-label="Close sharing">${icon('close')}</button>
   <h2 id="shareTitle">Share this page</h2><p>Only this page’s public link is shared. Your practice stays private.</p>
   <div class="shareButtons"><button id="copySite" class="button">Copy link</button><button class="open" hidden id="nativeShare">More apps</button></div>
   <input type="text" readonly hidden aria-label="Website address" id="publicAddress" value="${url}"><span role="status" id="copied"></span>
   <div class="social">${shares.map(([label, href]) => `<a target="_blank" rel="noopener noreferrer" href="${href}">${label}</a>`).join('')}</div>
-  <a class="filmDownload" href="${p}pranatma.mp4" download="Pranatma.mp4">Save video for Instagram or YouTube Shorts</a>
+  <a class="filmDownload" href="${p}pranatma.mp4" download="Prāṇātma.mp4">Save video for Instagram or YouTube Shorts</a>
   </dialog>`
 }
 const spotlight = `<section class="wrap tips" aria-labelledby="tipTitle">
@@ -86,7 +86,7 @@ const spotlight = `<section class="wrap tips" aria-labelledby="tipTitle">
 <details data-tip="quiet"><summary>Can I practise with my eyes closed?</summary><p>Sit somewhere safe. Notice the air at your nose, then let the next breath come on its own. You can ignore the count.</p></details>
 <details data-tip="time"><summary>Only have a minute?</summary><p>Tap <a href="#start">Start breathing</a> at the top of this page. Choose Own pace whenever you want to drop the count.</p></details>
 </div></section>
-<dialog id="filmDialog" aria-label="Two gentle breaths"><button class="exit" aria-label="Close video">${icon('close')}</button><video id="launchFilm" controls playsinline preload="none" width="540" height="960" src="./pranatma.mp4" aria-label="Two gentle breaths with music and on-screen instructions"><track kind="captions" srclang="en" label="English" src="./captions.vtt"></video><a href="./pranatma.mp4" download="Pranatma.mp4">Save video</a></dialog>`
+<dialog id="filmDialog" aria-label="Two gentle breaths"><button class="exit" aria-label="Close video">${icon('close')}</button><video id="launchFilm" controls playsinline preload="none" width="540" height="960" src="./pranatma.mp4" aria-label="Two gentle breaths with music and on-screen instructions"><track kind="captions" srclang="en" label="English" src="./captions.vtt"></video><a href="./pranatma.mp4" download="Prāṇātma.mp4">Save video</a></dialog>`
 const kicker = (t) => `<div class="kicker">${t}</div>`
 const playLink = '<a class="button" href="../app/">Android app · December 2026 target</a>'
 const escape = (s) => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
@@ -102,7 +102,7 @@ function page(slug, title, description, body, extras = []) {
       {
         '@type': 'Organization',
         '@id': link('#publisher'),
-        name: 'Pranatma',
+        name: 'Prāṇātma',
         email,
         logo: link('icon-192.png'),
         url: base.href,
@@ -112,7 +112,7 @@ function page(slug, title, description, body, extras = []) {
         '@type': 'WebSite',
         publisher: { '@id': link('#publisher') },
         '@id': link('#website'),
-        name: 'Pranatma',
+        name: 'Prāṇātma',
         url: base.href,
         sameAs: brandProfiles,
         inLanguage: 'en',
@@ -132,7 +132,7 @@ function page(slug, title, description, body, extras = []) {
             {
               '@type': 'BreadcrumbList',
               itemListElement: [
-                { '@type': 'ListItem', position: 1, item: base.href, name: 'Pranatma' },
+                { '@type': 'ListItem', position: 1, item: base.href, name: 'Prāṇātma' },
                 { '@type': 'ListItem', position: 2, name: title, item: url },
               ],
             },
@@ -151,8 +151,8 @@ ${!slug && verification ? `<meta name="google-site-verification" content="${veri
 <link rel="alternate" type="text/plain" title="All written guides" href="${p}llms-full.txt">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="${url}"><meta name="theme-color" content="#08121e">
-<meta property="og:type" content="website"><meta property="og:title" content="${escape(title)}"><meta property="og:site_name" content="Pranatma"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${url}">
-<meta property="og:image" content="${link('share.jpg')}"><meta property="og:image:alt" content="Pranatma’s golden breathing guide above a mountain lake"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website"><meta property="og:title" content="${escape(title)}"><meta property="og:site_name" content="Prāṇātma"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${url}">
+<meta property="og:image" content="${link('share.jpg')}"><meta property="og:image:alt" content="Prāṇātma’s golden breathing guide above a mountain lake"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" sizes="16x16 32x32 48x48 64x64" href="${p}favicon.ico">
 <link rel="icon" type="image/png" sizes="192x192" href="${p}icon-192.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="${p}mark.svg"><link rel="apple-touch-icon" href="${p}icon-192.png">
@@ -238,7 +238,7 @@ const player = `<dialog id="player" aria-labelledby="sessionTitle"><div class="s
 <div id="result" hidden><p>Let the next breath come on its own.</p><button id="done" class="button">Done</button></div></div></dialog>`
 page(
   '',
-  'Free Breathing Exercises & Pranayama Timer | Pranatma',
+  'Free Breathing Exercises & Pranayama Timer | Prāṇātma',
   'Start a free one-minute breathing timer or choose from eight breathing exercises for stress, sleep and focus. Follow step-by-step pranayama guides without signing up.',
   `
 <section class="hero"><div class="wrap split">
@@ -291,15 +291,15 @@ for (const [
     practices.find((other) => other[0] !== slug && other[3] === type) ??
     practices.find(([key]) => key === 'long-exhale')
   const technique = {
-    'sama-vritti': 'Sama Vritti',
+    'sama-vritti': 'Sama Vṛtti',
     'anulom-vilom': 'Anulom Vilom',
     bhramari: 'Bhramari',
   }[id]
   page(
     slug,
     technique
-      ? `${name} (${technique}) | Pranatma`
-      : `${name} · ${n}-minute guided exercise | Pranatma`,
+      ? `${name} (${technique}) | Prāṇātma`
+      : `${name} · ${n}-minute guided exercise | Prāṇātma`,
     answer.length <= 165 ? answer : answer.split('. ')[0] + '.',
     article(
       type + ' · ' + n + ' min',
@@ -308,7 +308,7 @@ for (const [
  <div class="practice-actions"><button class="button" id="start" data-rhythm="${rhythm}" data-minutes="${n}" data-practice="${slug}">${icon('play')}Start practice · ${n} min</button><a href="${timerUrl}">Adjust timer ${icon('arrow')}</a></div>${player}
  <h2 id="instructions">${q}</h2><ol>${steps.map((step, index) => `<li id="step-${index + 1}">${step}</li>`).join('')}</ol>${caution}
  <h2>${question}</h2><p>${response}</p>
- <h2>Background reading</h2><p>${['sides', 'hum'].includes(rhythm) ? 'The Common Yoga Protocol illustrates this technique. We omit holds and use optional counts.' : 'Pranatma suggests the timing above. The resources below cover comfortable breathing and general precautions.'}</p>${sources([3, 4].includes(i) ? [1, 2] : [0, 2])}<p>Page updated 20 December 2026 · <a href="../about/">About Pranatma</a></p><p>Related practice · <a href="../${related[0]}/">${related[1]}</a></p>`,
+ <h2>Background reading</h2><p>${['sides', 'hum'].includes(rhythm) ? 'The Common Yoga Protocol illustrates this technique. We omit holds and use optional counts.' : 'Prāṇātma suggests the timing above. The resources below cover comfortable breathing and general precautions.'}</p>${sources([3, 4].includes(i) ? [1, 2] : [0, 2])}<p>Page updated 20 December 2026 · <a href="../about/">About Prāṇātma</a></p><p>Related practice · <a href="../${related[0]}/">${related[1]}</a></p>`,
     ),
     [
       {
@@ -330,9 +330,9 @@ for (const [
 const info = (slug, title, heading, description, body, extras) =>
   page(
     slug,
-    title + ' | Pranatma',
+    title + ' | Prāṇātma',
     description,
-    article('Pranatma', heading, '<p class="lead">' + description + '</p>' + body),
+    article('Prāṇātma', heading, '<p class="lead">' + description + '</p>' + body),
     extras,
   )
 info(
@@ -340,7 +340,7 @@ info(
   'Pranayama for beginners',
   'What is pranayama?',
   'Pranayama is the practice of working with the breath in yoga. Beginners can start by noticing the breath, then gently matching the length of each inhale and exhale.',
-  `<h2>Where to begin</h2><p>Start with <a href="../equal-breathing/">Sama Vritti</a> for an even rhythm. Try <a href="../alternate-nostril-breathing/">Anulom Vilom</a> to alternate nostrils or <a href="../humming-bee-breath/">Bhrāmarī</a> for a gentle hum.</p><h2>Why are there no holds?</h2><p>Some traditions include breath retention. These introductory practices keep the breath moving and leave advanced techniques to qualified instruction.</p>${caution}<h2>Origins</h2><p>Patañjali’s Yoga Sūtras II.49–50 discuss breathing after posture, including duration and count. Our timings are modern suggestions. The Common Yoga Protocol describes alternate nostril and humming practices on pages 35–38.</p>${sources([1, 4])}`,
+  `<h2>Where to begin</h2><p>Start with <a href="../equal-breathing/">Sama Vṛtti</a> for an even rhythm. Try <a href="../alternate-nostril-breathing/">Anulom Vilom</a> to alternate nostrils or <a href="../humming-bee-breath/">Bhrāmarī</a> for a gentle hum.</p><h2>Why are there no holds?</h2><p>Some traditions include breath retention. These introductory practices keep the breath moving and leave advanced techniques to qualified instruction.</p>${caution}<h2>Origins</h2><p>Patañjali’s Yoga Sūtras II.49–50 discuss breathing after posture, including duration and count. Our timings are modern suggestions. The Common Yoga Protocol describes alternate nostril and humming practices on pages 35–38.</p>${sources([1, 4])}`,
 )
 info(
   '21-day-journey',
@@ -354,10 +354,10 @@ info(
 info(
   'about',
   'About, evidence and sources',
-  'Why Pranatma exists',
-  'Pranatma is an independent, free breathing studio for adults. It pairs gentle practices rooted in Indian yoga with a visual timer you can adjust.',
+  'Why Prāṇātma exists',
+  'Prāṇātma is an independent, free breathing studio for adults. It pairs gentle practices rooted in Indian yoga with a visual timer you can adjust.',
   `
-<h2>Where to find Pranatma</h2><p>We share Pranatma videos and updates as <a href="../channels/">@layarabreath</a> on Instagram, YouTube and X.</p><h2>Our approach</h2><p>Follow the opening petals as you breathe in and the closing petals as you breathe out. We keep all exercises open to everyone. There are no ads, accounts or paid plans.</p>
+<h2>Where to find Prāṇātma</h2><p>We share Prāṇātma videos and updates as <a href="../channels/">@layarabreath</a> on Instagram, YouTube and X.</p><h2>Our approach</h2><p>Follow the opening petals as you breathe in and the closing petals as you breathe out. We keep all exercises open to everyone. There are no ads, accounts or paid plans.</p>
 <p>Our <a href="../pranayama/">pranayama guide</a> explains the traditional influences. The optional reflection after a session takes inspiration from introspection in Vethathiri Maharishi’s SKY Yoga. We teach no initiation or advanced practices. No endorsement is implied.</p>
 <h2>What does research say?</h2><p>A 2023 review by Fincham and colleagues pooled 12 randomised studies of self-reported stress in 785 adults. The average improvement was small to moderate. The studies varied and the authors identified risks of bias. These findings do not establish a benefit from this app or any individual rhythm.</p>
 <h2>Contact</h2><p>For feedback, accessibility requests or corrections, email ${contact}. Please keep personal health information out of your message.</p><h2>References</h2>${sources([0, 1, 2, 3, 4, 5])}${caution}`,
@@ -378,10 +378,10 @@ info(
   'Your practice is private',
   'The timer runs in your browser. It does not save a practice history or send your breathing counts to a server.',
   `<p>Effective 20 December 2026</p>
-  <h2>Android launch notifications</h2><p>Signing up is optional. If you join, we will use your email address only to tell you when Pranatma launches on Google Play. Cloudflare limits repeated attempts by IP address. The signup list contains only your email address and the time you joined. It stays separate from your practice. We do not sell the list or use it for advertising.</p><p>To leave, email ${contact} from the address you used. We delete the list within 30 days of the announcement or cancellation of the launch.</p>
-  <h2>What does the Android app save?</h2><p>The upcoming app keeps your settings, character, lessons, practice dates, duration, rhythm and optional feelings, private reflections and reminder choices on your device. If enabled, Android schedules quiet reminders locally and restores them after restart. You can turn them off in Settings. Reflections never appear in reminders or invitations. There is no account, advertising, analytics or cloud backup. Anyone who can unlock the device may see the record.</p>
+  <h2>Android launch notifications</h2><p>Signing up is optional. If you join, we will use your email address only to tell you when Prāṇātma launches on Google Play. Cloudflare limits repeated attempts by IP address. The signup list contains only your email address and the time you joined. It stays separate from your practice. We do not sell the list or use it for advertising.</p><p>To leave, email ${contact} from the address you used. We delete the list within 30 days of the announcement or cancellation of the launch.</p>
+  <h2>What does the Android app save?</h2><p>The upcoming app keeps your settings, character, lessons, practice dates, duration, rhythm and optional feelings, private reflections and reminder choices on your device. If enabled, Android schedules quiet reminders locally and restores them after restart. You can turn them off in Settings. Invitation images show your character and path day when you choose to share them. Reflections never appear in reminders or invitations. There is no account, advertising, analytics or cloud backup. Anyone who can unlock the device may see the record.</p>
   <p>Quiz answers and exhale timings are discarded. The timer uses touch, without a camera or microphone.</p>
-  <h2>Connections and sharing</h2><p>The web host may log IP addresses, browser details and requested pages. Cloudflare may set a short-lived cookie to distinguish visitors from automated traffic. When you share, only the public page link and its title are offered to the service you choose. Social platforms and external sources have their own privacy policies.</p>
+  <h2>Connections and sharing</h2><p>The web host may log IP addresses, browser details and requested pages. Cloudflare may set a short-lived cookie to distinguish visitors from automated traffic. When you share a web page, only the public page link and its title are offered to the service you choose. Social platforms and external sources have their own privacy policies.</p>
   <h2>How do I delete my data?</h2><p>In the Android app, open Settings, then Reset local data and Erase local data. If you used the earlier web app, its records may still be in your browser. Clearing this site’s browser data removes them permanently.</p>`,
 )
 info(
@@ -389,7 +389,7 @@ info(
   'Terms of use',
   'Terms of use',
   'Effective 20 December 2026',
-  `<p>Pranatma is a free breathing guide for adults. By using the website, you agree to these terms.</p>
+  `<p>Prāṇātma is a free breathing guide for adults. By using the website, you agree to these terms.</p>
  <h2>Practise with care</h2><p>Our exercises are for general education and wellbeing. They cannot diagnose or treat a condition. Avoid driving, water and machinery during practice. Stop if you feel unwell. Read <a href="../safety/">the safety guide</a> before you begin.</p>
  <h2>Fair use</h2><p>Use the exercises for personal practice and share links freely. Please respect the rights of the creators of the text, artwork and recordings. Do not disrupt the service, misuse the form or sign up anyone else.</p>
  <h2>Availability</h2><p>Features may change and service can be interrupted. The Android release window is an estimate. We will post changes to these terms here with an updated effective date.</p>
@@ -403,10 +403,10 @@ const screens = [
 ]
 page(
   'app',
-  'Pranatma for Android | December 2026 launch target',
-  'See Pranatma for Android, planned for December 2026. Explore six companions and a 21-day practice. Sign up for one email when the free app is on Google Play.',
+  'Prāṇātma for Android | December 2026 launch target',
+  'See Prāṇātma for Android, planned for December 2026. Explore six companions and a 21-day practice. Sign up for one email when the free app is on Google Play.',
   `<section class="wrap release">
- <div class="pitch">${kicker('Google Play · December 2026 target')}<h1>Pranatma for Android</h1>
+ <div class="pitch">${kicker('Google Play · December 2026 target')}<h1>Prāṇātma for Android</h1>
  <p>Follow a companion through 21 daily lessons. Practise offline and keep your history on your phone.</p>
  <form id="notify" method="post" action="https://launch.pranatma.com/notify" hidden>
  <label for="address">Email me when the app is ready</label>
@@ -423,16 +423,16 @@ page(
 mkdirSync(out + '/install')
 save(
   'install/index.html',
-  `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Pranatma for Android</title><link rel="canonical" href="${link('app/')}"><meta http-equiv="refresh" content="0;url=../app/"></head><body><a href="../app/">Android app · December 2026 target</a></body></html>`,
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Prāṇātma for Android</title><link rel="canonical" href="${link('app/')}"><meta http-equiv="refresh" content="0;url=../app/"></head><body><a href="../app/">Android app · December 2026 target</a></body></html>`,
 )
 cpSync('site/service.js', out + '/app/sw.js')
 page(
   'answers',
-  'Pranatma guide | Timer, 21-day path and practice history',
+  'Prāṇātma guide | Timer, 21-day path and practice history',
   timerAnswers[0][1],
   article(
     'Quick answers',
-    'How to use Pranatma',
+    'How to use Prāṇātma',
     timerAnswers.map(([q, a]) => `<h2>${q}</h2><p>${a}</p>`).join('') +
       `<h2>Choose a starting point</h2><p>Try the <a href="../breathing-timer/">one-minute timer</a>, read about the <a href="../21-day-journey/">21-day journey</a> or read the <a href="../pranayama/">beginner’s guide to pranayama</a>.</p>
     <p><a href="../llms-full.txt">Read all guides in plain text</a> · <a href="../privacy/">Privacy</a> · <a href="../safety/">Safety</a></p>`,
@@ -473,7 +473,7 @@ info(
   [
     {
       '@type': 'WebApplication',
-      name: 'Pranatma breathing timer',
+      name: 'Prāṇātma breathing timer',
       applicationCategory: 'HealthApplication',
       operatingSystem: 'Any',
       browserRequirements: 'JavaScript and HTML dialog support',
@@ -523,7 +523,7 @@ save(
 )
 save(
   '404.html',
-  `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Page not found | Pranatma</title><h1>We couldn’t find that page.</h1><a href="${base.pathname}">Return to Pranatma</a></html>`,
+  `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Page not found | Prāṇātma</title><h1>We couldn’t find that page.</h1><a href="${base.pathname}">Return to Prāṇātma</a></html>`,
 )
 // Produce share and bookmark images from the same local artwork as the shipped site.
 const browser = await chromium.launch({

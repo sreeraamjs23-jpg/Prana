@@ -2,7 +2,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const { practices, buildPlan, position, fullness } = require('../app/src/main/assets/rhythm.js')
 function plan(id, options = {}) {
-  return buildPlan({ id, pattern: practices[id].pattern, target: 10, mode: 'cycles', ...options })
+  return buildPlan({ id, pattern: practices[id].pattern, target: id >= 5 ? 3 : 10, mode: 'cycles', ...options })
 }
 test('No holds in the starting practice, exactly 80 seconds', () => {
   const p = plan(0)
@@ -54,9 +54,11 @@ test('Minute targets complete both sides, fractional durations stay exact', () =
   assert.equal(plan(4, { target: 99 }).duration, 1089)
   assert.equal(position(plan(4), 5.5), 1)
 })
-test('no preset, custom rhythm or old draft can schedule holds, ramps or unsafe durations', () => {
-  assert.equal(practices.length, 5)
-  for (const id of practices.keys()) assert.ok(plan(id).phases.every((s) => [0, 2].includes(s.kind)))
+test('only exact classic presets allow holds, custom holds and ramps stay blocked', () => {
+  assert.equal(practices.length, 7)
+  assert.deepEqual(plan(5,{target:1}).phases.map(s=>s.end), [4,8,12,16])
+  assert.deepEqual(plan(6,{target:1}).phases.map(s=>s.end), [4,11,19])
+  for (const id of [0,1,2,3,4]) assert.ok(plan(id).phases.every((s) => [0, 2].includes(s.kind)))
   for (const overrides of [
     { id: 5 },
     { id: 6 },

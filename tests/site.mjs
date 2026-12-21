@@ -29,7 +29,7 @@ const routes = [
   'channels',
   'breathing-timer',
 ]
-test('Pranatma launch bundle has crawlable answers, unique metadata, validated links and no debug files', () => {
+test('Prāṇātma launch bundle has crawlable answers, unique metadata, validated links and no debug files', () => {
   assert.ok(existsSync(dir + '/index.html'), 'missing public website')
   assert.ok(existsSync(dir + '/loom.webp'), 'serve artwork without a main-thread render')
   assert.ok(read('index.html').includes('id="moreGuides"'))
@@ -54,7 +54,7 @@ test('Pranatma launch bundle has crawlable answers, unique metadata, validated l
     const file = route ? route + '/index.html' : 'index.html'
     const html = read(file)
     assert.equal(html.match(/<h1[ >]/g)?.length, 1, route)
-    assert.match(html, /Pranatma/)
+    assert.match(html, /Prāṇātma/)
     const canonical = html.match(/rel="canonical" href="(https:[^"]+)"/)[1]
     assert.ok(sitemap.includes('<loc>' + canonical + '</loc>'), route)
     assert.ok(canonical.endsWith('/' + (route ? route + '/' : '')))
@@ -79,7 +79,7 @@ test('Pranatma launch bundle has crawlable answers, unique metadata, validated l
   }
   assert.equal(titles.size, routes.length)
   assert.equal(descriptions.size, routes.length)
-  assert.match(read('app/index.html'), /Pranatma/)
+  assert.match(read('app/index.html'), /Prāṇātma/)
   assert.ok(
     !/\.apk|\.jks|\.aab|\.keystore|\.env|\.zip|\.git\//i.test(
       readdirSync(dir, { recursive: true }).join(' '),
@@ -229,7 +229,7 @@ test('Responsive guides, private one-minute preview and legacy Play links', asyn
   for (const path of ['app/#explore', 'install/', '#practice=anulom-vilom']) {
     await phone.goto(url + path)
     await phone.waitForURL((u) => u.pathname === '/app/')
-    assert.match(await phone.innerText('h1'), /Pranatma for Android/)
+    assert.match(await phone.innerText('h1'), /Prāṇātma for Android/)
   }
   await phone.goto(url + 'alternate-nostril-breathing/')
   await phone.click('#start')
@@ -351,7 +351,7 @@ test('Public app, guides and plain text share canonical facts and remain crawlab
 test('Guide titles include common technique names, and reading copies report Android availability', () => {
   for (const [slug, term] of [
     ['alternate-nostril-breathing', 'Anulom Vilom'],
-    ['equal-breathing', 'Sama Vritti'],
+    ['equal-breathing', 'Sama Vṛtti'],
     ['humming-bee-breath', 'Bhramari'],
   ]) {
     const title = read(slug + '/index.html').match(/<title>(.*?)<\/title>/)[1]
@@ -362,7 +362,7 @@ test('Guide titles include common technique names, and reading copies report And
   assert.ok(!full.includes('app/#'))
 })
 
-test('Pranatma links to its Play announcement and the official accounts on every page', () => {
+test('Prāṇātma links to its Play announcement and the official accounts on every page', () => {
   const launch = read('app/index.html')
   assert.ok(launch.includes('December 2026'), 'missing Play announcement')
   assert.ok(!existsSync(dir + '/app/app.js'))

@@ -1,4 +1,4 @@
-# Pranatma · art direction and interaction
+# Prāṇātma · art direction and interaction
 
 ## Keep the place people already know
 

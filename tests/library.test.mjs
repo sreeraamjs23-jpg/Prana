@@ -75,3 +75,16 @@ test('optional variation supplies both sides, rests, no cues after switching to 
   assert.ok(!compilePractice(day, { minutes: 5, paced: true }).phases.some((s) => s.nostril))
   assert.equal(compilePractice(day, { minutes: 5, paced: true, skipOpening: true }).phases[0].kind, 0)
 })
+test('studio classics and all Explore entries have five-second settling and real turn boundaries', () => {
+  for (const item of [...quick, ...standalone]) {
+    const built = compilePractice(item, { paced:true })
+    assert.equal(built.opening, 5)
+    assert.equal(built.phases.at(-1).end, item.minutes * 60)
+  }
+  for (const [mode, seconds] of [['box',[4,4,4,4]],['windDown',[4,7,8]]]) {
+    const item = standalone.find(x=>x.mode===mode)
+    const built = compilePractice(item, { paced:true })
+    assert.deepEqual(built.phases.slice(1,1+seconds.length).map(x=>[x.kind,x.end-x.start]),seconds.map((n,i)=>[i,n]))
+    assert.ok(built.rounds<=4)
+  }
+})

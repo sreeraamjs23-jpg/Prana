@@ -1489,3 +1489,17 @@ article #sampleLink svg {
     margin-block: 8px 0;
   }
 }
+@font-face {
+  font-family: Lora;
+  src: url(fonts/notoserif.ttf);
+  font-weight: 100 900;
+  unicode-range: U+0100-0101,U+012A-012B,U+1E00-1EFF;
+  font-display: swap;
+}
+@font-face {
+  font-family: DM;
+  src: url(fonts/notosans.ttf);
+  font-weight: 100 900;
+  unicode-range: U+0100-0101,U+012A-012B,U+1E00-1EFF;
+  font-display: swap;
+}

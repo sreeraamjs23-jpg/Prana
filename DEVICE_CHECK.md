@@ -1,4 +1,4 @@
-# Pranatma · Android validation card
+# Prāṇātma · Android validation card
 
 **Ready for a device run. No physical results recorded.** Use a dedicated Android 8+ test phone with a current System WebView. Use the Play internal track if available. Earlier preview packages are separate. Only use a test profile. Record build, model, OS, WebView version, refresh rate, renderer and text scale. Leave names and serial numbers out.
 
@@ -8,10 +8,17 @@
 2. Close the app and reopen it. Confirm the character, anchor, Wave and history. Long press the launcher icon after first launch. Try My Path, Studio and Explore. During practice, each must leave your current practice paused and intact.
 3. Open History and tap Revisit. Studio opens a draft. A replay of a prior lesson must not advance the next day. Check the widget’s four entry points and confirm none starts breathing automatically.
 
-4. Read the wellness notice directly on the welcome page and under Settings → Practice. Check the Privacy policy link opens only the public policy in a separate browser. Verify Back restores Pranatma. Offline, check that Privacy & safety remains readable.
+4. Open Safety info on the welcome page and under Settings → Practice. Check the Privacy policy link opens only the public policy in a separate browser. Verify Back restores Prāṇātma. Offline, check that Privacy & safety remains readable.
 
 5. On a real launcher, test pin acceptance, cancellation and unsupported pinning. Check the return from Android. Choose only morning and evening, then test notification denial and grant, clock change and restart. Check that only selected slots post and that a tap opens the correct destination without auto-starting. Reset must cancel pending reminders.
 6. Write and save a private reflection. Reopen History, check its exact text, and verify it never appears in invitations or reminders. After Day 21, check the rotating practice and confirm all 21 lessons remain complete.
+
+### Release 2.0 checks
+
+- Check the entry chime in normal, silent, vibrate-only and muted modes. Tap the splash. Check both character routes, Back, large text, a cutout and rotation.
+- Pin and resize Quick Breath. Check morning, midday and evening images and all four shortcuts. Set a time, expand a notification, use its practice action, then defer another once. Delivery is approximate. Toggle reminders off and confirm no repeat after restart.
+- From Explore check the five-second countdown, Skip settling in, Box and 4-7-8. Verify holds visually without attempting them. Tap Own pace during a hold and ensure all count and haptic cues stop. Check reduced motion and the eyes-closed option separately.
+- Preview an invitation. Verify only the character and path day appear. Cancel the chooser, save the PNG via Files and test the image, caption and URL in a compatible app with a test profile. Never send real history.
 
 ## 2 · Follow a real day
 
@@ -38,7 +45,7 @@ Record pass, fail or untested per section. For a defect include steps, expected 
 Copy this into a private note. Use pass, fail or untested. Include no personal history, phone ID or medical information.
 
 ```text
-Pranatma 1.10.0 (13)
+Prāṇātma 2.0.0 (14)
 Phone model / Android / System WebView
 Refresh rate / renderer / text size
 Clean offline launch / shortcuts / replay

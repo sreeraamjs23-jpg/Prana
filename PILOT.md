@@ -1,4 +1,4 @@
-# Pranatma 1.10.0 · Seven-day pilot
+# Prāṇātma 2.0.0 · Seven-day pilot
 
 **Status — prepared, no participants enrolled.** Use this facilitator guide privately. Only start after the founder approves recruitment, a qualified teacher and clinician have reviewed the planned exercises, and the device safety checks in the release review pass. No public link or tracking service is required.
 
@@ -14,13 +14,13 @@ Record explicit agreement before testing. Declining ends the visit without a rec
 
 ## Day 1 · Find a practice
 
-Start at the welcome screen. Ask the tester to **find the full list of exercises without setting up a profile**. Start the stopwatch when they see the screen. Stop when the library opens. Stay silent for the first ten seconds. Log the time and any assistance. Do not point to the tab.
+Start on Today after a character is chosen. Ask the tester to **find the full list of exercises**. Start the stopwatch when they see the screen. Stop when the library opens. Stay silent for the first ten seconds. Log the time and any assistance. Do not point to the tab.
 
 Then ask them to find a short practice, preview it, and return to the library. Watch for unintended launches or trouble closing a sheet.
 
 ## Day 1 · Try the introduction
 
-Start again from a clean welcome screen. Ask the tester to try the optional introduction, select their own pace and finish the three-breath trial only if comfortable. Begin timing when they can interact. Stop on the first completion screen. A skip, withdrawal or stopped session is never recorded as a completion. Avoid coaching. Note whether they needed help and where they paused.
+Start again from a clean welcome screen. Ask the tester to try the two questions, select their own pace and finish the three-breath trial only if comfortable. Begin timing when they can interact. Stop on the first completion screen. A skip, withdrawal or stopped session is never recorded as a completion. Avoid coaching. Note whether they needed help and where they paused.
 
 After timing, ask them to find their next practice, pause, resume and stop. Ask which controls they would use if a swipe were unavailable. End the test if the app loses progress, blocks stopping or produces unexpected cues after pause.
 
@@ -32,7 +32,7 @@ Offer no streak rewards, prompts or daily reminders. Let participants decide whe
 
 Ask these questions after the observation period, before suggesting that they reopen the app.
 
-- Did you open Pranatma by choice on day seven, before this check-in?
+- Did you open Prāṇātma by choice on day seven, before this check-in?
 - What made you come back or stay away?
 - Where did a tap or swipe do something unexpected?
 - Did anything feel uncomfortable, and was it easy to stop?

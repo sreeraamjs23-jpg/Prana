@@ -1,10 +1,10 @@
-# Pranatma · privacy and safety
+# Prāṇātma · privacy and safety
 
-This notice covers the 1.10.0 Android test build, local HTML build and public website.
+This notice covers the 2.0.0 Android test build, local HTML build and public website.
 
 ## What stays on the device
 
-Optional reflections are stored with each session. Reminders contain only fixed prompts. Reset clears notes and disables reminders. Placement of the Quick Breath widget is controlled by your launcher.
+Optional reflections are stored with each session. Reminder times are saved locally. Reminders contain only fixed prompts and original landscape artwork. The widget uses the local hour and no personal history. Reset clears notes and disables reminders. Placement of the Quick Breath widget is controlled by your launcher.
 
 - The app uses local storage for settings, the last rhythm, a chosen character, duration, morning or evening preference, pace and quiet choices. It saves practice dates, progress through 21 lessons, recent local completion keys to avoid duplicates, and all saved completions including practice source, technique, time, duration, planned pace and optional feeling. There is no automatic expiry. Older versions may already have discarded entries beyond their 100-session limit. History displays 12 at a time with a source filter. A warning appears if local storage fails.
 - Answers and the optional exhale timer are used only during discovery. They are discarded when you leave. There is no microphone, camera, contact or location access. Sound is synthesised on the device. Android supports vibration, optional notification permission, and rescheduling local reminders after reboot. The player blocks WebView network loads.
@@ -13,9 +13,9 @@ Optional reflections are stored with each session. Reminders contain only fixed 
 
 ## Your choices
 
-Settings → Reset local data → Erase local data clears current app records and legacy hold records in that app or browser. Reset other installs separately. Browser clearing, private mode or uninstalling the app can also remove local history. There is no remote backup service from Pranatma.
+Settings → Reset local data → Erase local data clears current app records and legacy hold records in that app or browser. Reset other installs separately. Browser clearing, private mode or uninstalling the app can also remove local history. There is no remote backup service from Prāṇātma.
 
-Following a social link takes you to a third-party service. The site’s share controls provide the public homepage address and a generic invitation. No practice records are added. Previewing an invitation creates the artwork and text locally. It contains no character, date, timing, completion key, answer or feeling. You choose whether to copy, save or share. The device clipboard, downloads, receiving app and anyone you send it to can keep copies outside Pranatma. Resetting the app cannot withdraw those copies.
+Following a social link takes you to a third-party service. The site’s share controls provide the public homepage address and a generic invitation. No practice records are added. Previewing an invitation creates the artwork and text locally. Android invitation images contain your character and path day. They omit dates, timing, notes, answers and feelings. You choose whether to copy, save or share. The device clipboard, downloads, receiving app and anyone you send it to can keep copies outside Prāṇātma. Resetting the app cannot withdraw those copies.
 
 ## Practice safely
 

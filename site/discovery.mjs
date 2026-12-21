@@ -25,8 +25,8 @@ export function channelLinks() {
 
 export const timerAnswers = [
   [
-    'What is Pranatma?',
-    'Pranatma is a free pranayama app for adults, targeting a December 2026 release on Google Play. Try a one-minute breathing exercise on the website. The Android app will include a custom timer and a 21-day path.',
+    'What is Prāṇātma?',
+    'Prāṇātma is a free pranayama app for adults, targeting a December 2026 release on Google Play. Try a one-minute breathing exercise on the website. The Android app will include a custom timer and a 21-day path.',
   ],
   [
     'What is the difference between My Path, Studio and Explore?',
@@ -95,7 +95,7 @@ export async function writeReadingCopies(tab, pages, save, link) {
     pages,
   )
   const intro =
-    '# Pranatma\n\n> Free guided breathing exercises and pranayama for adults. No account or subscription.\n'
+    '# Prāṇātma\n\n> Free guided breathing exercises and pranayama for adults. No account or subscription.\n'
   save(
     'llms.txt',
     intro +

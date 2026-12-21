@@ -2,9 +2,10 @@
     <string name="my_path">My Path</string>
     <string name="studio">Studio</string>
     <string name="explore">Explore</string>
-    <string name="widget_title">Breathe now</string>
-    <string name="widget_b0">Sama Vritti</string>
-    <string name="widget_b1">Long exhale</string>
-    <string name="widget_b2">Anulom Vilom</string>
+    <string name="widget_title">Prāṇātma</string>
+    <string name="widget_b0">Equal</string>
+    <string name="widget_b1">Long\nexhale</string>
+    <string name="widget_b2">Alternate\nsides</string>
     <string name="widget_b3">Resonance</string>
+    <string name="widget_description">A changing landscape, a practice for this time of day and four breathing rhythms.</string>
 </resources>

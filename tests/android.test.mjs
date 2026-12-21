@@ -15,7 +15,11 @@ test('Android build uses generated web assets, same CLI and CI project', () => {
 
 test('Android bridge exposes bounded pulse and routine methods and blocks external navigation', () => {
   const src = read('app/src/main/java/com/pranatma/app/MainActivity.java')
-  assert.equal(src.match(/@JavascriptInterface/g)?.length, 3)
+  assert.equal(src.match(/@JavascriptInterface/g)?.length, 7)
+  assert.match(src, /Intent.ACTION_SEND[\s\S]*Intent.EXTRA_STREAM[\s\S]*Intent.EXTRA_TEXT/)
+  assert.match(src, /FLAG_GRANT_READ_URI_PERMISSION/)
+  assert.match(read("app/src/main/AndroidManifest.xml"), /CardProvider[\s\S]*android:exported="false"[\s\S]*android:grantUriPermissions="true"/)
+  assert.match(read("app/src/main/java/com/pranatma/app/CardProvider.java"), /MODE_READ_ONLY/)
   assert.match(src, /void pulse\(String/)
   assert.doesNotMatch(src, /JSONArray/)
   assert.match(src, /setAllowFileAccess\(false\)/)
@@ -69,10 +73,10 @@ test('pocket launcher uses explicit destinations and handles fresh and running s
   assert.match(read('app/src/main/assets/path.js'), /not a medical device/)
   assert.match(read('app/src/main/res/drawable/ic_fg.xml'), /C/)
 })
-test('first Play upload has one permanent Pranatma identity for app, shortcuts and widget', () => {
+test('first Play upload has one permanent Prāṇātma identity for app, shortcuts and widget', () => {
   const build = read('app/build.gradle')
   for (const key of ['namespace', 'applicationId']) assert.ok(build.includes(key + " = 'com.pranatma.app'"))
-  assert.ok(build.includes("appLabel: 'Pranatma'"))
+  assert.ok(build.includes("appLabel: 'Prāṇātma'"))
   assert.match(read('app/src/main/java/com/pranatma/app/BreathWidget.java'), /pranatma:\/\/preset\//)
   assert.match(read('app/vite.config.ts'), /PranatmaFactory/)
   assert.equal(JSON.parse(read('app/package.json')).name, '@factory/pranatma')
@@ -85,4 +89,21 @@ test('local reminders are optional and widget placement uses launcher consent', 
   assert.ok(reminder.includes('AlarmManager.RTC'))
   assert.ok(reminder.includes('PendingIntent.FLAG_IMMUTABLE'))
   assert.doesNotMatch(reminder, /setExact/)
+})
+test('home screen and reminders reuse three offline scenes and support resize and a single deferral',()=>{
+  const src = read('app/src/main/java/com/pranatma/app/BreathWidget.java')
+  const reminder = read('app/src/main/java/com/pranatma/app/Reminders.java')
+  assert.match(src,/onAppWidgetOptionsChanged/)
+  assert.match(src,/setImageViewBitmap/)
+  assert.match(reminder,/BigPictureStyle/)
+  assert.match(reminder,/setOnlyAlertOnce\(true\)/)
+  assert.match(reminder,/setShowBadge\(false\)/)
+  assert.match(reminder,/if \(!deferred\)/)
+  assert.match(reminder,/alarms.cancel\(later/)
+  assert.match(reminder,/VISIBILITY_PRIVATE/)
+  for(const name of ['morning','midday','evening']) {
+    const art=readFileSync('app/src/main/assets/'+name+'.webp')
+    assert.equal(art.toString('ascii',8,12),'WEBP')
+    assert.ok(art.length<150000)
+  }
 })

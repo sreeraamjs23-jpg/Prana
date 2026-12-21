@@ -1,4 +1,4 @@
-# Pranatma — Breath Studio
+# Prāṇātma — Breath Studio
 
 A free Android breathing guide with a visual timer, guided pranayama and 21 daily lessons. The public website offers a [custom breathing timer](https://pranatma.com/breathing-timer/) with adjustable counts, an own-pace option and [eight practice guides](https://pranatma.com/#exercises).
 
@@ -23,17 +23,17 @@ Use a current browser or up-to-date Android System WebView. The app bundles both
 
 ## Character Discovery
 
-Choose **Breathe now** for a quiet, uncounted practice. **Explore practices** opens the full library. Skip the whole introduction or individual prompts, or browse the six portraits directly. Reopen the experience from the brand at top left or the character card in Settings → Practice. From a saved character use Choose another → Start discovery again. The web entries `#discover` and `#characters` open the introduction and gallery.
+Choose **Find my character** to answer two questions, or browse all six portraits directly. Confirm your choice on the reveal screen to start. To change it later, tap the brand or your portrait.
 
 The ember records only the time between touch and release or two taps. Cancelling, leaving the screen or switching apps discards it. Your intention selects the suggested character, with the first prompt as a fallback. You can override it. The app saves no individual answers or ember samples. Your preferred daily time is saved for My Path.
 
-**Follow easy counts** offers three in/out pairs lasting 18, 21 or 24 seconds, depending on the character. Own pace and unsure use a still guide with no countdown. Confirm when you have taken three breaths, or stop early without marking a completion. The first completed trial earns a Spark. Morning and Evening are optional local preferences with no notifications.
+**Follow easy counts** offers three in/out pairs lasting 18, 21 or 24 seconds, depending on the character. Own pace and unsure use a gently moving guide with no countdown. Confirm when you have taken three breaths, or stop early without marking a completion. The first completed trial earns a Spark. Morning and Evening are optional local preferences with no notifications.
 
 ## Finding your way
 
 Tap the brand or the main portrait for your profile, settings, history or a short guide. Studio is for your own rhythm. Explore offers quick breaks and techniques. Both record completed practice without advancing the daily programme. All three areas share My Path → History. Optional post-session feelings stay local. Earlier sessions with unknown origin are labelled Earlier.
 
-Tap the colour swatch in Studio or use Settings → Display to choose one of five Bloom colours. Opening these settings pauses your session. Settings → Sound has eight synthesised cues and vibration with three strengths plus Off. Actual amplitude varies by device. The Android validation card is in DEVICE_CHECK.md.
+Tap the colour swatch in Studio or use Settings → Display to choose five initial Bloom colours and the extra palettes earned at 3, 7 and 14 practice days. Opening these settings pauses your session. Settings → Sound has eight synthesised cues and vibration with three strengths plus Off. Actual amplitude varies by device. The Android validation card is in DEVICE_CHECK.md.
 
 The Sanskrit words paired with each portrait are creative associations. They have no diagnostic meaning.
 
@@ -51,20 +51,24 @@ The first finished trial or daily session earns day one. Completing a daily prac
 
 Open `#path`, `#studio` or `#explore` directly in the web build. A link such as `#practice=quiet-noise` opens a preview that waits for Begin. Explore offers one quiet minute, five short practices and five techniques. You can try counts once without changing your default. All eleven are available before discovery.
 
-After practice, preview an anonymous invitation. Copy the text, share text when supported or save a vertical PNG in a browser. Android offers the preview and text copy. Read [Privacy and safety](PRIVACY.md) for storage, deletion and sharing details.
+After practice, preview a 1080 × 1920 invitation with your character and path day. Android opens a chooser or a file picker. Web sharing depends on browser support. Download and link copy are available separately. Read [Privacy and safety](PRIVACY.md).
 
 The original invitations and practice compiler are in `app/library.mts`. Local date and migration logic lives in `app/progress.mts`. The interface and postcard renderer are in `app/src/main/assets/path.js`.
 
 ## First Studio practice
 
-1. Sit somewhere comfortable. Choose Settings → Practice → Follow easy counts to try **Sama Vritti** for ten gentle cycles, four seconds in and four seconds out. Stop if the timing feels uncomfortable. You can shorten the counts in **Studio**.
-2. Tap the practice title to choose a technique. Tap its description for instructions. Switch between Bloom and Wave during a counted practice. The moon dims the screen. The right opens Studio before you begin and stops an active session.
+1. Sit somewhere comfortable. Choose Settings → Practice → Follow easy counts to try **Sama Vṛtti** for ten gentle cycles, four seconds in and four seconds out. Stop if the timing feels uncomfortable. You can shorten the counts in **Studio**.
+2. Tap the practice title to choose a technique. Tap its description for instructions. Switch between Bloom, Orb and Wave during a counted practice. The moon dims the screen. The right opens Studio before you begin and stops an active session.
 3. Tap the centre to pause or resume. Swipe sideways on a counted guide to change views without pausing. Swipe up or down for volume. Tap the moon to dim, tap the dimmed screen to wake and tap the square to end. A second Back while paused asks before ending.
 4. Open **My Path → History** for recent sessions or **Explore → Practice guide** for background and safety guidance. Settings includes sound, light mode, haptics, Sanskrit labels and a reduced-motion option. Quiet practice disables sound and humming. The system's reduced-motion preference takes priority.
 
 A minute target includes the last full cycle. For example, a one-minute target in Anulom Vilom takes 64 seconds. Switching tabs or putting the app in the background pauses the timer. Slider edits create a custom inhale and exhale from 3 to 6 seconds each in half-second steps, without technique-specific cues.
 
+Box and 4-7-8 have fixed counts and optional holds. Studio offers up to four cycles. Use your own pace to stop following counts. Settings → Sound includes optional eyes-closed guidance.
+
 ## Android
+
+The Quick Breath widget changes its artwork and shortcut by local time. Tap the landscape to open My Path, One quiet minute or Lights Low. Four rhythm shortcuts remain available. Resize vertically to see the extra cue. The widget receives no profile data. Choose a morning, midday or evening time for optional silent reminders. Android may delay them. Expand a reminder to defer it once. No network, exact alarm or storage permission is used.
 
 Use a POSIX shell with JDK 21, Android SDK platform 36, build-tools 36.0.0, platform-tools and unzip. Set JAVA_HOME and ANDROID_HOME. Use a current Chromium browser in /usr/bin, set CHROMIUM_PATH to your browser executable, or install Playwright Chromium as in the checked-in workflow. After `npm ci`, run the full local and CI pipeline with the following command.
 
@@ -74,7 +78,7 @@ npm run check
 
 This runs ESLint, strict TypeScript for new packages and app entry, a JavaScript check for rhythm.js, Gradle assembly and Android lint, Node unit checks, offline browser scenarios, an APK contents check, a static site build, link and metadata validation and a Chromium check of the one-minute preview and release links. Vite builds the shared code as a local script for the WebView. The Gradle pre-build task stages it together with the app assets. CI uses this same project. Run `npm run build` to rebuild an APK before running tests independently. Use `npm run build:web` followed by `npm test` for the browser and unit checks alone.
 
-The debug package at `app/build/outputs/apk/debug/app-debug.apk` is labelled Pranatma Preview and uses `com.pranatma.app.preview`. The first Play application ID is `com.pranatma.app`. Earlier packages stay separate, including their on-device history. Independently built debug APKs may have different signing keys. Never distribute a debug APK as a release.
+The debug package at `app/build/outputs/apk/debug/app-debug.apk` is labelled Prāṇātma Preview and uses `com.pranatma.app.preview`. The first Play application ID is `com.pranatma.app`. Earlier packages stay separate, including their on-device history. Independently built debug APKs may have different signing keys. Never distribute a debug APK as a release.
 
 ## Development
 

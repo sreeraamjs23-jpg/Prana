@@ -1,5 +1,6 @@
 package com.pranatma.app;
 import android.app.Activity;
+import android.net.Uri;
 import android.content.Intent;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
@@ -17,7 +18,72 @@ import android.window.OnBackInvokedDispatcher;
 public class MainActivity extends Activity {
     WebView w;
     private int pendingChoices;
+    private static final int SAVE_CARD = 61;
+    private Uri pendingCard;
+
+    private void cardError() {
+        runOnUiThread(() -> android.widget.Toast.makeText(this,
+                "Couldn’t export the image. Try Copy Invite Link.", android.widget.Toast.LENGTH_LONG).show());
+    }
+
+    @SuppressWarnings("deprecation")
+    private void presentCard(Uri card, String text, boolean save) {
+        if (isFinishing() || isDestroyed()) return;
+        try {
+            if (save) {
+                pendingCard = card;
+                startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("image/png")
+                    .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, "Prāṇātma.png"), SAVE_CARD);
+            } else {
+                Intent send = new Intent(Intent.ACTION_SEND).setType("image/png")
+                    .putExtra(Intent.EXTRA_STREAM, card).putExtra(Intent.EXTRA_TEXT, text)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                send.setClipData(android.content.ClipData.newUri(getContentResolver(), "Prāṇātma", card));
+                startActivity(Intent.createChooser(send, "Share Prāṇātma"));
+            }
+        } catch (RuntimeException e) { cardError(); }
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code != SAVE_CARD) return;
+        Uri source = pendingCard;
+        pendingCard = null;
+        if (result != RESULT_OK || data == null || data.getData() == null) return;
+        if (source == null) { cardError(); return; }
+        new Thread(() -> {
+            try (java.io.InputStream input = getContentResolver().openInputStream(source);
+                 java.io.OutputStream output = getContentResolver().openOutputStream(data.getData())) {
+                if (input == null || output == null) throw new java.io.IOException();
+                byte[] buffer = new byte[16384];
+                for (int n; (n = input.read(buffer)) != -1;) output.write(buffer, 0, n);
+            } catch (java.io.IOException | RuntimeException e) { cardError(); }
+        }).start();
+    }
+
     class Bridge {
+        @JavascriptInterface public void exportCard(String data, String text, boolean save) {
+            String prefix = "data:image/png;base64,";
+            if (data == null || text == null || text.length() > 512 || data.length() > 6000000
+                    || !data.startsWith(prefix + "iVBORw0KGgo")) { cardError(); return; }
+            try {
+                byte[] png = android.util.Base64.decode(data.substring(prefix.length()), android.util.Base64.DEFAULT);
+                Uri card = CardProvider.store(MainActivity.this, png);
+                runOnUiThread(() -> presentCard(card, text, save));
+            } catch (java.io.IOException | RuntimeException e) { cardError(); }
+        }
+        @JavascriptInterface public boolean soundAllowed() {
+            android.media.AudioManager audio = getSystemService(android.media.AudioManager.class);
+            return audio != null && audio.getRingerMode() == android.media.AudioManager.RINGER_MODE_NORMAL
+                    && audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) > 0;
+        }
+        @JavascriptInterface public int reminderMinute(int slot) {
+            return Reminders.minute(MainActivity.this, slot);
+        }
+        @JavascriptInterface public void setTimes(int morning, int midday, int evening) {
+            Reminders.times(MainActivity.this, morning, midday, evening);
+        }
         @JavascriptInterface public int routine() {
             android.appwidget.AppWidgetManager widgets = android.appwidget.AppWidgetManager.getInstance(MainActivity.this);
             int state = Reminders.choices(MainActivity.this);
@@ -35,7 +101,7 @@ public class MainActivity extends Activity {
                         android.appwidget.AppWidgetManager.getInstance(MainActivity.this).requestPinAppWidget(
                             new android.content.ComponentName(MainActivity.this, BreathWidget.class), null, null);
                     } catch (IllegalStateException | SecurityException ignored) {
-                        hint("Long press Home and choose Widgets, then Pranatma.");
+                        hint("Long press Home and choose Widgets, then Prāṇātma.");
                     }
                 } else if (choice != 0 && Build.VERSION.SDK_INT >= 33 &&
                         checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -87,10 +153,10 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        getWindow().setStatusBarColor(Color.parseColor("#09121D"));
-        getWindow().setNavigationBarColor(Color.parseColor("#09121D"));
+        getWindow().setStatusBarColor(Color.parseColor("#07090F"));
+        getWindow().setNavigationBarColor(Color.parseColor("#07090F"));
         w = new WebView(this);
-        w.setBackgroundColor(Color.parseColor("#09121D"));
+        w.setBackgroundColor(Color.parseColor("#07090F"));
         WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
         // Android packaged assets are available even with filesystem access disabled.
@@ -115,7 +181,7 @@ public class MainActivity extends Activity {
         });
         // Leave room for the status and navigation bars on edge-to-edge Android.
         FrameLayout frame = new FrameLayout(this);
-        frame.setBackgroundColor(Color.parseColor("#09121D"));
+        frame.setBackgroundColor(Color.parseColor("#07090F"));
         frame.addView(w);
         if (Build.VERSION.SDK_INT >= 35) {
             frame.setOnApplyWindowInsetsListener((view, insets) -> {

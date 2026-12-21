@@ -1,7 +1,7 @@
-# Pranatma · launch guide
+# Prāṇātma · launch guide
 
 **Release status**
-The public site at https://pranatma.com/ contains the adjustable timer, eight playable guides and short film. The /app/ page announces Pranatma for Android. Replace it with the verified Google Play destination after the listing goes live.
+The public site at https://pranatma.com/ contains the adjustable timer, eight playable guides and short film. The /app/ page announces Prāṇātma for Android. Replace it with the verified Google Play destination after the listing goes live.
 
 ## 1 · Public address
 
@@ -42,7 +42,7 @@ If the founder later requests a move to GitHub Pages, put the extracted files, i
 
 ## 4 · Android is a separate release
 
-The test APK installs as com.pranatma.app.preview. Keep it for device validation. The release bundle uses com.pranatma.app, code 13. Confirm application ID ownership and version code availability in the intended Play account. Confirm Play eligibility, any required testing track and fees before proceeding. No paid services have been authorised.
+The test APK installs as com.pranatma.app.preview. Keep it for device validation. The release bundle uses com.pranatma.app, code 14. Confirm application ID ownership and version code availability in the intended Play account. Confirm Play eligibility, any required testing track and fees before proceeding. No paid services have been authorised.
 
 ```sh
 ./gradlew --project-cache-dir .gradle/factory :app:bundleRelease :app:lintRelease --console=plain
@@ -60,7 +60,7 @@ Use the [25-second vertical film](https://pranatma.com/pranatma.mp4), [poster](h
 >
 > Follow the light for two breaths, or ignore the count. If it feels uncomfortable, stop.
 >
-> I built Pranatma so you can take a minute without signing up. Try the timer in my bio and choose “My own pace” if you prefer breathing without a count.
+> I built Prāṇātma so you can take a minute without signing up. Try the timer in my bio and choose “My own pace” if you prefer breathing without a count.
 
 ### YouTube Short
 
@@ -84,7 +84,7 @@ Use the [25-second vertical film](https://pranatma.com/pranatma.mp4), [poster](h
 
 > A minute fits ten breaths if you count three seconds in and three out. Add one second to each exhale and something interesting happens. Eight breaths take 56 seconds. The timer has four seconds left.
 >
-> Starting another inhale would mean cutting off the next exhale. So Pranatma lets the counts disappear. You spend the last few seconds breathing however you like.
+> Starting another inhale would mean cutting off the next exhale. So Prāṇātma lets the counts disappear. You spend the last few seconds breathing however you like.
 >
 > You can [try the longer exhale](https://pranatma.com/breathing-timer/) by choosing three seconds in and four out. If the count gets in your way, switch to your own pace. Stop if you feel uncomfortable.
 >

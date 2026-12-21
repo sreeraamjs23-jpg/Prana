@@ -162,7 +162,7 @@ const notes = {
     'Choose a small ritual to carry into tomorrow.',
   ],
 }
-type Mode = 'natural' | 'equal' | 'soft' | 'sides' | 'hum' | 'short' | 'resonance'
+type Mode = 'natural' | 'equal' | 'soft' | 'sides' | 'hum' | 'short' | 'resonance' | 'box' | 'windDown'
 type Entry = {
   id: string
   title: string
@@ -258,7 +258,7 @@ export const standalone: Entry[] = [
   },
   {
     id: 'sama-vritti',
-    title: 'Sama Vritti',
+    title: 'Sama Vṛtti',
     minutes: 2,
     mode: 'equal',
     symbol: 'architect',
@@ -301,8 +301,18 @@ export const standalone: Entry[] = [
     prompt:
       'A slower equal rhythm. Keep each breath light. Switch to your own pace if the count feels long.',
   },
+  {
+    id: 'box', title: 'Sama Vṛtti · Box Breath', symbol: 'architect', mode: 'box', minutes: 1,
+    prompt: 'Box breathing · Inhale, hold, exhale, pause for four counts each. Skip holds if uncomfortable. Choose your own pace anytime.',
+  },
+  {
+    id: 'wind-down', title: '4-7-8 Wind-Down · Viṣama Vṛtti', symbol: 'spark', mode: 'windDown', minutes: 1,
+    prompt: 'Inhale for 4, hold for 7, exhale gently for 8. Never strain to finish a count. Choose your own pace anytime.',
+  },
 ]
 export const modes: Record<Mode, string> = {
+  box: '4 · 4 · 4 · 4',
+  windDown: '4 · 7 · 8',
   natural: 'Natural breathing',
   soft: '3s in · 4s out',
   short: '3s in · 3s out',
@@ -312,6 +322,8 @@ export const modes: Record<Mode, string> = {
   resonance: '5.5s in · 5.5s out',
 }
 const counts: Record<Mode, number[]> = {
+  box: [4, 4, 4, 4],
+  windDown: [4, 7, 8],
   natural: [],
   soft: [3, 4],
   short: [3, 3],
@@ -360,7 +372,7 @@ export function compilePractice(item: Entry, options: Options) {
     })
     time += seconds
   }
-  const opening = options.skipOpening ? 0 : minutes >= 5 ? 30 : minutes === 1 ? 5 : 10
+  const opening = options.skipOpening ? 0 : item.day && minutes >= 5 ? 30 : 5
   add(opening, 'Settle')
   const lengths = counts[mode]
   const span = lengths.reduce((a, b) => a + b, 0)
@@ -375,7 +387,7 @@ export function compilePractice(item: Entry, options: Options) {
         add(
           seconds,
           '',
-          i % 2 === 0 ? 0 : 2,
+          mode === 'box' || mode === 'windDown' ? i : i % 2 === 0 ? 0 : 2,
           mode === 'sides' ? ['left', 'right', 'right', 'left'][i] : '',
         ),
       )
