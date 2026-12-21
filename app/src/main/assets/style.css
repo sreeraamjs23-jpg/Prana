@@ -2996,3 +2996,17 @@ body.immersive {--nav:0px}
   #dailySetup .slot small {font-size:11px}
   .slot input[type=time] {max-width:116px;font-size:14px}
 }
+#showShelf,#trophy {color:var(--ac);gap:10px}
+.shelf {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 4px}
+.shelf button {flex-direction:column;gap:4px;font-size:13px;color:var(--ac);border-bottom:1px solid var(--edge);padding-bottom:8px}
+.shelf img,.shelf span {width:min(18vw,82px);aspect-ratio:1;display:grid;place-items:center;font-size:30px}
+.shelf button:disabled {opacity:.46}
+.award {text-align:center}
+.award img {display:block;width:min(48vw,29dvh);margin:10px auto;filter:drop-shadow(0 0 22px #ffac313b);animation:ignite .85s both}
+.award .cup {width:min(66vw,34dvh);background:radial-gradient(closest-side,#ffbd4b33,transparent)}
+.award h2 {font:500 clamp(20px,5vw,28px) Lora,serif;text-transform:none;letter-spacing:0;color:var(--ac);margin:0}
+.award p {font-size:15px;line-height:1.45}
+@media (orientation:landscape) and (max-height:500px) {
+  .award img,.award .cup {float:left;width:30%;margin-right:10px}
+  .award .wide {width:60%}
+}

@@ -1,6 +1,6 @@
 # Prāṇātma · privacy and safety
 
-This notice covers the 2.0.0 Android test build, local HTML build and public website.
+This notice covers the 2.1.0 Android test build, local HTML build and public website.
 
 ## What stays on the device
 
@@ -15,7 +15,7 @@ Optional reflections are stored with each session. Reminder times are saved loca
 
 Settings → Reset local data → Erase local data clears current app records and legacy hold records in that app or browser. Reset other installs separately. Browser clearing, private mode or uninstalling the app can also remove local history. There is no remote backup service from Prāṇātma.
 
-Following a social link takes you to a third-party service. The site’s share controls provide the public homepage address and a generic invitation. No practice records are added. Previewing an invitation creates the artwork and text locally. Android invitation images contain your character and path day. They omit dates, timing, notes, answers and feelings. You choose whether to copy, save or share. The device clipboard, downloads, receiving app and anyone you send it to can keep copies outside Prāṇātma. Resetting the app cannot withdraw those copies.
+Following a social link takes you to a third-party service. The site’s share controls provide the public homepage address and a generic invitation. No practice records are added. Previewing an invitation creates the artwork and text locally. Android invitation images contain your character and path day. Award images show the shield or trophy and course progress. They omit dates, timing, notes, answers and feelings. You choose whether to copy, save or share. The device clipboard, downloads, receiving app and anyone you send it to can keep copies outside Prāṇātma. Resetting the app cannot withdraw those copies.
 
 ## Practice safely
 

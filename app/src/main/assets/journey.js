@@ -378,10 +378,11 @@ const journey = (() => {
     <h1 id="journeyTitle">Three breaths together</h1><p>Let your breath settle.</p></div>
     <div class="journey-actions">${button('keepPace', 'Keep this pace', 'primary wide')}${button('easier', 'Go easier · Use my own pace', 'link')}</div>`
     trail.offerShare($('journeyBody').querySelector('.journey-actions'))
-    $('keepPace').onclick = leave
+    const close = () => leave(earnedSpark ? () => shelf.reveal(1) : undefined)
+    $('keepPace').onclick = close
     $('easier').onclick = () => {
       storePath({ paced: false })
-      leave()
+      close()
     }
   }
   function init() {

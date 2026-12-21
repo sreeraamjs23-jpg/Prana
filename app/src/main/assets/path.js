@@ -163,6 +163,12 @@ const trail = (() => {
             .join('')}`
         : ''
     }`
+    const collection = document.createElement('button')
+    collection.id = 'showShelf'
+    collection.className = 'wide chip'
+    collection.textContent = 'My shelf · ' + shelf.count() + ' / 21'
+    collection.onclick = shelf.show
+    $('calendar').prepend(collection)
     for (const chapter of $('calendar').querySelectorAll('.chapter')) {
       chapter.ontoggle = () => {
         if (chapter.open)
@@ -323,14 +329,17 @@ const trail = (() => {
       `<p class="note">${report} · ${clock(seconds)}</p><button id="done" class="primary wide">Keep this pace</button>`
     offerShare($('details'))
     modal('details', 'Practice complete')
-    $('done').onclick = () => sheet.close()
+    $('done').onclick = () => {
+      if (n > prior) shelf.reveal(n === 21 ? 0 : n)
+      else sheet.close()
+    }
   }
   const { APP_SHARE_URL } = PranatmaFactory
   const invitation = 'Take a quiet minute with me on Prāṇātma.'
-  async function postcard() {
+  async function postcard(day) {
     const c = character()
     const ember = new Image()
-    ember.src = art(c?.id || 'ember', c?.color || '#ffbf68')
+    ember.src = day !== undefined ? shelf.art(day) : art(c?.id || 'ember', c?.color || '#ffbf68')
     await Promise.all([ember.decode(), document.fonts.load('500 86px Lora', 'Prāṇātma'),
       document.fonts.load('500 42px DM', 'Prāṇātma')])
     const paper = document.createElement('canvas')
@@ -368,7 +377,8 @@ const trail = (() => {
       ctx.fillStyle = color
       ctx.fill()
     }
-    ctx.drawImage(ember, 160, 316, 760, 760)
+    if (day === undefined) ctx.drawImage(ember, 160, 316, 760, 760)
+    else ctx.drawImage(ember, 214, 350, 652, 652)
     ctx.save()
     ctx.translate(540, 167)
     ctx.strokeStyle = '#ffd18d'
@@ -387,12 +397,20 @@ const trail = (() => {
       ctx.fillText(value, 540, y, 980)
     }
     line('Prāṇātma', 294, '500 86px Lora')
-    line(c?.name || 'A moment of quiet', 1080, '500 61px Lora')
-    line('✧   DAY ' + Math.min(21, Math.max(1, pathChoice.lessons.length)) + '   ✧', 1165, '500 40px DM', '#ffd18d')
-    line('Take a quiet', 1395, '500 104px Lora')
-    line('minute with me', 1516, '500 104px Lora')
-    line('Sit somewhere safe. Soften your shoulders.', 1660, '42px DM')
-    line('Breathe at your own pace.', 1720, '42px DM')
+    if (day !== undefined) {
+      line(shelf.name(day), 1080, '500 66px Lora')
+      line(day ? 'DAY ' + day + '   /   21' : '21 DAYS COMPLETE', 1165, '500 40px DM', '#ffd18d')
+      line(day ? 'I made time' : 'I came back', 1400, '500 100px Lora')
+      line(day ? 'for a breath.' : 'for 21 days.', 1524, '500 100px Lora')
+      line('Join me for a quiet minute.', 1700, '46px DM')
+    } else {
+      line(c?.name || 'A moment of quiet', 1080, '500 61px Lora')
+      line('✧   DAY ' + Math.min(21, Math.max(1, pathChoice.lessons.length)) + '   ✧', 1165, '500 40px DM', '#ffd18d')
+      line('Take a quiet', 1395, '500 104px Lora')
+      line('minute with me', 1516, '500 104px Lora')
+      line('Sit somewhere safe. Soften your shoulders.', 1660, '42px DM')
+      line('Breathe at your own pace.', 1720, '42px DM')
+    }
     line(APP_SHARE_URL, 1830, '500 42px DM', '#ffd18d')
     return paper.toDataURL('image/png')
   }
@@ -402,15 +420,17 @@ const trail = (() => {
     b.id = 'previewInvite'
     b.className = 'chip wide'
     b.textContent = 'Preview an invitation'
-    b.onclick = share
+    b.onclick = () => share()
     container.append(b)
   }
-  async function share() {
+  async function share(day) {
+    const award = day !== undefined
+    const text = award ? (day ? 'Day ' + day + ' · I earned the ' + shelf.name(day) + ' shield on Prāṇātma.' : 'I completed the 21-day path on Prāṇātma!') : invitation
     $('details').innerHTML = `
-      <img id="postcard" alt="Your character and path day over golden hills" hidden>
-      <p class="note">The image includes your character and path day.</p>
-      <textarea id="inviteText" rows="2" aria-label="Invitation" readonly>${invitation} ${APP_SHARE_URL}</textarea>
-      <button class="primary wide" id="sendText" hidden>Share invitation</button>
+      <img id="postcard" alt="${award ? shelf.name(day) : 'Your character and path day'} over golden hills" hidden>
+      <p class="note">${award ? 'Only your award and progress appear on the card.' : 'The image includes your character and path day.'}</p>
+      <textarea id="inviteText" rows="2" aria-label="Invitation" readonly>${text} ${APP_SHARE_URL}</textarea>
+      <button class="primary wide" id="sendText" hidden>${award ? 'Share award' : 'Share invitation'}</button>
       <a class="chip wide" id="saveArt" download="Prāṇātma.png" hidden>Download Image</a>
       <button class="chip wide" id="copyInvite">Copy Invite Link</button>
       <p class="fine" role="status" id="shareStatus">🔒 Stored privately on this device</p>`
@@ -428,7 +448,7 @@ const trail = (() => {
       }
     }
     try {
-      const src = await postcard()
+      const src = await postcard(day)
       if (!card.isConnected) return
       card.src = src
       card.hidden = download.hidden = false
@@ -445,7 +465,7 @@ const trail = (() => {
         if (!navigator.share || !navigator.canShare) return
         const bytes = Uint8Array.from(atob(src.split(',')[1]), ch => ch.charCodeAt(0))
         const files = [new File([bytes], 'Prāṇātma.png', { type: 'image/png' })]
-        const payload = { files, title: 'Prāṇātma', text: invitation, url: APP_SHARE_URL }
+        const payload = { files, title: 'Prāṇātma', text, url: APP_SHARE_URL }
         if (!navigator.canShare(payload)) return
         send.hidden = false
         send.onclick = async () => {
@@ -473,7 +493,7 @@ const trail = (() => {
         !document.hidden &&
         tab === 'practice' &&
         !session &&
-        !sheet.open &&
+        (!sheet.open || $('details').querySelector('.award, .shelf')) &&
         !$('discovery').open &&
         (shownDay !== localDay() || shownHour !== new Date().getHours())
       ) {
@@ -519,5 +539,5 @@ const trail = (() => {
     changeTab('explore')
     preview(lookup(id))
   }
-  return { init, home, explore, openBreak, title, revisit, finish, offerShare }
+  return { init, home, explore, openBreak, title, revisit, finish, offerShare, shareAward: share }
 })()

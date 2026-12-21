@@ -1,4 +1,4 @@
-# Prāṇātma 2.0.0 · Seven-day pilot
+# Prāṇātma 2.1.0 · Seven-day pilot
 
 **Status — prepared, no participants enrolled.** Use this facilitator guide privately. Only start after the founder approves recruitment, a qualified teacher and clinician have reviewed the planned exercises, and the device safety checks in the release review pass. No public link or tracking service is required.
 

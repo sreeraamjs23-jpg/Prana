@@ -1,10 +1,10 @@
-# Prāṇātma 2.0.0 · Release review
+# Prāṇātma 2.1.0 · Release review
 
 **Website live · Android store release pending.** The public guides and Android announcement are at https://pranatma.com/ The test APK, unsigned bundle and private planning documents are excluded from that deployment. No participant has been enrolled and no store submission has been made. The exercise instructions, physical device behaviour and voluntary return rate remain unverified.
 
 ## Build evidence
 
-The Play candidate uses `com.pranatma.app`, version 2.0.0 (14), minimum API 26, target API 36. Debug uses `com.pranatma.app.preview`. This is a new package. Earlier installations and their private histories remain separate.
+The Play candidate uses `com.pranatma.app`, version 2.1.0 (15), minimum API 26, target API 36. Debug uses `com.pranatma.app.preview`. This is a new package. Earlier installations and their private histories remain separate.
 
 - The release kit contains the signed AAB, a universal device APK generated from that bundle, and separate private signing material. Never add them to this repository. Back up the upload key and its password separately. Let Google manage the app signing key. The distribution signature may differ from the sideload signature, so test from Play using a clean profile.
 - Check eligibility before the first upload. [Google’s account requirements](https://support.google.com/googleplay/android-developer/answer/13634885) require an organization account for health apps. The [health app categories](https://support.google.com/googleplay/android-developer/answer/13996367) cover wellness tracking. Confirm the right enrollment with Play support. Declare the relaxation functionality accurately.
@@ -35,4 +35,4 @@ Read PILOT.md and use a private copy of PILOT_BLANK.csv. Report each of the two 
 
 ## Verified in this workspace
 
-All 111 automated checks passed, including 35 logic and Android contract checks, 61 offline browser scenarios, two APK checks and 13 website checks. A history regression test retained 122 sessions across reload, including a newly completed Studio practice and its optional feeling. The test suite covers phone and landscape layout, gesture cancellation, one-tap pause, Back, preset interruption, next-day refresh and intentional deletion. The earlier web upgrade rehearsal covered the previous branding. No physical Android installation or performance measurement has been completed.
+All 112 automated checks passed, including 35 logic and Android contract checks, 62 offline browser scenarios, two APK checks and 13 website checks. A history regression test retained 122 sessions across reload, including a newly completed Studio practice and its optional feeling. The test suite covers phone and landscape layout, gesture cancellation, one-tap pause, Back, preset interruption, next-day refresh and intentional deletion. The earlier web upgrade rehearsal covered the previous branding. No physical Android installation or performance measurement has been completed.

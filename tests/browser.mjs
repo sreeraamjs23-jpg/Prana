@@ -1585,3 +1585,40 @@ test('reminder setup previews the selected scene and saves three local wall cloc
   assert.match(state[0],/^(morning|midday|evening)\.webp$/)
   assert.deepEqual(state.slice(1),['evening.webp',[[480,780,1275],4]])
 })
+test('shield shelf rewards each course day, keeps the trophy across repeats and exports no reflection', async t=>{
+  const lessons=Array.from({length:20},(_,i)=>'2025-02-'+String(i+1).padStart(2,'0'))
+  const p=await returning(t,{version:2,lessons})
+  const state=await p.evaluate(()=>{
+    const click=id=>document.getElementById(id).click()
+    click('showMap')
+    click('showShelf')
+    const before=document.querySelectorAll('[data-shield]:enabled').length
+    click('dismiss')
+    click('showToday')
+    click('planDay')
+    click('minute1')
+    click('beginPlan')
+    window.frame(60000)
+    document.getElementById('reflection').value='private thought'
+    click('saveReflection')
+    click('done')
+    const trophy=document.querySelector('.award h2').textContent
+    click('viewShelf')
+    const designs=new Set(Array.from(document.querySelectorAll('[data-shield] img'),img=>img.src))
+    click('trophy')
+    click('shareAward')
+    return [before,trophy,designs.size]
+  })
+  assert.deepEqual(state,[20,'The Constellation Cup',21])
+  await p.waitForSelector('#postcard:not([hidden])',{timeout:5000})
+  assert.doesNotMatch(await p.locator('#details').innerText(),/private thought/)
+  assert.match(await p.locator('#inviteText').inputValue(),/21/)
+  await p.evaluate(()=>{
+    for(const id of ['dismiss','repeatPath','confirmRepeat','showMap','showShelf']) document.getElementById(id).click()
+  })
+  assert.equal(await p.locator('[data-shield]:enabled').count(),21)
+  await p.locator('[data-shield="7"]').dispatchEvent('click')
+  await p.locator('#shareAward').dispatchEvent('click')
+  await p.waitForSelector('#postcard:not([hidden])',{timeout:5000})
+  assert.match(await p.locator('#inviteText').inputValue(),/Day 7/)
+})

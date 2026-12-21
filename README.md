@@ -89,3 +89,7 @@ The debug package at `app/build/outputs/apk/debug/app-debug.apk` is labelled Pr�
 - `guide.js` draws the orb texture on setup and theme changes. Bloom builds six folds using app/folds.mts and app/bloom.ts. The wave and both orbs sample the same breath curve. `app.js` drives sessions from absolute elapsed time. It skips missed cues after a frame delay.
 - Before release, check on a physical phone with headphones and the widget. Verify the four alternate-nostril phases, audio interruptions, system back, vibration, background and resume, and reduced motion.
 - [Research and design notes](RESEARCH.md) explain which elements are traditional, which are app choices and where to read further. Lora and DM Sans are bundled under the SIL Open Font License. See `app/src/main/assets/fonts`.
+
+## The shield shelf
+
+Open My Path → 21 days → My shelf. A new course day earns one of 21 shields, including the introductory trial if it counts as Day 1. The final lesson adds the Constellation Cup. Explore, Studio and replays never advance the collection. Sharing a selected award is optional and shows only the award, course progress and a public link. Notes and feelings remain on the device.
