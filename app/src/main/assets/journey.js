@@ -182,6 +182,7 @@ const journey = (() => {
     <div class="journey-actions">${button('find', 'Find my character ' + arrow, 'primary wide')}
      ${button('browse', 'Meet all six characters', 'link')}
      <div class="routes">${button('breatheNow', 'Breathe now')}${button('exploreNow', 'Explore practices')}</div>
+     <p class="wellness">${wellnessNotice}</p>${policyLink}
     </div>`
     interrupt()
     const ember = $('ember')

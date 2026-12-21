@@ -2676,3 +2676,17 @@ nav,
     width: min(100%, 12vh);
   }
 }
+
+#discovery .welcome .wellness {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+  margin: 12px 0 0;
+}
+.policy-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--ac);
+  text-underline-offset: 3px;
+}

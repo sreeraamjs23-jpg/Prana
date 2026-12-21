@@ -21,7 +21,7 @@ test('Android bridge exposes one bounded pulse method and blocks external naviga
   assert.match(src, /setAllowFileAccess\(false\)/)
   assert.match(src, /setAllowContentAccess\(false\)/)
   assert.match(src, /setBlockNetworkLoads\(true\)/)
-  assert.match(src, /shouldOverrideUrlLoading[^}]+return true/)
+  assert.match(src, /shouldOverrideUrlLoading[\s\S]*?request\.hasGesture\(\)[\s\S]*?https:\/\/pranatma\.com\/privacy\/[\s\S]*?return true/)
   const manifest = read('app/src/main/AndroidManifest.xml')
   assert.deepEqual(
     [...manifest.matchAll(/uses-permission android:name="([^"]+)"/g)].map((m) => m[1]),

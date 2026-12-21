@@ -8,6 +8,8 @@
 2. Close the app and reopen it. Confirm the character, anchor, Wave and history. Long press the launcher icon after first launch. Try My Path, Studio and Explore. During practice, each must leave your current practice paused and intact.
 3. Open History and tap Revisit. Studio opens a draft. A replay of a prior lesson must not advance the next day. Check the widget’s four entry points and confirm none starts breathing automatically.
 
+4. Read the wellness notice directly on the welcome page and under Settings → Practice. Check the Privacy policy link opens only the public policy in a separate browser. Verify Back restores Pranatma. Offline, check that Privacy & safety remains readable.
+
 ## 2 · Follow a real day
 
 - Choose the one-minute option for today. Complete it and choose Calmer. The path advances once if this is the first lesson today.
@@ -33,7 +35,7 @@ Record pass, fail or untested per section. For a defect include steps, expected 
 Copy this into a private note. Use pass, fail or untested. Include no personal history, phone ID or medical information.
 
 ```text
-Pranatma 1.9.0 (11)
+Pranatma 1.9.1 (12)
 Phone model / Android / System WebView
 Refresh rate / renderer / text size
 Clean offline launch / shortcuts / replay

@@ -1476,3 +1476,18 @@ test('phone portrait keeps the rhythm action and six character names in view', a
   })
   assert.deepEqual(fits, [true, true])
 })
+
+test('wellness disclosure and public privacy policy appear at entry and in Settings', async (t) => {
+  const p = await open(t, { fresh: true })
+  const notice = 'This app is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. Always consult a healthcare professional for medical advice, diagnosis, or treatment.'
+  for (const area of ['#discovery', '#comfort']) {
+    if (area === '#comfort') {
+      await p.evaluate(() => {
+        document.getElementById('breatheNow').click()
+        document.getElementById('settings').click()
+      })
+    }
+    assert.ok((await p.locator(area).innerText()).includes(notice))
+    assert.equal(await p.locator(area + ' a').first().getAttribute('href', { timeout: 1000 }), 'https://pranatma.com/privacy/')
+  }
+})

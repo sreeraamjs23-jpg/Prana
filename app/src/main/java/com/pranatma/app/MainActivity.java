@@ -58,6 +58,15 @@ public class MainActivity extends Activity {
         w.addJavascriptInterface(new Bridge(), "Android");
         w.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                if (request.isForMainFrame() && request.hasGesture()
+                        && "https://pranatma.com/privacy/".equals(request.getUrl().toString())) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl()));
+                    } catch (android.content.ActivityNotFoundException | SecurityException ignored) {
+                        android.widget.Toast.makeText(MainActivity.this, "Open pranatma.com/privacy/ in your browser",
+                                android.widget.Toast.LENGTH_LONG).show();
+                    }
+                }
                 return true; // Never expose the vibration bridge to other pages.
             }
         });

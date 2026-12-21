@@ -1,4 +1,6 @@
 'use strict'
+const wellnessNotice = 'This app is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. Always consult a healthcare professional for medical advice, diagnosis, or treatment.'
+const policyLink = '<a class="policy-link" href="https://pranatma.com/privacy/" rel="noreferrer">Privacy policy</a>'
 const trail = (() => {
   const { characters, art, lesson, quick, standalone, modes, stage, localDay, compilePractice } =
     PranatmaFactory
@@ -414,9 +416,9 @@ const trail = (() => {
   }
   function privacy() {
     $('details').innerHTML =
-      '<p>Your practice is private to this installation. No account, analytics or cloud sync.</p><details><summary>What stays here</summary><p>Your character, comfort settings, rhythm and practice dates stay in local storage. Each completion can include its source, technique, time, duration, planned rhythm and optional feeling. Quiz answers and timed exhale samples are discarded. No camera or microphone is used.</p></details><details><summary>Retention and deletion</summary><p>History has no automatic expiry. Anyone with access to this unlocked profile can read it. Storage limits, clearing browser data or uninstalling can cause loss. Settings → Reset local data erases this installation’s records. There is no server backup.</p></details><details><summary>Sharing and connections</summary><p>Android blocks network loads and requests vibration only. Web hosts may log requests and IP addresses. Invitations never include your answers, history or feelings. Exported copies may remain with other apps after reset.</p></details><h2>Practice safely</h2><p>Pranatma is not a medical device. It does not diagnose, treat, cure or prevent any medical condition. Characters are creative prompts. Consult a healthcare professional for medical advice.</p><p>' +
+      '<p>Your practice is private to this installation. No account, analytics or cloud sync.</p><details><summary>What stays here</summary><p>Your character, comfort settings, rhythm and practice dates stay in local storage. Each completion can include its source, technique, time, duration, planned rhythm and optional feeling. Quiz answers and timed exhale samples are discarded. No camera or microphone is used.</p></details><details><summary>Retention and deletion</summary><p>History has no automatic expiry. Anyone with access to this unlocked profile can read it. Storage limits, clearing browser data or uninstalling can cause loss. Settings → Reset local data erases this installation’s records. There is no server backup.</p></details><details><summary>Sharing and connections</summary><p>Android blocks network loads and requests vibration only. Web hosts may log requests and IP addresses. Invitations never include your answers, history or feelings. Exported copies may remain with other apps after reset.</p></details><h2>Practice safely</h2><p>' + wellnessNotice + ' Characters are creative prompts.</p><p>' +
       caution +
-      '</p><h2>Contact</h2><p>kognitivlabs@gmail.com<br>pranatma.com/privacy/</p>'
+      '</p><h2>Contact</h2><p>kognitivlabs@gmail.com</p>' + policyLink + ''
     modal('details', 'Privacy & safety')
   }
   function init() {
@@ -437,6 +439,7 @@ const trail = (() => {
     document.addEventListener('visibilitychange', refreshToday)
     window.addEventListener('focus', refreshToday)
     sheet.addEventListener('close', refreshToday)
+    $('comfort').insertAdjacentHTML('beforeend', '<p class="note">' + wellnessNotice + '</p>' + policyLink)
     $('privacy').onclick = privacy
     $('letGo').onclick = () => {
       if (!session?.entry) return
