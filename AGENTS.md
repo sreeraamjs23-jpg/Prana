@@ -21,7 +21,7 @@ Use the analysis, UX, architecture and acceptance sections of the blueprint as t
 
 ## Verified Factory Core checks
 
-Use a POSIX shell, Node 24, npm, JDK 21, unzip, Android SDK platform 36, build-tools 36.0.0 and platform-tools. Set JAVA_HOME and ANDROID_HOME and put the build tools on PATH. Set CHROMIUM_PATH if Chromium is outside /usr/bin and the Playwright cache. Use the committed Gradle wrapper. Never build the loose root Java/XML copies.
+Use a POSIX shell, Node 24, npm, JDK 21, unzip, Android SDK platform 36, build-tools 36.0.0 and platform-tools. Set JAVA_HOME and ANDROID_HOME and put the build tools on PATH. Set CHROMIUM_PATH if Chromium is outside /usr/bin and the Playwright cache. Use the committed Gradle wrapper.
 
 ```sh
 set -e

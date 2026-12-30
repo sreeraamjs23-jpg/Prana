@@ -15,7 +15,7 @@ Optional reflections are stored with each session. Reminder times are saved loca
 
 Settings → Reset local data → Erase local data clears current app records and legacy hold records in that app or browser. Reset other installs separately. Browser clearing, private mode or uninstalling the app can also remove local history. There is no remote backup service from Prāṇātma.
 
-Following a social link takes you to a third-party service. The site’s share controls provide the public homepage address and a generic invitation. No practice records are added. Previewing an invitation creates the artwork and text locally. Android invitation images contain your character and path day. Award images show the shield or trophy and course progress. They omit dates, timing, notes, answers and feelings. You choose whether to copy, save or share. The device clipboard, downloads, receiving app and anyone you send it to can keep copies outside Prāṇātma. Resetting the app cannot withdraw those copies.
+Following a social link takes you to a third-party service. The site’s share controls provide the public homepage address and a generic invitation. No practice records are added. Previewing an invitation creates the artwork and text locally. Android invitation images contain your character and path day. Award images show the shield or trophy and course progress. They omit dates, timing, notes, answers and feelings. The app keeps a temporary copy for sharing. It expires after 24 hours and is removed when the app next starts, or when you reset local data. You choose whether to copy, save or share. The device clipboard, downloads, receiving app and anyone you send it to can keep copies outside Prāṇātma. Resetting the app cannot withdraw those copies.
 
 ## Practice safely
 

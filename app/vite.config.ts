@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { readFile, unlink, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { defineConfig, transformWithEsbuild } from 'vite'
@@ -18,17 +19,27 @@ export default defineConfig({
       const css = await readFile(resolve(dir, 'style.css'), 'utf8')
       const deferred = /<script defer src="([a-z]+\.js)"><\/script>/g
       const scripts: string[] = []
+      const hashes: string[] = []
       for (const [, file] of html.matchAll(deferred)) {
         const path = resolve(dir, file!)
         const source = await readFile(path, 'utf8')
         const code = file === 'factory.js' ? source :
           (await transformWithEsbuild(source, file!, { target, sourcemap: false })).code
         if (/<\/script/i.test(code)) throw new Error('Unsafe inline script in ' + file)
+        // HTML parsing rewrites carriage returns, which would break the hash.
+        if (code.includes('\r')) throw new Error('Carriage return in ' + file)
         scripts.push('<script>' + code + '</script>')
+        hashes.push(`'sha256-${createHash('sha256').update(code).digest('base64')}'`)
         // The website build also consumes the standalone factory library.
         if (file !== 'factory.js') await unlink(path)
       }
+      // Injected markup must never reach the Android bridge. `file:` covers WebView assets.
+      const policy = "default-src 'none'; script-src " + hashes.join(' ') +
+        "; style-src 'unsafe-inline'; img-src 'self' file: data:; font-src 'self' file:; base-uri 'none'; form-action 'none'"
+      const charset = '<meta charset="utf-8" />'
+      if (!html.includes(charset)) throw new Error('Missing charset before the security policy')
       await writeFile(page, html.replace(deferred, '')
+        .replace(charset, () => charset + '\n    <meta http-equiv="Content-Security-Policy" content="' + policy + '">')
         .replace('<link rel="stylesheet" href="style.css" />', () => '<style>' + css + '</style>')
         .replace('</body>', () => scripts.join('\n') + '\n</body>'))
       await unlink(resolve(dir, 'style.css'))

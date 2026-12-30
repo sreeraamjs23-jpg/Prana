@@ -93,7 +93,8 @@ const historyLog = Array.isArray(savedHistory)
         record.time >= 0 &&
         record.time <= 8640000000000000 &&
         Number.isFinite(record.length) &&
-        record.length > 0,
+        record.length > 0 &&
+        record.length <= 31 * 86400,
     )
   : []
 const sheet = $('sheet')
@@ -1359,6 +1360,7 @@ $('reset').onclick = () => {
   $('cancelReset').onclick = () => modal('preferences', 'Settings')
   $('confirmReset').onclick = () => {
     window.Android?.chooseRoutine?.(0)
+    window.Android?.clearCards?.()
     let erased = true
     try {
       for (const key of ['preferences', 'rhythm', 'sessions', 'bolt', 'th', 'path', 'introduced', 'hasSelectedCharacter'])

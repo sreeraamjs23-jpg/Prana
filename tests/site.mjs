@@ -536,3 +536,14 @@ test('privacy explains Android data, sharing and separate launch list', () => {
   for (const item of ['reflections', 'Constellation Cup', 'advertising ID', 'widget', 'Erase local data', '30 days', 'kognitivlabs@gmail.com'])
     assert.ok(policy.includes(item), item)
 })
+test('every public page limits scripts and connections to the ones it needs', () => {
+  for (const route of routes) {
+    const html = read(route ? route + '/index.html' : 'index.html')
+    const policy = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/)?.[1]
+    assert.ok(policy, route + ' has no policy')
+    assert.match(policy, /default-src 'none'/)
+    assert.match(policy, /script-src 'self'(;|$)/)
+    assert.match(policy, /connect-src https:\/\/launch\.pranatma\.com(;|$)/)
+    assert.match(policy, /base-uri 'none'/)
+  }
+})

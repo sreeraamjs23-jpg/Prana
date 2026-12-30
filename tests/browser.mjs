@@ -1686,3 +1686,49 @@ test('offline startup remains interactive when all subsidiary asset requests fai
   await page.locator('#toggle').click()
   assert.equal(await page.locator('#toggle').textContent(), 'Pause')
 })
+
+test('hostile saved records stay plain text and an impossible duration is dropped', async (t) => {
+  const page = await returning(t)
+  await page.evaluate(() => {
+    const markup = '<img src=x onerror="window.injected=1">'
+    const base = { id: 0, time: 1750000000000, length: 60 }
+    localStorage.setItem('sessions', JSON.stringify([
+      { ...base, note: markup, rhythm: markup, source: markup, practice: markup, character: markup, day: markup, feeling: markup, recipe: markup },
+      { ...base, length: 1e308 },
+      { ...base, length: 1e308 },
+    ]))
+    localStorage.setItem('preferences', JSON.stringify({ tone: 'constructor', sound: markup, view: markup, strength: markup, volume: markup }))
+  })
+  await page.reload()
+  const result = await page.evaluate(() => {
+    document.querySelector('[data-tab=practice]').click()
+    document.getElementById('showHistory').click()
+    return {
+      total: document.getElementById('total').textContent,
+      note: document.getElementById('history').textContent.includes('<img src=x'),
+      elements: document.querySelectorAll('img[src="x"]').length,
+      injected: window.injected,
+    }
+  })
+  assert.deepEqual(result, { total: '1 session · 1:00', note: true, elements: 0, injected: undefined })
+})
+test('injected markup cannot run a handler next to the Android bridge', async (t) => {
+  const page = await returning(t)
+  const ran = await page.evaluate(async () => {
+    document.getElementById('details').innerHTML = '<img src="data:," onerror="window.injected=1">'
+    await new Promise((done) => setTimeout(done, 200))
+    return window.injected
+  })
+  assert.equal(ran, undefined)
+})
+test('reset asks Android to delete cards kept for sharing', async (t) => {
+  const page = await returning(t)
+  const calls = await page.evaluate(() => {
+    const seen = []
+    window.Android = { chooseRoutine: (n) => seen.push(n), clearCards: () => seen.push('cards') }
+    document.getElementById('reset').click()
+    document.getElementById('confirmReset').click()
+    return seen
+  })
+  assert.deepEqual(calls, [0, 'cards'])
+})

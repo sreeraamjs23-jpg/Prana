@@ -65,10 +65,12 @@ public class MainActivity extends Activity {
         Uri source = pendingCard;
         pendingCard = null;
         if (result != RESULT_OK || data == null || data.getData() == null) return;
-        if (source == null) { cardError(); return; }
+        Uri target = data.getData();
+        // The answering app chooses this address. A file path could point at our own storage.
+        if (source == null || !"content".equals(target.getScheme())) { cardError(); return; }
         new Thread(() -> {
             try (java.io.InputStream input = getContentResolver().openInputStream(source);
-                 java.io.OutputStream output = getContentResolver().openOutputStream(data.getData())) {
+                 java.io.OutputStream output = getContentResolver().openOutputStream(target)) {
                 if (input == null || output == null) throw new java.io.IOException();
                 byte[] buffer = new byte[16384];
                 for (int n; (n = input.read(buffer)) != -1;) output.write(buffer, 0, n);
@@ -86,6 +88,9 @@ public class MainActivity extends Activity {
                 Uri card = CardProvider.store(MainActivity.this, png);
                 runOnUiThread(() -> presentCard(card, text, save));
             } catch (java.io.IOException | RuntimeException e) { cardError(); }
+        }
+        @JavascriptInterface public void clearCards() {
+            CardProvider.sweep(MainActivity.this, true);
         }
         @JavascriptInterface public boolean soundAllowed() {
             android.media.AudioManager audio = getSystemService(android.media.AudioManager.class);
@@ -375,14 +380,24 @@ public class MainActivity extends Activity {
 
     // Return only known constants. Never interpolate external intent text into JavaScript.
     private String section(Intent intent) {
-        String value = intent == null ? null : intent.getStringExtra("section");
+        String value;
+        try {
+            value = intent == null ? null : intent.getStringExtra("section");
+        } catch (RuntimeException unreadable) { return null; }
         for (String name : SECTIONS) if (name.equals(value)) return name;
         for (String name : Reminders.ROUTES) if (name.equals(value)) return name;
         return null;
     }
 
+    // Any app can open this activity, and unknown parcelled extras throw when read.
+    private static int preset(Intent i) {
+        try {
+            return i == null ? -1 : i.getIntExtra("preset", -1);
+        } catch (RuntimeException unreadable) { return -1; }
+    }
+
     void load(Intent i) {
-        int p = i == null ? -1 : i.getIntExtra("preset", -1);
+        int p = preset(i);
         String name = section(i);
         if ("minute".equals(name) || "lights-low".equals(name)) name = "practice=" + name;
         String fragment = name != null ? "#" + name : (p >= 0 && p < 6 ? "#preset=" + p : "");
@@ -393,7 +408,7 @@ public class MainActivity extends Activity {
         setIntent(i);
         if (w == null) return;
         // Reopening the app must not reload the player or discard a paused practice.
-        int p = i == null ? -1 : i.getIntExtra("preset", -1);
+        int p = preset(i);
         String name = section(i);
         if (name != null) {
             w.evaluateJavascript("window.openSection && window.openSection('" + name + "')", null);

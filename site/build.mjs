@@ -91,6 +91,9 @@ const kicker = (t) => `<div class="kicker">${t}</div>`
 const playLink = '<a class="button" href="../app/">Android app · December 2026 target</a>'
 const escape = (s) => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
 const urls = []
+// Same-origin files only. The launch list is the single outside connection.
+const policy =
+  "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src https://launch.pranatma.com; form-action https://launch.pranatma.com; base-uri 'none'"
 function page(slug, title, description, body, extras = []) {
   const p = slug ? '../' : './',
     url = link(slug ? slug + '/' : '')
@@ -145,7 +148,7 @@ function page(slug, title, description, body, extras = []) {
   save(
     (slug ? slug + '/' : '') + 'index.html',
     `<!doctype html><html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${escape(title)}</title><meta name="description" content="${escape(description)}">
 ${!slug && verification ? `<meta name="google-site-verification" content="${verification}">` : ''}
 <link rel="alternate" type="text/plain" title="All written guides" href="${p}llms-full.txt">
