@@ -794,16 +794,112 @@ const trail = (() => {
     $('saveHistory').onclick = () => {
       const { lessons, active, advanced, completed } = pathChoice
       const json = JSON.stringify({ app: 'Prāṇātma', format: 1, exported: new Date().toISOString(), sessions: historyLog, path: { character: pathChoice.character, lessons, active, advanced, completed } }, null, 2)
-      if (window.Android?.saveHistory) return window.Android.saveHistory(json)
+      if (window.Android?.saveHistory) return window.Android.saveHistory(json, false)
       const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
       download(url, 'pranatma-history.json')
       setTimeout(() => URL.revokeObjectURL(url), 10000)
       content('historyStatus', 'Your browser is saving the file.')
     }
   }
+  const many = (n, word) => n.toLocaleString() + ' ' + word + (n === 1 ? '' : 's')
+  function keepSafe() {
+    const automatic = !!window.Android?.keepProgress
+    $('details').innerHTML = `${automatic ? `<div class="panel"><label class="row"><span>Phone backup<small>Comes back by itself on your next phone</small></span><input type="checkbox" id="phoneBackup" ${settings.backup ? 'checked' : ''}></label></div>` : ''}
+    <div class="menu"><button id="lockCopy"><span>Save a locked copy</span>${icon('arrow')}</button><button id="openCopy"><span>Open a saved copy</span>${icon('arrow')}</button></div>
+    ${automatic ? '<details><summary>How phone backup works</summary><p>Android puts a copy of your progress and reflections in the private backup of your Google account, locked by your screen lock. We never see it. Sign in to a new phone with the same account and install the app again, and your path is there.</p><p>It needs Android 9 or later, a screen lock, and backup switched on in your phone’s settings. It usually runs overnight on Wi-Fi. Switch it off here and the next backup is empty.</p></details>' : ''}
+    <p class="note">A locked copy is a file only your password can open. Keep it anywhere you like.</p>`
+    modal('details', 'Keep my progress')
+    if (automatic)
+      $('phoneBackup').oninput = (e) => {
+        settings.backup = e.target.checked
+        save('preferences', settings)
+        writeCopy()
+      }
+    $('lockCopy').onclick = lockCopy
+    $('openCopy').onclick = openCopy
+  }
+  const secret = (id, label, use) => `<label class="field">${label}<input id="${id}" type="password" maxlength="128" autocomplete="${use}-password" autocapitalize="off" spellcheck="false"></label>`
+  // Locking takes a moment on purpose. It makes a stolen file slow to guess.
+  function lockCopy() {
+    $('details').innerHTML = `<p>Choose a password you will remember. Your notes and feelings are inside, so nobody can reset it, not even us.</p>${secret('newPassword', 'Password, 8 characters or more', 'new')}${secret('samePassword', 'Type it again', 'new')}<p class="note" role="status" id="copyStatus"></p><button class="primary wide" id="saveCopy">Save the locked copy</button>`
+    modal('details', 'Save a locked copy')
+    $('saveCopy').onclick = async () => {
+      const word = $('newPassword').value
+      const wrong = word.length < vault.SHORTEST ? 'Use 8 characters or more.' : word !== $('samePassword').value ? 'The two passwords are different.' : !window.crypto?.subtle ? 'This phone’s web view is too old to lock a file. Update Android System WebView and try again.' : ''
+      if (wrong) return content('copyStatus', wrong)
+      $('saveCopy').disabled = true
+      content('copyStatus', 'Locking your copy…')
+      let file = ''
+      try {
+        file = await vault.lock(vault.pack((key) => localStorage.getItem(key), Date.now()), word)
+      } catch { /* Said below. */ }
+      if (!$('saveCopy')) return
+      $('saveCopy').disabled = false
+      if (!file || file.length > vault.LIMIT) return content('copyStatus', 'Couldn’t lock the copy. Please try again.')
+      $('newPassword').value = $('samePassword').value = ''
+      content('copyStatus', 'Locked. Now choose where to keep it.')
+      if (window.Android?.saveHistory) return window.Android.saveHistory(file, true)
+      const url = URL.createObjectURL(new Blob([file], { type: 'application/json' }))
+      download(url, 'pranatma-backup.json')
+      setTimeout(() => URL.revokeObjectURL(url), 10000)
+    }
+  }
+  function openCopy() {
+    $('details').innerHTML = '<p>Choose the file you saved. It is called pranatma-backup unless you renamed it.</p><button class="primary wide" id="chooseCopy">Choose the file</button><p class="note" role="status" id="copyStatus"></p>'
+    modal('details', 'Open a saved copy')
+    window.copyReady = () => $('chooseCopy') && chosen(window.Android.takeCopy())
+    $('chooseCopy').onclick = () => {
+      if (window.Android?.openCopy) return window.Android.openCopy()
+      const input = document.createElement('input')
+      input.type = 'file'
+      input.accept = '.json,application/json'
+      input.onchange = () => {
+        const reader = new FileReader()
+        reader.onloadend = () => $('chooseCopy') && chosen(reader.result)
+        if (input.files[0]) reader.readAsText(input.files[0])
+      }
+      input.click()
+    }
+  }
+  function chosen(file) {
+    if (!vault.isLocked(file)) return content('copyStatus', 'That file isn’t a locked copy from Prāṇātma. Try another one.')
+    $('details').innerHTML = `${secret('copyPassword', 'Password for this copy', 'current')}<p class="note" role="status" id="copyStatus"></p><button class="primary wide" id="unlockCopy">Unlock</button>`
+    $('copyPassword').focus()
+    $('unlockCopy').onclick = async () => {
+      const go = $('unlockCopy')
+      go.disabled = true
+      content('copyStatus', 'Unlocking…')
+      const copy = await vault.unlock(file, $('copyPassword').value).catch(() => null)
+      if (!go.isConnected) return
+      go.disabled = false
+      if (!copy) return content('copyStatus', 'That password didn’t open it. Check it and try again.')
+      review(copy)
+    }
+  }
+  // Nothing on this phone changes until a person has seen what is inside.
+  function review(copy) {
+    const { path } = copy.data
+    const who = characters.find((c) => c.id === PranatmaFactory.restoreProgress(path ? JSON.parse(path) : null).character)
+    const here = historyLog.length || pathChoice.lessons.length
+    $('details').innerHTML = `<h2>${who ? who.name : 'Your practice'}</h2><p>${many(copy.sessions, 'session')} · ${many(copy.days, 'day')} practised${copy.saved ? '<br>Saved ' + new Date(copy.saved).toLocaleDateString(undefined, { dateStyle: 'long' }) : ''}</p>${here ? `<p>This takes the place of the ${many(historyLog.length, 'session')} on this phone.</p>` : ''}<button class="primary wide" id="useCopy">${here ? 'Replace with this copy' : 'Bring it back'}</button><button class="chip wide" id="leaveCopy">Not now</button><p class="note" role="status" id="copyStatus"></p>`
+    $('leaveCopy').onclick = () => sheet.close()
+    $('useCopy').onclick = () => {
+      if (session) end()
+      let done = false
+      try {
+        done = bring(copy)
+      } catch { /* Said below. */ }
+      if (!done) return content('copyStatus', 'This phone couldn’t save it. Nothing has changed.')
+      $('useCopy').disabled = true
+      writeCopy()
+      content('copyStatus', 'Bringing everything back…')
+      // The browser writes storage in its own time. A short wait lets it finish before the player reopens.
+      setTimeout(() => window.Android?.restart ? window.Android.restart() : location.reload(), 400)
+    }
+  }
   function privacy() {
     $('details').innerHTML =
-      '<p>Your practice is private to this installation. No account, analytics or cloud sync.</p><details><summary>What stays here</summary><p>Your character, comfort settings, rhythm and practice dates stay in local storage. Each completion can include its source, technique, time, duration, breath count, planned rhythm, optional feeling and private reflection. Quiz answers and breath timings are discarded. If you match your breath, only the starting counts are kept. Your totals and Sunday letter are worked out on this phone from those records. No camera or microphone is used.</p></details><details><summary>Retention and deletion</summary><p>History has no automatic expiry. Anyone with access to this unlocked profile can read it. Storage limits, clearing browser data or uninstalling can cause loss. Settings → Reset local data erases this installation’s records. There is no server backup. Settings → Export my history saves a readable file, with your reflections, where you choose.</p></details><details><summary>Sharing and connections</summary><p>Reminders run locally at the times you choose. Android may request notification permission. Reset turns reminders off. A running practice stays in Android’s notification with its name until you end it. The player blocks network loads. A YouTube button opens that video in YouTube or your browser, under their own terms. Web hosts may log requests and IP addresses. A shared picture shows your character and only the words you see on it, such as a technique, minutes, days and shields. Your notes, answers, feelings and the names you give rhythms stay here. Exported copies may remain with other apps after reset.</p></details><h2>Practice safely</h2><p>' + wellnessNotice + ' Characters are creative prompts.</p><p>' +
+      '<p>Your practice is private to you. No account and no analytics. We never receive any of it.</p><details><summary>What stays here</summary><p>Your character, comfort settings, rhythm and practice dates stay in local storage. Each completion can include its source, technique, time, duration, breath count, planned rhythm, optional feeling and private reflection. Quiz answers and breath timings are discarded. If you match your breath, only the starting counts are kept. Your totals and Sunday letter are worked out on this phone from those records. No camera or microphone is used.</p></details><details><summary>Retention and deletion</summary><p>History has no automatic expiry. Anyone with access to this unlocked profile can read it. Storage limits, clearing browser data or uninstalling can cause loss. Settings → Reset local data erases this installation’s records. Settings → Keep my progress can bring it back: Android’s own backup carries a copy, with your reflections, in your Google account, locked by your screen lock. You can switch that off. A locked copy opens only with your password. After a reset, the next phone backup is empty. Settings → Export my history saves a readable file, with your reflections, where you choose.</p></details><details><summary>Sharing and connections</summary><p>Reminders run locally at the times you choose. Android may request notification permission. Reset turns reminders off. A running practice stays in Android’s notification with its name until you end it. The player blocks network loads. A YouTube button opens that video in YouTube or your browser, under their own terms. Web hosts may log requests and IP addresses. A shared picture shows your character and only the words you see on it, such as a technique, minutes, days and shields. Your notes, answers, feelings and the names you give rhythms stay here. Exported copies may remain with other apps after reset.</p></details><h2>Practice safely</h2><p>' + wellnessNotice + ' Characters are creative prompts.</p><p>' +
       caution +
       '</p><h2>Contact</h2><p>kognitivlabs@gmail.com</p>' + policyLink
     modal('details', 'Privacy & safety')
@@ -863,5 +959,5 @@ const trail = (() => {
     changeTab('explore')
     preview(lookup(id))
   }
-  return { settle, init, home, explore, blocked, openBreak, beginNow, title, revisit, finish, offerShare, shareAward: (button, day) => shareOn(button, () => cards.award(day)), styleAward: (day) => style(cards.award(day)), journeyPage, exportHistory }
+  return { settle, init, home, explore, blocked, openBreak, beginNow, title, revisit, finish, offerShare, shareAward: (button, day) => shareOn(button, () => cards.award(day)), styleAward: (day) => style(cards.award(day)), journeyPage, exportHistory, keepSafe, openCopy }
 })()

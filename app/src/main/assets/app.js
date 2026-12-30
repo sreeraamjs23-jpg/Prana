@@ -11,11 +11,50 @@ function read(key, fallback) {
 function save(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value))
+    keepCopy()
     return true
   } catch {
     return false
   }
 }
+// Android's own backup carries this one copy. Switched off, or after a reset, an empty one takes its place.
+const { vault } = PranatmaFactory
+let keeping
+function writeCopy() {
+  clearTimeout(keeping)
+  keeping = null
+  try {
+    window.Android?.keepProgress?.(settings.backup ? vault.pack((key) => localStorage.getItem(key), Date.now()) : '{}')
+  } catch { /* The progress on this phone is untouched. */ }
+}
+function keepCopy() {
+  clearTimeout(keeping)
+  keeping = setTimeout(writeCopy, 800)
+}
+document.addEventListener('visibilitychange', () => document.hidden && keeping && writeCopy())
+// All of a copy arrives, or none of it.
+function bring(copy) {
+  const before = vault.KEYS.map((key) => [key, localStorage.getItem(key)])
+  const put = (key, value) => (typeof value === 'string' ? localStorage.setItem(key, value) : localStorage.removeItem(key))
+  try {
+    for (const key of vault.KEYS) put(key, copy.data[key])
+    return true
+  } catch {
+    for (const key of vault.KEYS) localStorage.removeItem(key)
+    for (const [key, value] of before) put(key, value)
+    return false
+  }
+}
+// A new phone starts empty. Android has already put the copy back by the time the app first opens.
+const returned = (() => {
+  try {
+    if (!window.Android?.keptProgress || vault.KEYS.some((key) => localStorage.getItem(key) !== null)) return false
+    const copy = vault.unpack(window.Android.keptProgress())
+    return !!copy && bring(copy)
+  } catch {
+    return false
+  }
+})()
 const savedPath = read('path', null)
 let pathChoice = PranatmaFactory.restoreProgress(savedPath)
 if (savedPath && savedPath.version !== 3) save('path', pathChoice)
@@ -81,11 +120,12 @@ const initialSettings = {
   settle: null,
   closing: null,
   lengths: {},
+  backup: true,
 }
 const settings = { ...initialSettings }
 const playable = (c) => (settings.holdFree ? holdFree(c) : c)
 const rhythmPlan = (c) => buildPlan(playable(c))
-for (const key of ['eyes', 'muted', 'haptic', 'pan', 'sanskrit', 'reduce', 'bell', 'om', 'holdFree', 'gentle', 'hideCount']) {
+for (const key of ['eyes', 'muted', 'haptic', 'pan', 'sanskrit', 'reduce', 'bell', 'om', 'holdFree', 'gentle', 'hideCount', 'backup']) {
   if (typeof stored[key] === 'boolean') settings[key] = stored[key]
 }
 for (const [key, known] of Object.entries({ bed: PranatmaFactory.sounds.beds, blend: PranatmaFactory.sounds.beds, voice: PranatmaFactory.sounds.voices, tradition: PranatmaFactory.sounds.traditions }))
@@ -2034,9 +2074,10 @@ function drawHistory(limit = 12) {
   $('older').onclick = () => drawHistory(limit + 12)
 }
 $('exportHistory').onclick = () => trail.exportHistory()
+$('keepSafe').onclick = () => trail.keepSafe()
 $('reset').onclick = () => {
   $('details').innerHTML =
-    '<p>This ends the current practice and removes your preferences, saved rhythm, sessions and old hold records from this device.</p><button class="primary wide" id="cancelReset">Keep my data</button><button class="chip wide" id="confirmReset">Erase local data</button>'
+    `<p>This ends the current practice and removes your preferences, saved rhythm, sessions and old hold records from this device.${window.Android?.keepProgress ? ' Your phone’s backup is emptied the next time it runs.' : ''} Locked copies you saved stay where you put them.</p><button class="primary wide" id="cancelReset">Keep my data</button><button class="chip wide" id="confirmReset">Erase local data</button>`
   $('cancelReset').onclick = () => modal('preferences', 'Settings')
   $('confirmReset').onclick = () => {
     window.Android?.chooseRoutine?.(0)
@@ -2064,6 +2105,7 @@ $('reset').onclick = () => {
     apply(defaults)
     changeTab('sanctuary')
     refreshSettings()
+    writeCopy()
     journey.open()
     announce(erased ? 'Local data reset' : 'Storage unavailable. Reset this session only.')
   }
@@ -2128,4 +2170,6 @@ document.addEventListener('visibilitychange', followDay)
 window.addEventListener('focus', followDay)
 setInterval(followDay, 60000)
 window.pranatmaReady = true
+keepCopy()
+if (returned) setTimeout(() => announce('Welcome back. Your progress is here.'), recovery ? 0 : 4500)
 tellReturn()

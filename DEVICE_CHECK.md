@@ -31,6 +31,8 @@
 - Finish a first practice. Add a reminder should appear on Today only then, and disappear after a choice.
 - Tap Share after a session, on a shield, in Journey and in the Sunday letter. The chooser should open in about a second each time. Verify only the words on the card and your character appear. Cancel the chooser, try Dusk and Dawn, save the PNG via Files and test the image, caption and URL in a compatible app with a test profile. Never send real history.
 - Use Settings → Export my history. Cancel once, then save through Files. Open the JSON and check every session is there.
+- Settings → Keep my progress. Save a locked copy to Files, erase local data, then use Been here before? on the welcome page. Try a wrong password first. Your character, sessions and shields should return after the opening, with controls clear of the system bars.
+- Phone backup needs Android 9 or later, a screen lock and backup switched on. With the phone connected, run `adb shell bmgr backupnow com.pranatma.app` (add `.preview` for a debug build), uninstall, then install the same build from the same source. Your path should be there on first open and reminders should be offered again. Repeat with Phone backup off and after a reset. Both must open as new.
 
 ## 2 · Follow a real day
 

@@ -42,6 +42,9 @@ public class MainActivity extends Activity {
     private Uri pendingCard;
     private static final int SAVE_HISTORY = 62;
     private byte[] pendingHistory;
+    private static final int OPEN_COPY = 63;
+    private volatile String openedCopy = "";
+    private static final java.util.concurrent.ExecutorService keeper = java.util.concurrent.Executors.newSingleThreadExecutor();
 
     private void cardError() {
         runOnUiThread(() -> android.widget.Toast.makeText(this,
@@ -70,12 +73,12 @@ public class MainActivity extends Activity {
         runOnUiThread(() -> android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show());
     }
     @SuppressWarnings("deprecation")
-    private void askWhereToSave(byte[] history) {
+    private void askWhereToSave(byte[] history, String name) {
         if (isFinishing() || isDestroyed()) return;
         try {
             pendingHistory = history;
             startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json")
-                .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, "pranatma-history.json"), SAVE_HISTORY);
+                .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, name), SAVE_HISTORY);
         } catch (RuntimeException e) { pendingHistory = null; historyNote("Couldn’t save the file."); }
     }
     /** The history goes straight from memory to the place the person picked. No copy is kept. */
@@ -89,15 +92,30 @@ public class MainActivity extends Activity {
                 if (output == null) throw new java.io.IOException();
                 output.write(history);
                 output.flush();
-                historyNote("History saved.");
+                historyNote("File saved.");
             } catch (java.io.IOException | RuntimeException e) { historyNote("Couldn’t save the file. Please try again."); }
         }).start();
     }
 
+    /** The page asks for the text itself, so nothing from the file is ever run as code. */
+    private void readCopy(Uri source) {
+        if (source == null) return;
+        new Thread(() -> {
+            String text = "";
+            if ("content".equals(source.getScheme())) {
+                try (java.io.InputStream input = getContentResolver().openInputStream(source)) {
+                    if (input != null) text = Kept.text(input);
+                } catch (java.io.IOException | RuntimeException ignored) { /* The page says it could not be read. */ }
+            }
+            openedCopy = text;
+            runOnUiThread(() -> { if (w != null) w.evaluateJavascript("window.copyReady && window.copyReady()", null); });
+        }).start();
+    }
     @SuppressWarnings("deprecation")
     @Override protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
         if (code == SAVE_HISTORY) { writeHistory(result == RESULT_OK && data != null ? data.getData() : null); return; }
+        if (code == OPEN_COPY) { readCopy(result == RESULT_OK && data != null ? data.getData() : null); return; }
         if (code != SAVE_CARD) return;
         Uri source = pendingCard;
         pendingCard = null;
@@ -126,10 +144,44 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> presentCard(card, text, save));
             } catch (java.io.IOException | RuntimeException e) { cardError(); }
         }
-        @JavascriptInterface public void saveHistory(String json) {
+        @JavascriptInterface public void saveHistory(String json, boolean locked) {
             if (json == null || json.length() > 6000000 || !json.startsWith("{")) { historyNote("Couldn’t save the file."); return; }
             byte[] history = json.getBytes(java.nio.charset.StandardCharsets.UTF_8);
-            runOnUiThread(() -> askWhereToSave(history));
+            runOnUiThread(() -> askWhereToSave(history, locked ? "pranatma-backup.json" : "pranatma-history.json"));
+        }
+        /** Progress as Android's backup will carry it. An empty copy replaces the one before it. */
+        @JavascriptInterface public void keepProgress(String json) {
+            java.io.File files = getFilesDir();
+            keeper.execute(() -> Kept.write(files, json));
+        }
+        @JavascriptInterface public String keptProgress() {
+            return Kept.read(getFilesDir());
+        }
+        @JavascriptInterface public void openCopy() {
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                try {
+                    startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
+                        .addCategory(Intent.CATEGORY_OPENABLE), OPEN_COPY);
+                } catch (RuntimeException e) { historyNote("Couldn’t open your files."); }
+            });
+        }
+        /** Hands over the chosen file once, then forgets it. */
+        @JavascriptInterface public String takeCopy() {
+            String text = openedCopy;
+            openedCopy = "";
+            return text;
+        }
+        /** Opens a fresh player over the progress that was just brought back. */
+        @JavascriptInterface public void restart() {
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed() || w == null) return;
+                WebView old = w;
+                w = null;
+                frame.removeView(old);
+                old.destroy();
+                attachPlayer(null);
+            });
         }
         @JavascriptInterface public void setThemeChrome(boolean light) {
             runOnUiThread(() -> {

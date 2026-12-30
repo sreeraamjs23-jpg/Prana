@@ -8,12 +8,19 @@ Optional reflections are stored with each session. Reminder times are saved loca
 
 - The app uses local storage for settings, the last rhythm, a chosen character, duration, morning or evening preference, pace and quiet choices. It saves practice dates, progress through 21 lessons, recent local completion keys to avoid duplicates, and all saved completions including practice source, technique, time, duration, breath count, planned pace and optional feeling. Totals, your usual hour and the Sunday letter are worked out on the phone from these records. There is no automatic expiry. Older versions may already have discarded entries beyond their 100-session limit. History displays 12 at a time with a source filter. A warning appears if local storage fails.
 - Answers and the optional breath matching are used only during discovery, and the answers and timings are discarded when you leave. If you match your breath, the app keeps two rounded starting counts, such as 2 and 4. There is no microphone, camera, contact or location access. Sound is synthesised on the device. Android supports vibration, optional notification permission, and rescheduling local reminders after reboot. The player blocks WebView network loads.
-- There is no account, user tracking, ad service, analytics or cloud sync. If storage is unavailable the app can run in memory. Closing or reloading may lose that progress. Anyone with access to your unlocked device or browser profile might see your history.
+- There is no account, user tracking, ad service or analytics, and Prāṇātma runs no server that receives your practice. Android’s own backup can carry a copy, described below. If storage is unavailable the app can run in memory. Closing or reloading may lose that progress. Anyone with access to your unlocked device or browser profile might see your history.
 - The website preview runs in memory. It does not save sessions. Browsers that previously installed the web app may retain local data until the user clears it. The host may log ordinary requests including IP address, user agent and requested files. The Android app works offline.
+
+## Phone backup and locked copies
+
+- The app keeps one small file for Android’s backup. It holds your settings, character, path, sessions, optional feelings and reflections, saved rhythms and which Sunday letter you opened. Reminder times, the widget, shared pictures and the web view’s own storage are left out.
+- On Android 9 and later the file goes to the private backup of your Google account only when your phone can encrypt it with your screen lock. Google runs this service under its own terms. Prāṇātma cannot see the backup. It can also travel directly to a new phone during Android’s setup. Android 8 is left out because it cannot lock backups this way.
+- It returns by itself when the app is installed again on a phone using the same account. Settings → Keep my progress → Phone backup switches it off. After that, or after a reset, the next backup is empty. You can also remove backups in Android or Google Drive settings.
+- Save a locked copy writes a file only where you choose. It is encrypted on your phone with your password (AES-256, with PBKDF2 to slow down guessing). The password is never stored, so a forgotten one cannot be recovered. Opening a copy shows what is inside before it replaces anything.
 
 ## Your choices
 
-Settings → Reset local data → Erase local data clears current app records and legacy hold records in that app or browser. Reset other installs separately. Browser clearing, private mode or uninstalling the app can also remove local history. There is no remote backup service from Prāṇātma.
+Settings → Reset local data → Erase local data clears current app records and legacy hold records in that app or browser. Reset other installs separately. Browser clearing, private mode or uninstalling the app can also remove local history. Phone backup or a locked copy can bring it back.
 
 While a practice runs on Android, its name and controls appear in the notification and on the lock screen until you end it. A YouTube button opens one public video in YouTube or your browser, under their terms. The app sends nothing with it.
 

@@ -19,7 +19,7 @@ test('Android build uses generated web assets, same CLI and CI project', () => {
 
 test('Android bridge exposes bounded pulse and routine methods and blocks external navigation', () => {
   const src = read('app/src/main/java/com/pranatma/app/MainActivity.java')
-  assert.equal(src.match(/@JavascriptInterface/g)?.length, 14)
+  assert.equal(src.match(/@JavascriptInterface/g)?.length, 19)
   assert.match(src, /void saveHistory[\s\S]*?length\(\) > 6000000/)
   assert.match(src, /private void writeHistory[\s\S]*?"content"\.equals\(target\.getScheme\(\)\)/)
   assert.match(src, /Intent.ACTION_SEND[\s\S]*Intent.EXTRA_STREAM[\s\S]*Intent.EXTRA_TEXT/)
@@ -43,20 +43,41 @@ test('Android bridge exposes bounded pulse and routine methods and blocks extern
   )
 })
 
-test('new and legacy Back handlers coexist, WebView state stays out of Android backups', () => {
+test('new and legacy Back handlers coexist, and only the progress copy joins an Android backup', () => {
   const src = read('app/src/main/java/com/pranatma/app/MainActivity.java')
   assert.match(src, /registerOnBackInvokedCallback\([\s\S]+?this::handleBack/)
   assert.match(src, /SDK_INT < 33\) handleBack\(\)/)
   const manifest = read('app/src/main/AndroidManifest.xml')
-  assert.match(manifest, /allowBackup="false"/)
-  assert.match(manifest, /fullBackupContent="false"/)
+  // One small file may travel. The web view's own storage, prepared pictures and preferences never do.
+  assert.match(manifest, /allowBackup="true"/)
+  assert.match(manifest, /fullBackupContent="@xml\/backup_rules"/)
   assert.match(manifest, /dataExtractionRules="@xml\/data_extraction_rules"/)
-  const rules = read('app/src/main/res/xml/data_extraction_rules.xml')
-  for (const channel of ['cloud-backup', 'device-transfer']) {
-    const policy = rules.split('<' + channel + '>')[1].split('</' + channel + '>')[0]
-    for (const domain of ['root', 'file', 'database', 'sharedpref', 'external']) {
-      assert.ok(policy.includes('exclude domain="' + domain + '" path="."'), domain)
-    }
+  const rules = (path) => [...read('app/src/main/res/' + path).matchAll(/<(include|exclude|cloud-backup|device-transfer) ?([^>]*?)\s*\/?>/g)].map((m) => (m[1] + ' ' + m[2]).trim())
+  const one = 'include domain="file" path="backup/progress.json"'
+  assert.deepEqual(rules('xml/data_extraction_rules.xml'), ['cloud-backup disableIfNoEncryptionCapabilities="true"', one, 'device-transfer', one])
+  assert.deepEqual(rules('xml-v28/backup_rules.xml'), [one + ' requireFlags="clientSideEncryption"', one + ' requireFlags="deviceToDeviceTransfer"'])
+  assert.deepEqual(rules('xml/backup_rules.xml'), ['root', 'file', 'database', 'sharedpref', 'external'].map((d) => `exclude domain="${d}" path="."`))
+  const kept = read('app/src/main/java/com/pranatma/app/Kept.java')
+  assert.match(kept, /FOLDER = "backup", NAME = "progress\.json"/)
+  assert.match(src, /void readCopy[\s\S]*?"content"\.equals\(source\.getScheme\(\)\)/)
+})
+test('the phone keeps one whole copy, replaces it in one step, and refuses anything else', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kept-'))
+  try {
+    writeFileSync(join(dir, 'Try.java'), `package com.pranatma.app;
+public class Try { public static void main(String[] a) throws Exception {
+  java.io.File files = new java.io.File(a[0]);
+  System.out.println("[" + Kept.read(files) + "]");
+  System.out.println(Kept.write(files, "{\\"note\\":\\"शांत 🌙\\"}") + " " + Kept.read(files).equals("{\\"note\\":\\"शांत 🌙\\"}"));
+  System.out.println(Kept.write(files, null) + " " + Kept.write(files, "[]") + " " + Kept.write(files, "{" + " ".repeat(Kept.LIMIT)) + " " + Kept.read(files).length());
+  System.out.println(Kept.write(files, "{}") + " " + Kept.read(files) + " " + String.join(",", files.list()));
+  try { Kept.text(new java.io.ByteArrayInputStream(new byte[Kept.LIMIT * 3 + 1])); } catch (java.io.IOException e) { System.out.println(e.getMessage()); }
+} }`)
+    execFileSync('javac', ['-encoding', 'UTF-8', '-d', dir, resolve('app/src/main/java/com/pranatma/app/Kept.java'), join(dir, 'Try.java')])
+    const out = execFileSync('java', ['-cp', dir, 'com.pranatma.app.Try', mkdtempSync(join(dir, 'files-'))], { encoding: 'utf8' })
+    assert.deepEqual(out.trim().split('\n'), ['[]', 'true true', 'false false false 18', 'true {} backup', 'Too long'])
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
   }
 })
 test('updated widget uses new IDs for replaced presets and recognises old intents', () => {

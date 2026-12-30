@@ -7,6 +7,7 @@ export { characters, suggest, restorePath, matched, grown, rhythmIn, moments } f
 export { art } from './portraits.mjs'
 export { restoreProgress, stage, recordDay, localDay, repeatPath, cycleOf, earned, restDays, REST_MAX } from './progress.mts'
 export { summarise, usual, letter, card, duration, hourName } from './stats.mts'
+export * as vault from './vault.mts'
 export * as sounds from './sounds.mts'
 export { paint } from './postcard.mts'
 export { lesson, quick, standalone, compilePractice, modes, timing, usualPace, videoFor, handVideos } from './library.mts'

@@ -38,7 +38,7 @@ export const timerAnswers = [
   ],
   [
     'Why is my history missing on another device?',
-    'The Android app keeps your history on the phone you use. There is no account or cloud backup. The website timer does not save sessions.',
+    'The Android app keeps your history on the phone you use. On Android 9 and later, your phone’s own backup can bring it to a new phone with the same Google account, if backup and a screen lock are on. You can also save a copy with a password. There is no Prāṇātma account. The website timer does not save sessions.',
   ],
   [
     'How does the moving light guide me?',

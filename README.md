@@ -51,7 +51,7 @@ The first finished trial or daily session earns day one. Completing a daily prac
 
 Open `#path`, `#studio` or `#explore` directly in the web build. A link such as `#practice=quiet-noise` opens a preview that waits for Begin. Explore offers one quiet minute, five short practices and five techniques. You can try counts once without changing your default. All eleven are available before discovery.
 
-After practice, one tap shares a 1080 × 1920 card through Android’s chooser. There are cards for a session, a shield or cup, your week and your whole journey, each in Dusk or Dawn. **Preview or change style** also offers PNG download and link copy. Web sharing depends on browser support. Settings → Export my history saves a JSON file where you choose. Read [Privacy and safety](PRIVACY.md).
+After practice, one tap shares a 1080 × 1920 card through Android’s chooser. There are cards for a session, a shield or cup, your week and your whole journey, each in Dusk or Dawn. **Preview or change style** also offers PNG download and link copy. Web sharing depends on browser support. Settings → Export my history saves a JSON file where you choose. Settings → Keep my progress controls Android’s own backup and saves or opens a copy locked with a password (`app/vault.mts`, `Kept.java`). Read [Privacy and safety](PRIVACY.md).
 
 The original invitations and practice compiler are in `app/library.mts`. Local date and migration logic lives in `app/progress.mts`. Totals, the Sunday letter and the only words a card may carry are in `app/stats.mts`. `app/postcard.mts` paints the cards. The interface is in `app/src/main/assets/path.js`.
 

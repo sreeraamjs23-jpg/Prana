@@ -26,7 +26,7 @@ Findings 2, 3 (native half) and 4 are checked by source contract tests and a suc
 - **PendingIntents** are explicit and immutable. **CardProvider** accepts one UUID file name, is read-only and needs a per-URI grant.
 - **WebView.** File access, content access and network loads are off. Navigation is refused except a tapped link to the privacy policy, which opens in the browser. Renderer loss has a bounded recovery.
 - **Bridge inputs** are bounded: pulse names, reminder windows, routine choices, card size and PNG prefix.
-- **Backups** and device transfer are off. No logging calls. The release build is not debuggable. Compile and target SDK are 36.
+- **Backups** carry only `files/backup/progress.json`, never the WebView’s storage, preferences or cards. Cloud backup requires client-side encryption and Android 8 is excluded. A restored or opened copy is size-limited, keeps only known keys and passes every load check again. Locked copies use AES-256-GCM with a fresh salt and 600,000 PBKDF2 rounds. `openCopy` reads only `content:` addresses. No logging calls. The release build is not debuggable. Compile and target SDK are 36.
 - **`innerHTML`.** Every use was traced. Dynamic values are app constants, numbers or locale dates. Notes, saved rhythm labels and other stored text already use `textContent`. A new test loads hostile markup into every stored text field.
 - **Storage.** Wrong types, `__proto__` keys, negative and oversized values, and denied storage all open safely. Timers reject non-finite input.
 - **Secrets.** No key files in any commit and no matches for common key formats across history. `site/indexnow.txt` is a public verification value by design. The Gradle wrapper matches the official checksum.

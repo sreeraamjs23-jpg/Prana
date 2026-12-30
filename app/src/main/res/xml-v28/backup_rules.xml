@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 9 to 11. Only the progress copy travels, locked by the screen lock or straight to a new phone. -->
+<full-backup-content>
+    <include domain="file" path="backup/progress.json" requireFlags="clientSideEncryption" />
+    <include domain="file" path="backup/progress.json" requireFlags="deviceToDeviceTransfer" />
+</full-backup-content>

@@ -116,7 +116,7 @@ const journey = (() => {
     const aside = intro
       ? '<span class="brand">' + icon('lotus') + 'Prāṇātma</span>'
       : button('backStep', arrow + 'Back')
-    dialog.innerHTML = `<div class="journey-shell"><div class="journey-bar">${aside}${pathChoice.character && next !== 'complete' ? button('closeDiscovery', 'Close') : ''}</div><div id="journeyBody" class="scene ${next}"></div></div>`
+    dialog.innerHTML = `<div class="journey-shell"><div class="journey-bar">${aside}${pathChoice.character && next !== 'complete' ? button('closeDiscovery', 'Close') : intro ? button('comeBack', 'Been here before?') : ''}</div><div id="journeyBody" class="scene ${next}"></div></div>`
     if (!intro) $('backStep').onclick = back
     else {
       const title = dialog.querySelector('.brand')
@@ -127,6 +127,7 @@ const journey = (() => {
       help.onclick = guide
       title.replaceWith(help)
     }
+    if ($('comeBack')) $('comeBack').onclick = () => trail.openCopy()
     if ($('closeDiscovery')) $('closeDiscovery').onclick = leave
     if (next === 'attune') {
       const c = characters.find((item) => item.id === selection.character)
@@ -213,7 +214,7 @@ const journey = (() => {
     <p id="who" aria-hidden="true">Six guides. One will feel like you.</p>
     <div class="journey-actions">${button('find', 'Find my rhythm ' + arrow, 'primary wide begin')}
      <div class="routes">${button('browse', 'Choose a character')}${button('breatheNow', 'Just breathe')}</div>
-     <p class="trust">No account · Stays on your phone · Stop anytime</p>
+     <p class="trust">No account · Private to you · Stop anytime</p>
      <button id="safetyInfo" class="fine">Wellness practice, not medical advice · Safety info ⓘ</button>
     </div>`
     $('safetyInfo').onclick = () => {

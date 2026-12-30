@@ -3077,3 +3077,116 @@ test('the phone receives the background, its breathing and only recordings that 
   assert.ok(swell.length > 40)
   assert.deepEqual(swell.slice(2, 4), [[5000, 1, 3], [8000, 0.38, 6]])
 })
+// A phone with Android's backup file behind it. `disk` outlives a reinstall, localStorage does not.
+async function phone(t, disk, options = {}) {
+  const p = await open(t, { fresh: true, ...options })
+  await p.addInitScript((disk) => {
+    window.disk = disk
+    window.Android = { pulse: () => {}, keptProgress: () => window.disk, keepProgress: (json) => { window.disk = json } }
+  }, disk)
+  await p.evaluate(() => localStorage.clear())
+  await p.reload()
+  return p
+}
+const copyOf = (data) => JSON.stringify({ app: 'pranatma', format: 1, saved: 1767225600000, data: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, JSON.stringify(v)])) })
+const week = Array.from({ length: 7 }, (_, i) => '2026-01-0' + (i + 1))
+const practised = { path: { version: 3, character: 'giant', paced: true, lessons: week, active: week, advanced: week }, sessions: week.map((day, i) => ({ id: 0, time: Date.parse(day) , length: 60 + i, note: i ? undefined : 'kept close' })), preferences: { volume: 21, holdFree: true } }
+
+test('a new phone finds the copy Android put back, and an existing journey is never overwritten', async (t) => {
+  const p = await phone(t, copyOf(practised))
+  const back = await p.evaluate(() => [JSON.parse(localStorage.path).lessons.length, JSON.parse(localStorage.sessions).length, document.getElementById('discovery').open, document.getElementById('volume').value, document.getElementById('holdFree').checked, localStorage.introduced])
+  assert.deepEqual(back, [7, 7, false, '21', true, undefined])
+  await p.evaluate(() => localStorage.setItem('sessions', '[]'))
+  await p.reload()
+  assert.equal(await p.evaluate(() => localStorage.sessions), '[]')
+  for (const bad of ['', '{}', '{"app":"pranatma"', copyOf({ preferences: { volume: 3 } })]) {
+    const fresh = await phone(t, bad)
+    assert.deepEqual(await fresh.evaluate(() => [document.getElementById('discovery').open, localStorage.path]), [true, undefined])
+  }
+})
+test('the phone copy follows every change, empties when switched off, and reset leaves nothing to bring back', async (t) => {
+  const p = await phone(t, copyOf(practised))
+  const click = (id) => p.evaluate((id) => document.getElementById(id).click(), id)
+  await p.waitForFunction(() => JSON.parse(window.disk).saved > 1767225600000, null, { polling: 50, timeout: 8000 })
+  assert.equal(await p.evaluate(() => JSON.parse(JSON.parse(window.disk).data.sessions)[0].note), 'kept close')
+  await click('keepSafe')
+  assert.equal(await p.locator('#phoneBackup').isChecked(), true)
+  await p.locator('#phoneBackup').click()
+  assert.equal(await p.evaluate(() => window.disk), '{}')
+  await p.evaluate(() => save('letterRead', 'x'))
+  await p.waitForTimeout(1000)
+  assert.equal(await p.evaluate(() => window.disk), '{}')
+  await p.locator('#phoneBackup').click()
+  assert.ok(await p.evaluate(() => JSON.parse(window.disk).data.path))
+  await click('dismiss')
+  await click('reset')
+  await click('confirmReset')
+  assert.equal(await p.evaluate((copy) => PranatmaFactory.vault.unpack(window.disk) === null && PranatmaFactory.vault.unpack(copy) !== null, copyOf(practised)), true)
+})
+test('a locked copy needs a good password, travels to an empty phone, and shows itself before replacing anything', async (t) => {
+  const p = await phone(t, copyOf(practised))
+  const click = (id) => p.evaluate((id) => document.getElementById(id).click(), id)
+  const status = () => p.locator('#copyStatus').innerText()
+  await p.evaluate(() => { Android.saveHistory = (file, locked) => { window.file = [file, locked] } })
+  await click('keepSafe')
+  await click('lockCopy')
+  await click('saveCopy')
+  assert.equal(await status(), 'Use 8 characters or more.')
+  await p.fill('#newPassword', 'quiet river')
+  await p.fill('#samePassword', 'quiet rivers')
+  await click('saveCopy')
+  assert.equal(await status(), 'The two passwords are different.')
+  await p.fill('#samePassword', 'quiet river')
+  await click('saveCopy')
+  await p.waitForFunction(() => window.file, null, { polling: 50, timeout: 8000 })
+  const [file, locked] = await p.evaluate(() => window.file)
+  assert.equal(locked, true)
+  assert.doesNotMatch(file, /kept close|giant/)
+  assert.equal(await p.inputValue('#newPassword'), '')
+
+  const next = await phone(t, '')
+  await next.evaluate((file) => {
+    window.restarts = 0
+    Object.assign(Android, { restart: () => window.restarts++, openCopy: () => window.copyReady(), takeCopy: () => window.chosen })
+    window.chosen = '{"sessions":[]}'
+    document.getElementById('comeBack').click()
+    document.getElementById('chooseCopy').click()
+    window.first = document.getElementById('copyStatus').textContent
+    window.chosen = file
+    document.getElementById('chooseCopy').click()
+  }, file)
+  assert.match(await next.evaluate(() => window.first), /isn’t a locked copy/)
+  await next.fill('#copyPassword', 'quiet lake')
+  await next.click('#unlockCopy')
+  await next.waitForFunction(() => /didn’t open it/.test(document.getElementById('copyStatus').textContent), null, { polling: 50, timeout: 8000 })
+  await next.fill('#copyPassword', 'quiet river')
+  await next.click('#unlockCopy')
+  await next.waitForFunction(() => document.getElementById('useCopy'), null, { polling: 50, timeout: 8000 })
+  assert.match(await next.locator('#details').innerText(), /7 sessions · 7 days practised/)
+  assert.equal(await next.evaluate(() => localStorage.sessions), undefined)
+  await next.click('#useCopy')
+  await next.waitForFunction(() => window.restarts === 1, null, { polling: 50, timeout: 8000 })
+  await next.reload()
+  assert.deepEqual(await next.evaluate(() => [JSON.parse(localStorage.sessions).length, JSON.parse(localStorage.path).character, document.getElementById('discovery').open]), [7, 'giant', false])
+})
+test('a hostile copy cannot run anything, and a full phone keeps what it had', async (t) => {
+  const evil = '<img src=x onerror="window.owned=1">'
+  const p = await phone(t, copyOf({ path: { ...practised.path, anchor: evil, start: evil }, sessions: [{ id: 0, time: 5, length: 60, name: evil, note: evil, rhythm: evil, practice: evil, character: evil, feeling: evil, source: evil }], preferences: { tone: evil, view: evil, bed: evil, card: evil }, savedRhythms: [{ key: evil, name: evil, tag: evil, pattern: [4, 0, 4, 0] }], letterRead: evil, rhythm: { id: evil } }))
+  for (const tab of ['practice', 'explore', 'sanctuary']) await p.evaluate((tab) => document.querySelector(`[data-tab=${tab}]`).click(), tab)
+  await p.waitForTimeout(200)
+  assert.deepEqual(await p.evaluate(() => [window.owned, document.querySelectorAll('img[src=x]').length]), [undefined, 0])
+  const kept = await p.evaluate((copy) => {
+    const before = JSON.stringify({ ...localStorage })
+    const real = Storage.prototype.setItem
+    let writes = 0
+    Storage.prototype.setItem = function (key, value) {
+      if (++writes === 2) throw new Error('full')
+      return real.call(this, key, value)
+    }
+    const done = bring(PranatmaFactory.vault.unpack(copy))
+    Storage.prototype.setItem = real
+    const after = { ...localStorage }
+    return [done, Object.entries(JSON.parse(before)).every(([k, v]) => after[k] === v)]
+  }, copyOf(practised))
+  assert.deepEqual(kept, [false, true])
+})

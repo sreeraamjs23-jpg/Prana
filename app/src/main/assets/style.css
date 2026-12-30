@@ -2858,6 +2858,7 @@ html.recovery, html.recovery * {
 #advice {margin:0 4px 12px;color:var(--ac)}
 #advice:empty, #noSaved:empty {display:none}
 .field {display:block;color:var(--muted);font-size:14px}
+.field + .field {margin-top:14px}
 .field input {display:block;width:100%;margin-top:6px;padding:12px;color:var(--text);font:16px DM,sans-serif;background:var(--tint);border:1px solid var(--edge);border-radius:12px}
 .hands {display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;touch-action:pan-x pan-y;scrollbar-width:none;padding:4px 0 12px}
 .hands::-webkit-scrollbar {display:none}
