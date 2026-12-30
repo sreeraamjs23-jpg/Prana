@@ -784,7 +784,9 @@ test('path alternatives, switching to own pace and ending early leave no complet
     const click = (id) => document.getElementById(id).click()
     click('planDay')
     click('variation')
-    click('skipOpening')
+    const settle = document.getElementById('settle')
+    settle.value = 0
+    settle.dispatchEvent(new Event('input'))
     click('beginPlan')
     const first = document.getElementById('phase').textContent
     window.frame(4000)
@@ -1159,7 +1161,7 @@ test('compact session plans keep safety visible and all Today buttons clear of n
       el('planDay').click()
       const out = [
         visible,
-        el('skipOpening').getClientRects().length,
+        el('settle').getClientRects().length,
         el('details').innerText.includes('Practice precautions'),
         el('beginPlan').innerText,
       ]
@@ -1731,4 +1733,111 @@ test('reset asks Android to delete cards kept for sharing', async (t) => {
     return seen
   })
   assert.deepEqual(calls, [0, 'cards'])
+})
+
+test('settling can be skipped and the closing rest can end early, both with full credit', async (t) => {
+  const p = await returning(t)
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    const state = () => [el('phase').textContent, el('skipStep').hidden ? '' : el('skipStep').textContent, el('letGo').hidden]
+    el('planDay').click()
+    el('minute1').click()
+    el('beginPlan').click()
+    const settle = state()
+    window.frame(1000)
+    el('skipStep').click()
+    el('letGo').click()
+    const started = state()
+    window.frame(1000)
+    window.pausePractice()
+    const paused = state()
+    el('toggle').click()
+    window.frame(55000)
+    const closing = [...state(), el('summary').textContent]
+    el('skipStep').click()
+    const log = JSON.parse(localStorage.sessions)
+    return { settle, started, paused, closing, log, lessons: JSON.parse(localStorage.path).lessons.length, open: el('sheet').open }
+  })
+  assert.deepEqual(r.settle, ['Settle', 'Start now', true])
+  assert.deepEqual(r.started, ['Inhale', '', false])
+  assert.deepEqual(r.paused, ['Paused', '', false])
+  assert.deepEqual(r.closing, ['Rest', 'Finish now', true, 'Take a normal breath.'])
+  assert.equal(r.log.length, 1)
+  assert.equal(r.log[0].length, 56)
+  assert.equal(r.lessons, 2)
+  assert.equal(r.open, true)
+})
+test('chosen settle and closing times persist, reset and survive malformed storage', async (t) => {
+  const p = await returning(t)
+  const pick = () => p.evaluate(() => {
+    document.getElementById('planDay').click()
+    const read = ['settle', 'closing'].map((id) => document.getElementById(id).value)
+    for (const [id, value] of [['settle', 12], ['closing', 20]]) {
+      const input = document.getElementById(id)
+      input.value = value
+      input.dispatchEvent(new Event('input'))
+    }
+    return [...read, document.getElementById('outline').textContent]
+  })
+  assert.deepEqual((await pick()).slice(0, 2), ['5', '10'])
+  await p.reload()
+  const saved = await pick()
+  assert.deepEqual(saved.slice(0, 2), ['12', '20'])
+  assert.match(saved[2], /Settle · 0:12/)
+  await p.evaluate(() => localStorage.setItem('preferences', '{"settle":"<b>","closing":900}'))
+  await p.reload()
+  assert.deepEqual((await pick()).slice(0, 2), ['5', '10'])
+  await p.evaluate(() => {
+    document.getElementById('dismiss').click()
+    document.getElementById('reset').click()
+    document.getElementById('confirmReset').click()
+  })
+  assert.deepEqual(await p.evaluate(() => [settings.settle, settings.closing]), [null, null])
+})
+test('a soft bell opens and closes a lesson, and never sounds in quiet practice', async (t) => {
+  for (const quiet of [false, true]) {
+    const p = await returning(t, { quiet })
+    const bells = await p.evaluate(() => {
+      const seen = []
+      const original = shimmer
+      shimmer = (name) => { seen.push(name); return original(name) }
+      const el = (id) => document.getElementById(id)
+      el('planDay').click()
+      el('minute1').click()
+      el('beginPlan').click()
+      window.frame(5000)
+      window.frame(49000)
+      window.frame(1000)
+      return seen.filter((name) => name === 'bell').length
+    })
+    assert.equal(bells, quiet ? 0 : 2)
+  }
+})
+test('settling and closing controls fit small, rotated and enlarged screens', async (t) => {
+  const p = await returning(t)
+  for (const [width, height] of [[320, 568], [568, 320], [390, 844]]) {
+    await p.setViewportSize({ width, height })
+    const fits = await p.evaluate(() => {
+      const el = (id) => document.getElementById(id)
+      const check = () => ['skipStep', 'summary', 'toggle', 'adjust'].every((id) => {
+        // Measure the words of the summary, not the empty space around them.
+        const range = document.createRange()
+        range.selectNodeContents(el(id))
+        const b = (id === 'summary' ? range : el(id)).getBoundingClientRect()
+        return b.width > 0 && b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight && b.top >= 0
+      }) && el('skipStep').getBoundingClientRect().height >= 44 &&
+        el('skipStep').getBoundingClientRect().top >= el('visual').getBoundingClientRect().top &&
+        el('skipStep').getBoundingClientRect().bottom <= el('summary').getBoundingClientRect().top &&
+        el('summary').getBoundingClientRect().bottom <= el('toggle').getBoundingClientRect().top
+      el('planDay').click()
+      document.querySelector('[data-minutes="5"]').click()
+      el('beginPlan').click()
+      const settle = check()
+      window.frame(290000)
+      const closing = [el('phase').textContent, check(), el('summary').textContent]
+      el('adjust').click()
+      return [settle, ...closing]
+    })
+    assert.deepEqual(fits, [true, 'Rest', true, 'Warm your palms and cup your closed eyes.'], width + 'x' + height)
+  }
 })

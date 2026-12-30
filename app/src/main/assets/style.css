@@ -2049,6 +2049,7 @@ body.inside:has(#practice:not([hidden])) #landscape:after {
 .scheduled .lower {
   gap: 8px;
 }
+#skipStep,
 #letGo {
   align-self: center;
   background: var(--surface);

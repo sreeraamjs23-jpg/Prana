@@ -38,11 +38,18 @@ const initialSettings = {
   sanskrit: false,
   reduce: false,
   view: 'bloom',
+  bell: true,
+  settle: null,
+  closing: null,
 }
 const settings = { ...initialSettings }
-for (const key of ['eyes', 'light', 'muted', 'haptic', 'pan', 'sanskrit', 'reduce']) {
+for (const key of ['eyes', 'light', 'muted', 'haptic', 'pan', 'sanskrit', 'reduce', 'bell']) {
   if (typeof stored[key] === 'boolean') settings[key] = stored[key]
 }
+// Null follows the length of the session.
+const pauses = { settle: [0, 15], closing: [5, 20] }
+for (const [key, [min, max]] of Object.entries(pauses))
+  if (Number.isInteger(stored[key]) && stored[key] >= min && stored[key] <= max) settings[key] = stored[key]
 const milestones = { 'Moonlight Silver': 3, 'Deep Indigo': 7, 'Amber Dusk': 14 }
 const colours = {
   Amber: 'none',
@@ -612,13 +619,47 @@ function apply(next) {
   content('description', technique().label)
   end()
 }
+// Settling and the closing rest can both be cut short. Counted breaths use own pace instead.
+function transition() {
+  if (!session?.entry || session.own || session.timer.paused || !plan.restart) return ''
+  const step = plan.phases[position(plan, session.timer.elapsed / 1000)]
+  if (step === plan.phases[plan.phases.length - 1]) return 'Finish now'
+  return step.cue === 'Settle' && plan.mode !== 'natural' ? 'Start now' : ''
+}
+function updateChips() {
+  const skip = transition()
+  if (skip) content('skipStep', skip)
+  $('skipStep').hidden = !skip
+  $('letGo').hidden = !!skip || !session || session.free || session.trial ||
+    (!session.entry && config.id < 5) || plan.mode === 'natural' || session.own
+}
+$('skipStep').onclick = () => {
+  const action = transition()
+  if (!action) return
+  const now = performance.now()
+  if (action === 'Finish now') {
+    session.timer.sample(now)
+    session.length = session.timer.elapsed / 1000
+    return finish()
+  }
+  cancelAnimationFrame(frameId)
+  hush()
+  plan = plan.restart()
+  session.timer = new PranatmaFactory.SessionClock(now)
+  session.index = -1
+  // "Use my own pace" takes this button's place. Ignore the second half of a double tap.
+  session.guard = now + 600
+  updateControls()
+  tick(now)
+  $('toggle').focus({ preventScroll: true })
+}
 function updateControls() {
   syncView()
   const running = session && !session.timer.paused
   $('picker').disabled = !!session
   $('identity').disabled = !!session
   document.body.classList.toggle('immersive', !!session)
-  $('letGo').hidden = !session || session.free || session.trial || (!session.entry && config.id < 5) || plan.mode === 'natural' || session.own
+  updateChips()
   document.body.classList.toggle('scheduled', !!session?.entry)
   $('pathCard').disabled = !!session
   $('completeFree').hidden = !session?.free || session.timer.paused
@@ -648,7 +689,7 @@ function finish() {
   const record = {
     id: trial || session.natural ? -1 : config.id,
     time: Date.now(),
-    length: free ? Math.max(0.001, session.timer.sample(performance.now()) / 1000) : plan.duration,
+    length: free ? Math.max(0.001, session.timer.sample(performance.now()) / 1000) : (session.length ?? plan.duration),
   }
   if (entry) {
     record.id = -1
@@ -663,7 +704,8 @@ function finish() {
       id: receipt,
       day: PranatmaFactory.localDay(),
       source: trial ? 'trial' : entry?.day && !entry.replay ? 'lesson' : 'general',
-      seconds: record.length,
+      // Skipping the last seconds of rest still completes the practice.
+      seconds: free ? record.length : plan.duration,
     }),
   )
   if (trial) record.character = trial.id
@@ -802,7 +844,9 @@ function tick(now) {
     const step = plan.phases[index]
     if (step.kind === 4 || session.own) {
       silence()
-      if (settings.eyes && !session.own && !plan.silent && step.cycle && elapsed - step.start < .25) shimmer('turn')
+      const edge = step.cue === 'Settle' || index === plan.phases.length - 1
+      if (settings.bell && edge && session.entry && !session.own && !plan.silent && elapsed - step.start < .25) shimmer('bell')
+      else if (settings.eyes && !session.own && !plan.silent && step.cycle && elapsed - step.start < .25) shimmer('turn')
     }
     else cue(step, step.end - elapsed)
   }
@@ -856,7 +900,7 @@ function render() {
   const time = session && !session.free ? session.timer.elapsed / 1000 : 0
   const step = plan.phases[position(plan, time)]
   const resting = step.kind === 4 || session?.own
-  const settling = session && !session.own && step.cue === 'Settle' && step.end <= 5
+  const settling = session && !session.own && step.cue === 'Settle'
   $('orb').classList.toggle('idle', !session || !!session.timer.paused || !!resting || free)
   $('number').classList.toggle('settling', !!settling && !session.timer.paused)
   const fraction = (reduced() ? Math.floor(time) : time) / plan.duration
@@ -872,7 +916,13 @@ function render() {
   content('number', session && ((!free && !resting) || settling) ? String(Math.ceil(step.end - time)) : '')
   content('phase', label)
   $('phase').classList.toggle('long', label.length > 9)
-  if (session?.entry) {
+  if (tab === 'sanctuary' && session) updateChips()
+  if (session?.entry && !session.own && step === plan.phases[plan.phases.length - 1]) {
+    session.summary = ''
+    content('summary', plan.duration >= 300
+      ? 'Warm your palms and cup your closed eyes.'
+      : 'Take a normal breath.')
+  } else if (session?.entry) {
     const key = step.cycle + '-' + Math.ceil(plan.duration - time) + '-' + resting
     if (session.summary !== key) {
       session.summary = key

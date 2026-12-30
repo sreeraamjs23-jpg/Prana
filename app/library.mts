@@ -339,6 +339,8 @@ type Options = {
   variation?: boolean
   extra?: boolean
   skipOpening?: boolean
+  settle?: unknown
+  closing?: unknown
 }
 type Phase = {
   start: number
@@ -349,6 +351,9 @@ type Phase = {
   nostril: string
   cue: string
 }
+const chosen = (value: unknown, min: number, max: number, usual: number) =>
+  typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : usual
+const PAUSE = 10
 export function compilePractice(item: Entry, options: Options) {
   const minutes =
     item.day && [1, 5, 12, 20].includes(options.minutes ?? 0) ? options.minutes! : item.minutes
@@ -372,15 +377,19 @@ export function compilePractice(item: Entry, options: Options) {
     })
     time += seconds
   }
-  const opening = options.skipOpening ? 0 : item.day && minutes >= 5 ? 30 : 5
-  add(opening, 'Settle')
   const lengths = counts[mode]
   const span = lengths.reduce((a, b) => a + b, 0)
-  const sets = span && options.extra && minutes >= 12 ? (minutes === 12 ? 3 : 5) : 1
-  const budget = Math.min(180, (duration - opening) / sets - (minutes >= 5 ? 30 : 10))
-  const rounds = span ? Math.floor(budget / span) : 0
+  const settle = chosen(options.settle, 0, 15, minutes >= 12 ? 8 : 5)
+  const opening = options.skipOpening ? 0 : span ? settle : Math.min(3, settle)
+  const closing = chosen(options.closing, 5, 20, minutes >= 4 ? 10 : 5)
+  add(opening, 'Settle')
+  // Long lessons always pause at least once, so nobody follows a count for twelve minutes.
+  const sets = !span || minutes < 12 ? 1 : minutes === 12 ? (options.extra ? 3 : 2) : options.extra ? 5 : 3
+  // Fill the time with whole cycles. The part of a cycle left over joins the closing rest.
+  const total = span ? Math.floor((duration - opening - closing - PAUSE * (sets - 1)) / span) : 0
   for (let set = 0; set < sets; set++) {
-    if (set) add(30, 'Rest')
+    if (set) add(PAUSE, 'Rest')
+    const rounds = Math.floor(total / sets) + (set < total % sets ? 1 : 0)
     for (let round = 0; round < rounds; round++) {
       cycles++
       lengths.forEach((seconds, i) =>
@@ -393,8 +402,8 @@ export function compilePractice(item: Entry, options: Options) {
       )
     }
   }
-  const guided = span * rounds * sets
-  if (!span) add(duration - time - 10, 'Breathe')
+  const guided = span * total
+  if (!span) add(duration - time - closing, 'Breathe')
   add(duration - time, 'Rest')
   return {
     duration,
@@ -405,7 +414,6 @@ export function compilePractice(item: Entry, options: Options) {
     opening,
     guided,
     sets,
-    rounds,
     dim: item.id === 'lights-low',
   }
 }

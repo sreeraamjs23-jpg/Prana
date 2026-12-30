@@ -237,7 +237,8 @@ const trail = (() => {
       quiet: pathChoice.quiet,
       variation: false,
       extra: false,
-      skipOpening: false,
+      settle: settings.settle,
+      closing: settings.closing,
     }
   }
   function preview(item) {
@@ -246,6 +247,8 @@ const trail = (() => {
     const options = preferencesFor(item)
     const check = (id, label) =>
       `<label class="row"><span>${label}</span><input type="checkbox" id="${id}"></label>`
+    const slider = (id, label) =>
+      `<label class="row"><span>${label}<small id="${id}Time"></small></span><input type="range" id="${id}" aria-label="${label} in seconds" min="${pauses[id][0]}" max="${pauses[id][1]}" step="1"></label>`
     const variant = item.variation
     const choice =
       variant && !(options.quiet && variant === 'hum') && !(item.silent && variant === 'hum')
@@ -262,14 +265,22 @@ const trail = (() => {
    ${!options.paced && (choice || item.mode !== 'natural') && !(options.quiet && item.mode === 'hum') ? check('useCounts', 'Try counts for this session') : ''}
    ${choice ? check('variation', variationText) : ''}
    ${options.paced && (item.mode !== 'natural' || choice) && !(options.quiet && item.mode === 'hum') ? check('noCounts', 'Use my own pace') : ''}
-   <details class="tweaks"><summary>More options</summary>${check('extra', 'Include more short sets with rests')}${check('skipOpening', 'Skip settling in')}
+   <details class="tweaks"><summary>More options</summary>${check('extra', 'Include more short sets with rests')}${slider('settle', 'Settle in')}${slider('closing', 'Closing rest')}${check('bell', 'Bell at the start and end')}
    </details>
 
+   <p class="note">Sit tall and easy. Traditionally practised before a meal.</p>
    <button id="beginPlan" class="primary wide"></button><details class="precautions"><summary>Practice precautions ⓘ</summary><p class="note">${caution}</p></details>`
     function update() {
       const built = compilePractice(item, options)
       for (const b of $('details').querySelectorAll('[data-minutes]'))
         b.setAttribute('aria-pressed', options.minutes === Number(b.dataset.minutes))
+      const rest = built.phases[built.phases.length - 1]
+      $('settle').parentElement.hidden = built.mode === 'natural'
+      for (const [id, usual] of [['settle', built.opening], ['closing', options.minutes >= 4 ? 10 : 5]]) {
+        const seconds = options[id] ?? usual
+        $(id).value = seconds
+        content(id + 'Time', seconds ? seconds + ' seconds' : 'Off')
+      }
       $('extra').parentElement.hidden = options.minutes < 12 || built.mode === 'natural'
       if ($('variation')) $('variation').disabled = !options.paced
       const lines = []
@@ -281,7 +292,9 @@ const trail = (() => {
             clock(built.guided) +
             (built.sets > 1 ? ' in ' + built.sets + ' sets' : ''),
         )
-      lines.push('Natural breathing · ' + clock(built.duration - built.guided - built.opening))
+      if (built.mode === 'natural') lines.push('Natural breathing · ' + clock(rest.start - built.opening))
+      if (built.sets > 1) lines.push(built.sets === 2 ? 'Short rest between sets' : 'Short rests between sets')
+      lines.push('Closing rest · ' + clock(rest.end - rest.start))
       const tip =
         built.mode === 'sides' ? standalone[2].prompt : built.mode === 'hum' ? standalone[3].prompt : ''
       $('outline').innerHTML =
@@ -294,7 +307,19 @@ const trail = (() => {
         options.minutes = Number(b.dataset.minutes)
         update()
       }
-    for (const el of $('details').querySelectorAll('input'))
+    for (const id of ['settle', 'closing'])
+      $(id).oninput = () => {
+        options[id] = settings[id] = Number($(id).value)
+        save('preferences', settings)
+        update()
+      }
+    $('bell').checked = settings.bell && !options.quiet && !item.silent
+    $('bell').disabled = options.quiet || item.silent
+    $('bell').onchange = () => {
+      settings.bell = $('bell').checked
+      save('preferences', settings)
+    }
+    for (const el of $('details').querySelectorAll('input[type=checkbox]:not(#bell)'))
       el.onchange = () => {
         if (el.id === 'useCounts') options.paced = el.checked
         else if (el.id === 'noCounts') options.paced = !el.checked
@@ -308,6 +333,7 @@ const trail = (() => {
       if (session) return
       changeTab('sanctuary')
       plan = compilePractice(item, options)
+      plan.restart = () => ({ ...compilePractice(item, { ...options, skipOpening: true }), restart: plan.restart })
       start(null, false, item)
       $('toggle').focus()
       if (plan.dim) $('night').click()
@@ -508,7 +534,7 @@ const trail = (() => {
     $('comfort').insertAdjacentHTML('beforeend', '<p class="note">' + wellnessNotice + '</p>' + policyLink)
     $('privacy').onclick = privacy
     $('letGo').onclick = () => {
-      if (!session || session.trial) return
+      if (!session || session.trial || performance.now() < session.guard) return
       session.own = true
       hush()
       silence()
