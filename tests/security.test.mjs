@@ -12,7 +12,7 @@ test('the packaged player only runs its own scripts and can never contact a serv
   assert.ok(policy, 'missing content security policy')
   assert.ok(html.indexOf('Content-Security-Policy') < html.indexOf('<style>'), 'policy precedes content')
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1])
-  assert.equal(scripts.length, 8)
+  assert.equal(scripts.length, 9)
   const allowed = policy.match(/script-src ([^;]+)/)[1].split(' ')
   assert.deepEqual(
     allowed,

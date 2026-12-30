@@ -32,6 +32,7 @@ android {
             manifestPlaceholders = [appLabel: 'Prāṇātma Preview']
         }
     }
+    androidResources.noCompress 'opus'
     sourceSets.main.assets.srcDirs = ['build/web']
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { existsSync, readdirSync } from 'node:fs'
 import { readFile, unlink, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { defineConfig, transformWithEsbuild } from 'vite'
@@ -6,7 +7,12 @@ import { defineConfig, transformWithEsbuild } from 'vite'
 // Some devices keep their original WebView. Vite's target alone only covers
 // the factory library, not the classic deferred scripts copied from publicDir.
 const target = 'chrome64'
+// The app only asks for recordings that exist, so a missing voice line is silence and never an error.
+const assets = resolve(import.meta.dirname, 'src/main/assets')
+const clips = ['voice', 'sounds', 'sounds/chants'].flatMap((folder) => !existsSync(resolve(assets, folder)) ? [] :
+  readdirSync(resolve(assets, folder)).filter((file) => /^[a-z_\d]{1,32}\.opus$/.test(file)).map((file) => folder + '/' + file))
 export default defineConfig({
+  define: { __CLIPS__: JSON.stringify(clips) },
   publicDir: 'src/main/assets',
   plugins: [{
     name: 'offline-webview-scripts',
@@ -35,7 +41,7 @@ export default defineConfig({
       }
       // Injected markup must never reach the Android bridge. `file:` covers WebView assets.
       const policy = "default-src 'none'; script-src " + hashes.join(' ') +
-        "; style-src 'unsafe-inline'; img-src 'self' file: data:; font-src 'self' file:; base-uri 'none'; form-action 'none'"
+        "; style-src 'unsafe-inline'; img-src 'self' file: data:; font-src 'self' file:; media-src 'self' file:; base-uri 'none'; form-action 'none'"
       const charset = '<meta charset="utf-8" />'
       if (!html.includes(charset)) throw new Error('Missing charset before the security policy')
       await writeFile(page, html.replace(deferred, '')

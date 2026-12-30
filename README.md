@@ -19,7 +19,7 @@ npm run build:web
 
 The web output lives in `app/build/web`. Serve that directory or open the local HTML. Edit the inputs in `app/src/main/assets` and the TypeScript workspaces. Rebuild after changes. First launch offers optional Character Discovery. Bloom is the default counted guide. Wave is preserved. Classic selections migrate to Bloom.
 
-Use a current browser or up-to-date Android System WebView. The app bundles both landscapes, its vector art and its fonts. Audio is synthesised locally. Android supports vibration and optional local notifications, restored after reboot. Local storage holds your chosen character, time and comfort preferences, practice dates and path progress, your last rhythm and all completed sessions that fit local storage. Settings → Reset local data also clears older hold records.
+Use a current browser or up-to-date Android System WebView. The app bundles both landscapes, its vector art and its fonts. Drones, nature sounds and cues are drawn on the phone. A bowl and an Om are bundled CC0 recordings, listed in Settings → Sound → Audio credits. Android supports vibration and optional local notifications, restored after reboot. Local storage holds your chosen character, time and comfort preferences, practice dates and path progress, your last rhythm and all completed sessions that fit local storage. Settings → Reset local data also clears older hold records.
 
 ## Character Discovery
 
@@ -33,7 +33,7 @@ The ember records only the time between touch and release or two taps. Cancellin
 
 Tap the brand or the main portrait for your profile, settings, history or a short guide. Studio is for your own rhythm. Explore offers quick breaks and techniques. Both record completed practice without advancing the daily programme. All three areas share My Path → History. Optional post-session feelings stay local. Earlier sessions with unknown origin are labelled Earlier.
 
-Tap the colour swatch in Studio or use Settings → Display to choose five initial Bloom colours and the extra palettes earned at 3, 7 and 14 practice days. Opening these settings pauses your session. Settings → Sound has eight synthesised cues and vibration with three strengths plus Off. Actual amplitude varies by device. The Android validation card is in DEVICE_CHECK.md.
+Tap the colour swatch in Studio or use Settings → Display to choose five initial Bloom colours and the extra palettes earned at 3, 7 and 14 practice days. Opening these settings pauses your session. Settings → Sound has a background that swells with each breath, a blend of two, ten breath cues, voice and tradition choices, and vibration with three strengths plus Off. Actual amplitude varies by device. The Android validation card is in DEVICE_CHECK.md.
 
 The Sanskrit words paired with each portrait are creative associations. They have no diagnostic meaning.
 

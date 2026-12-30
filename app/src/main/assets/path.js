@@ -408,7 +408,7 @@ const trail = (() => {
    ${choice ? check('variation', variationText) : ''}
    ${item.deeper && options.paced && !settings.holdFree ? check('deeper', `Deeper version<small>${timing([...item.deeper])} to begin, then your usual rhythm</small>`) + '<p id="holdNote" class="note" hidden>This adds breath holds. Keep them light and let go early if you feel any strain. Skip it if you are pregnant or have a heart, blood pressure or abdominal condition.</p>' : ''}
    ${options.paced && (item.mode !== 'natural' || choice) && !(options.quiet && voiced(item.mode)) ? check('noCounts', 'Use my own pace') : ''}
-   <details class="tweaks"><summary>More options</summary>${check('extra', 'Include more short sets with rests')}${slider('settle', 'Settle in')}${slider('closing', 'Closing rest')}${check('bell', 'Bell at the start and end')}
+   <details class="tweaks"><summary>More options</summary>${check('extra', 'Include more short sets with rests')}${slider('settle', 'Settle in')}${slider('closing', 'Closing rest')}${check('bell', 'Bell at the start and end')}<label class="row">Background<select id="under"></select></label>
    </details>
    ${item.more ? `<details class="tweaks"><summary>${item.more[0]}</summary><p class="note">${item.more[1]}</p></details>` : ''}
    <details class="tweaks" id="seat"><summary>${item.mudra ? `<img src="${photo(item.mudra)}" alt="">Hands · ${mudras[item.mudra][0]}` : 'Mudra &amp; seat'}</summary>${seat(item.mudra)}</details>
@@ -494,6 +494,13 @@ const trail = (() => {
       }
     $('bell').checked = settings.bell && !options.quiet && !item.silent
     $('bell').disabled = options.quiet || item.silent
+    $('under').innerHTML = $('bed').innerHTML
+    $('under').value = settings.bed
+    $('under').disabled = $('bell').disabled
+    $('under').onchange = () => {
+      $('bed').value = $('under').value
+      $('bed').oninput({ target: $('bed') })
+    }
     $('bell').onchange = () => {
       settings.bell = $('bell').checked
       save('preferences', settings)

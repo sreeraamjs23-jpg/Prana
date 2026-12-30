@@ -336,16 +336,16 @@ test('audio and vibration use the same phase after a stall, missed turn during p
     click('toggle')
     return {
       pulses: window.pulses,
-      tones: tones.filter((_, i) => i % 3 === 0),
+      tones: tones.filter((_, i) => i % 4 === 0).map(([at, hz]) => [at, Math.round(hz * 100) / 100]),
       phase: document.getElementById('phase').textContent,
     }
   })
   assert.deepEqual(result, {
     pulses: ['inhale:spark', 'exhale:spark', 'exhale:spark', 'stop'],
     tones: [
-      [0, 392],
-      [4000, 294],
-      [13000, 294],
+      [0, 440.49],
+      [4000, 293.66],
+      [13000, 293.66],
     ],
     phase: 'Inhale',
   })
@@ -1590,7 +1590,9 @@ test('a session goes on while the app is out of sight and follows the controls o
   })
   assert.equal(r[0][0], 'Find your seat')
   assert.deepEqual(r[0].slice(1, 3), [300000, true])
-  assert.equal(r[0][3][0], '0|s|Settle')
+  assert.match(r[0][3][0], /^0\|d\|0\.55\/p\d/)
+  assert.match(r[0][3][1], /^0\|b\|0\.7\d*,1$/)
+  assert.equal(r[0][3][2], '0|s|Settle')
   assert.equal(r[1], 'Pause')
   assert.deepEqual([r[2][0], r[2][2]], ['Pause', 0])
   assert.match(r[2][1], /3:59 left/)
@@ -2100,7 +2102,7 @@ test('Test vibration plays the chosen strength, stops when closed and explains a
   await p.waitForFunction(() => window.pulses.includes('exhale:vessel-strong'), null, { polling: 50, timeout: 5000 })
   assert.deepEqual(await p.evaluate(() => window.pulses.filter((name) => name !== 'stop')), ['inhale:vessel-strong', 'exhale:vessel-strong'])
   const box = await p.locator('#testHaptic').boundingBox()
-  const panel = await p.locator('#sounds .panel').boundingBox()
+  const panel = await p.locator('#sounds .panel:last-of-type').boundingBox()
   assert.ok(box.x + box.width <= panel.x + panel.width && box.height >= 44)
   const rest = await p.evaluate(async () => {
     window.pulses = []
@@ -2907,4 +2909,100 @@ test('Begin on Today starts at once, options stay beside it, and the hour offers
     return [today, paces, full, back, running, hidden, JSON.parse(localStorage.preferences).hideCount]
   })
   assert.deepEqual(r, [['2 · 4.5', 'Midday reset'], ['2 · 4.5', '3 · 6'], null, [2, 4], ['Inhale', false], ['hidden', 'visible', 'Show count'], true])
+})
+
+// Counts what the page would play, without needing a real sound card.
+const deck = () => {
+  const log = (window.deck = { loops: 0, stops: 0, gains: [], clips: [] })
+  const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime(v) { log.gains.push(v) } })
+  const node = (extra = {}) => ({ context: null, connect: (next) => next, gain: param(), frequency: param(), pan: param(), start() {}, stop() {}, ...extra })
+  window.AudioContext = class {
+    currentTime = 0
+    state = 'running'
+    sampleRate = 8000
+    createGain() { return node() }
+    createStereoPanner() { return node() }
+    createOscillator() { return node() }
+    createBiquadFilter() { return node() }
+    createConvolver() { return node() }
+    createBuffer(n, length) { return { getChannelData: () => new Float32Array(length), copyToChannel() {} } }
+    createBufferSource() { return node({ start() { log.loops++ }, stop() { log.stops++ } }) }
+  }
+  window.Audio = class {
+    constructor(src) { log.clips.push(src) }
+    play() { return Promise.resolve() }
+    pause() {}
+  }
+}
+test('the background follows a session: it starts, opens and settles, and stops for a pause, mute or quiet', async (t) => {
+  const p = await returning(t, undefined, deck)
+  const r = await p.evaluate(async () => {
+    const el = (id) => document.getElementById(id)
+    const wait = () => new Promise((done) => setTimeout(done, 900))
+    const out = []
+    el('planDay').click()
+    await wait()
+    out.push([bed.playing(), window.deck.loops, window.deck.clips])
+    window.deck.gains.length = 0
+    window.frame(5100)
+    const opens = window.deck.gains.includes(1)
+    window.deck.gains.length = 0
+    window.frame(4100)
+    out.push([opens, window.deck.gains.some((v) => v > 0.3 && v < 0.45)])
+    el('toggle').click()
+    out.push([bed.playing(), window.deck.stops])
+    el('toggle').click()
+    out.push(bed.playing())
+    el('audio').click()
+    out.push(bed.playing())
+    el('audio').click()
+    out.push(bed.playing())
+    el('adjust').click()
+    return out
+  })
+  assert.deepEqual(r, [[true, 1, ['sounds/bowl.opus']], [true, true], [false, 1], true, false, true])
+})
+test('sound choices are three calm layers, survive a restart and never play in quiet practice', async (t) => {
+  const p = await returning(t, undefined, deck)
+  const r = await p.evaluate(async () => {
+    const el = (id) => document.getElementById(id)
+    const pick = (id, value) => { el(id).value = value; el(id).oninput({ target: el(id) }) }
+    el('settings').click()
+    el('soundPage').click()
+    pick('bed', 'rain')
+    pick('blend', 'tanpura')
+    pick('voice', 'every')
+    pick('tradition', 'yogic')
+    pick('sound', 'Silent')
+    el('om').click()
+    const both = bed.recipes().length
+    pick('bed', 'tanpura')
+    const once = [bed.recipes().length, el('blend').value]
+    el('soundCredits').click()
+    const credits = el('details').textContent
+    el('dismiss').click()
+    el('quiet').click()
+    el('planDay').click()
+    const silent = bed.playing()
+    return [both, once, /Garuda1982.*CC0 1\.0.*freesound/.test(credits), silent, JSON.parse(localStorage.preferences)]
+  })
+  assert.deepEqual(r.slice(0, 4), [2, [1, ''], true, false])
+  const saved = r[4]
+  assert.deepEqual([saved.bed, saved.voice, saved.tradition, saved.sound, saved.om], ['tanpura', 'every', 'yogic', 'Silent', true])
+  await p.addInitScript(() => localStorage.setItem('preferences', JSON.stringify({ bed: 'constructor', voice: 7, tradition: '<b>', depth: 400 })))
+  await p.reload()
+  assert.deepEqual(await p.evaluate(() => [settings.bed, settings.voice, settings.tradition, settings.depth]), ['tanpura', 'fade', 'calm', 55])
+})
+test('the phone receives the background, its breathing and only recordings that exist', async (t) => {
+  const p = await returning(t, undefined, handset)
+  const lines = await p.evaluate(() => {
+    settings.om = true
+    document.getElementById('planDay').click()
+    return window.phone.calls.at(-1).cues.split('\n').map((l) => l.split('|'))
+  })
+  assert.equal(lines.filter(([, k]) => k === 'd').length, 1)
+  assert.deepEqual([...new Set(lines.filter(([, k]) => k === 'v').map(([, , v]) => v))], ['sounds/chants/om_single.opus,1'])
+  const swell = lines.filter(([, k]) => k === 'b').map(([at, , v]) => [Number(at), ...v.split(',').map(Number)])
+  assert.ok(swell.length > 40)
+  assert.deepEqual(swell.slice(2, 4), [[5000, 1, 3], [8000, 0.38, 6]])
 })

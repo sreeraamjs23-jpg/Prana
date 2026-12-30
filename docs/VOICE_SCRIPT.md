@@ -1,6 +1,6 @@
 # Voice script
 
-Fifty-one short lines for someone whose eyes are closed. Record them in one sitting of about 15 minutes, or audition a synthetic voice on the same lines. Nothing here ships in the app until you add a recording. The app stays silent wherever a file is missing.
+Fifty short lines for someone whose eyes are closed. Record them in one sitting of about 15 minutes, or audition a synthetic voice on the same lines. Nothing here ships in the app until you add a recording. The app stays silent wherever a file is missing.
 
 ## How to record
 

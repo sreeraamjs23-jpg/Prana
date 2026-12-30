@@ -8,6 +8,8 @@ import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioTrack;
 import android.media.MediaMetadata;
+import android.media.MediaPlayer;
+import android.media.VolumeShaper;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.os.*;
@@ -37,11 +39,14 @@ public final class SessionService extends Service {
 
     private final Handler clock = new Handler(Looper.getMainLooper());
     private final Map<String, short[]> drawn = new LinkedHashMap<>(16, .75f, true) {
-        @Override protected boolean removeEldestEntry(Map.Entry<String, short[]> eldest) { return size() > 14; }
+        @Override protected boolean removeEldestEntry(Map.Entry<String, short[]> eldest) { return size() > 8; }
     };
     private HandlerThread hands;
     private Handler sound;
     private volatile AudioTrack track;
+    /** A bowl and a voice may overlap. Two voices never do. */
+    private final MediaPlayer[] clips = new MediaPlayer[2];
+    private volatile Bed.Breath bed;
     private MediaSession media;
     private PowerManager.WakeLock awake;
     private android.graphics.Bitmap art;
@@ -89,6 +94,7 @@ public final class SessionService extends Service {
         away = left;
         if (!left) context.getSystemService(NotificationManager.class).cancel(DONE);
         if (live != null && !left) live.quiet();
+        if (live != null && left) live.background();
     }
     static void listen(Runnable listener) { changed = listener; }
 
@@ -203,6 +209,7 @@ public final class SessionService extends Service {
         long left = (length > 0 ? length : LONGEST_OPEN) - elapsed();
         awake.acquire(Math.max(0, left) + 60000);
         at = script.next(elapsed());
+        background();
         step();
     }
     private void step() {
@@ -219,6 +226,10 @@ public final class SessionService extends Service {
         while (at < script.cues.size() && script.cues.get(at).at <= now) {
             Script.Cue cue = script.cues.get(at++);
             if (cue.kind == 's') said = true;
+            else if (cue.kind == 'b') {
+                Bed.Breath breath = bed;
+                if (breath != null) breath.toward(cue.parts[0][0], cue.parts[0][1]);
+            }
             else if (away && now - cue.at < LATE) perform(cue);
         }
         if (length > 0 && now >= length) { complete(); return; }
@@ -235,6 +246,7 @@ public final class SessionService extends Service {
         state = "done";
         if (live == this) live = null; // A new session must start the service afresh.
         clock.removeCallbacksAndMessages(null);
+        settle();
         if (away) {
             Notification.Builder note = new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_pause_lotus).setColor(0xFFD99B52).setContentTitle("Practice complete")
@@ -259,6 +271,10 @@ public final class SessionService extends Service {
         }
         AudioManager audio = getSystemService(AudioManager.class);
         if (volume <= 0 || audio == null || audio.getRingerMode() != AudioManager.RINGER_MODE_NORMAL) return;
+        if (cue.kind == 'v') {
+            sound.post(() -> recording(cue));
+            return;
+        }
         sound.post(() -> {
             try {
                 String key = cue.kind + cue.value;
@@ -274,15 +290,100 @@ public final class SessionService extends Service {
                 next.setVolume(volume);
                 AudioTrack last = track;
                 track = next;
-                if (last != null) last.release();
+                fade(last);
                 next.play();
             } catch (RuntimeException ignored) {
                 // Timing and vibration carry on without sound.
             }
         });
     }
+    /** A bowl rings on under the next one instead of being cut. */
+    private void fade(AudioTrack last) {
+        if (last == null) return;
+        try {
+            last.createVolumeShaper(new VolumeShaper.Configuration.Builder().setDuration(500)
+                .setCurve(new float[] {0, 1}, new float[] {1, 0}).build()).apply(VolumeShaper.Operation.PLAY);
+            sound.postDelayed(last::release, 560);
+        } catch (RuntimeException unsupported) { last.release(); }
+    }
+    private void recording(Script.Cue cue) {
+        int lane = cue.value.startsWith("voice/") ? 1 : 0;
+        if (clips[lane] != null) clips[lane].release();
+        clips[lane] = null;
+        try (android.content.res.AssetFileDescriptor file = getAssets().openFd(cue.value)) {
+            MediaPlayer next = new MediaPlayer();
+            clips[lane] = next;
+            next.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+            next.setDataSource(file.getFileDescriptor(), file.getStartOffset(), file.getLength());
+            next.setVolume(volume * cue.parts[0][0], volume * cue.parts[0][0]);
+            next.prepare();
+            next.start();
+        } catch (java.io.IOException | RuntimeException missing) {
+            // A build without this recording stays silent here.
+        }
+    }
+
+    private static final Map<String, short[]> LOOPS = new LinkedHashMap<>();
+    private static short[][] loops(String[] texts) {
+        synchronized (LOOPS) {
+            LOOPS.keySet().retainAll(java.util.Arrays.asList(texts));
+            short[][] all = new short[texts.length][];
+            for (int i = 0; i < texts.length; i++) {
+                all[i] = LOOPS.get(texts[i]);
+                if (all[i] == null) LOOPS.put(texts[i], all[i] = Bed.draw(texts[i]));
+            }
+            return all;
+        }
+    }
+    /** Draws the background while the app is still open, and plays it once the page is out of sight. */
+    private void background() {
+        Script mine = script;
+        if (!running || mine == null || mine.bed.length == 0 || volume <= 0 || bed != null) return;
+        AudioManager audio = getSystemService(AudioManager.class);
+        boolean play = away && audio != null && audio.getRingerMode() == AudioManager.RINGER_MODE_NORMAL;
+        float level = volume * mine.bedLevel;
+        // The place is marked at once, so that a second call cannot start a second player.
+        Bed.Breath next = play ? new Bed.Breath(mine.opening(elapsed())) : null;
+        if (play) bed = next;
+        Thread player = new Thread(() -> {
+            AudioTrack out = null;
+            try {
+                short[][] loops = loops(mine.bed);
+                if (next == null) return;
+                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO);
+                next.use(loops);
+                int least = AudioTrack.getMinBufferSize(Bed.RATE, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT);
+                out = new AudioTrack.Builder()
+                    .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                    .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(Bed.RATE).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
+                    .setTransferMode(AudioTrack.MODE_STREAM).setBufferSizeInBytes(Math.max(least, 16384) * 2).build();
+                out.play();
+                short[] slice = new short[2048];
+                while (next.fill(slice, level)) if (out.write(slice, 0, slice.length) < 0) break;
+            } catch (RuntimeException | OutOfMemoryError ignored) {
+                // Cues, timing and vibration carry on without a background.
+            } finally {
+                if (out != null) out.release();
+            }
+        }, "background");
+        player.setDaemon(true);
+        player.start();
+    }
+    private void settle() {
+        Bed.Breath now = bed;
+        bed = null;
+        if (now != null) now.leaving = true;
+    }
     private void quiet() {
+        settle();
         sound.post(() -> {
+            for (int lane = 0; lane < 2; lane++) {
+                if (clips[lane] != null) clips[lane].release();
+                clips[lane] = null;
+            }
             AudioTrack last = track;
             track = null;
             if (last == null) return;

@@ -40,6 +40,12 @@ const initialSettings = {
   light: isDay(),
   sound: 'Singing bowls',
   volume: 55,
+  bed: 'tanpura',
+  blend: '',
+  depth: 55,
+  voice: 'fade',
+  tradition: 'calm',
+  om: false,
   muted: false,
   eyes: false,
   haptic: true,
@@ -61,9 +67,12 @@ const initialSettings = {
 const settings = { ...initialSettings }
 const playable = (c) => (settings.holdFree ? holdFree(c) : c)
 const rhythmPlan = (c) => buildPlan(playable(c))
-for (const key of ['eyes', 'muted', 'haptic', 'pan', 'sanskrit', 'reduce', 'bell', 'holdFree', 'gentle', 'hideCount']) {
+for (const key of ['eyes', 'muted', 'haptic', 'pan', 'sanskrit', 'reduce', 'bell', 'om', 'holdFree', 'gentle', 'hideCount']) {
   if (typeof stored[key] === 'boolean') settings[key] = stored[key]
 }
+for (const [key, known] of Object.entries({ bed: PranatmaFactory.sounds.beds, blend: PranatmaFactory.sounds.beds, voice: PranatmaFactory.sounds.voices, tradition: PranatmaFactory.sounds.traditions }))
+  if (stored[key] === '' && key.startsWith('b') || Object.keys(known).includes(stored[key])) settings[key] = stored[key]
+if (Number.isInteger(stored.depth) && stored.depth >= 0 && stored.depth <= 100) settings.depth = stored.depth
 // Null follows the length of the session.
 const pauses = { settle: [0, 15], closing: [5, 20] }
 for (const [key, [min, max]] of Object.entries(pauses))
@@ -198,9 +207,10 @@ function summary(pairs) {
 
 // Audio is optional. Keep haptic and visual timing independent of Web Audio.
 let context, master, noise
-function silence() {
+function silence(fade = 0.012) {
+  if (fade < 0.1) hushVoice()
   if (!master) return
-  master.gain.setTargetAtTime(0, context.currentTime, 0.012)
+  master.gain.setTargetAtTime(0, context.currentTime, fade)
   master = null
 }
 let feeling = false
@@ -217,7 +227,8 @@ function still() {
 }
 // One description of each sound, played here or by the phone while the app is out of sight.
 function tone(step, d) {
-  const freq = [392, 494, 294, 247][step.kind]
+  // Tuned to the character's own note, so every cue rests on the tanpura beneath it.
+  const freq = sounds.pitches(sounds.tonic(session?.trial?.id || session?.entry?.character || pathChoice.character))[step.kind]
   const ocean = settings.sound === 'Ocean'
   const stereo = settings.sound === 'Binaural'
   const side = settings.pan && step.nostril ? (step.nostril === 'left' ? -0.85 : 0.85) : 0
@@ -234,9 +245,18 @@ function tone(step, d) {
     ],
     Flute: [
       [1, 0.145],
+      [1.004, 0.04],
       [2, 0.038],
       [3, 0.014],
     ],
+    'Temple bell': [
+      [1, 0.11],
+      [2.01, 0.06],
+      [2.4, 0.05],
+      [3, 0.03],
+      [4.2, 0.018],
+    ],
+    Silent: [],
     'Soft drone': [
       [0.5, 0.1],
       [0.75, 0.07],
@@ -247,7 +267,9 @@ function tone(step, d) {
     timbres[settings.sound]?.map(([pitch, level]) => [pitch, level, side]) ??
     (settings.sound === 'Singing bowls'
       ? [
-          [1, 0.22, side],
+          // Two close tones beat slowly against each other, as a hammered bowl does.
+          [1, 0.15, side],
+          [1 + 1.3 / freq, 0.09, side],
           [2.76, 0.047, side],
           [4.08, 0.021, side],
         ]
@@ -257,21 +279,26 @@ function tone(step, d) {
             [1 + 6 / freq, 0.12, 1],
           ]
         : [[1, 0.16, side]])
-  return { freq, ocean, attack: Math.min(ocean ? 0.55 : 0.04, d * 0.35), parts }
+  return { freq, ocean, attack: Math.min(ocean ? 1.4 : settings.sound === 'Flute' ? 0.4 : settings.sound === 'Soft drone' ? 0.7 : 0.04, d * 0.35), parts }
 }
+// Bowls ring past the end of a short breath. Swells end with it.
+const ring = (seconds) => Math.min(['Ocean', 'Flute', 'Soft drone'].includes(settings.sound) ? seconds : seconds + 1.5, 6)
 function cue(step, seconds, preview = false) {
   if (session?.entry && plan.silent) return
   if (!preview) feel(['inhale', 'hold', 'exhale', 'pause'][step.kind])
-  if (!audible() || seconds < 0.1) return
+  if (!audible() || seconds < 0.1 || settings.sound === 'Silent') return
   try {
     context ??= new AudioContext()
     if (context.state === 'suspended') context.resume().catch(() => {})
-    silence()
+    // The last bowl fades under the new one.
+    silence(0.2)
     master = context.createGain()
     master.gain.value = settings.volume / 100
-    master.connect(context.destination)
+    master.connect(outlet())
+    const hallway = hall()
+    if (hallway) master.connect(hallway)
     const t = context.currentTime,
-      d = Math.min(seconds, 3.2)
+      d = ring(seconds)
     const { freq, ocean, attack, parts } = tone(step, d)
     for (const [multiple, volume, pan] of parts) {
       const voice = ocean ? context.createBufferSource() : context.createOscillator()
@@ -324,17 +351,23 @@ function refreshSettings() {
   content('toneName', settings.tone)
   for (const b of $('tones').children) b.setAttribute('aria-pressed', b.dataset.tone === settings.tone)
   $('sound').value = settings.sound
+  for (const id of ['bed', 'blend', 'voice', 'tradition']) $(id).value = settings[id]
+  $('depth').value = settings.depth
+  $('om').checked = settings.om
+  for (const el of $('blend').options) el.disabled = !!el.value && el.value === settings.bed
+  $('tradition').disabled = settings.voice === 'off'
   $('volume').value = settings.muted ? 0 : settings.volume
   $('paced').checked = pathChoice.paced
   $('paced').disabled = $('holdFree').disabled = !!session
   $('quiet').checked = pathChoice.quiet
-  for (const id of ['volume', 'audio', 'sound', 'pan']) $(id).disabled = pathChoice.quiet
+  for (const id of ['volume', 'audio', 'sound', 'pan', 'bed', 'blend', 'depth', 'voice', 'tradition', 'om', 'hearSound']) $(id).disabled = pathChoice.quiet
   const quiet = pathChoice.quiet || settings.muted || !settings.volume
   button('audio', quiet ? 'silent' : 'speaker', quiet ? 'Enable sound' : 'Mute sound')
   if (pathChoice.quiet) button('audio', 'silent', 'Quiet practice enabled in Settings')
   syncView()
   save('preferences', settings)
   if (plan) render()
+  bed.sync()
 }
 $('quiet').onchange = () => {
   hush()
@@ -361,15 +394,32 @@ $('audio').onclick = () => {
   refreshSettings()
   if (!settings.muted) cue({ kind: 0 }, 1, true)
 }
-for (const id of ['eyes', 'theme', 'pan', 'haptic', 'sanskrit', 'reduce', 'sound', 'volume']) {
+for (const [id, names, none] of [['bed', sounds.beds, 'None'], ['blend', sounds.beds, 'Nothing else'], ['voice', sounds.voices], ['tradition', sounds.traditions]])
+  $(id).innerHTML = (none ? `<option value="">${none}</option>` : '') + Object.entries(names).map(([value, item]) => `<option value="${value}">${item.name || item}</option>`).join('')
+content('voiceNote', sounds.clips.some((file) => file.startsWith('voice/')) ? 'Soft words that step back as you settle' : 'No recording yet, so a short thought is shown')
+$('hearSound').onclick = () => {
+  settings.muted = false
+  if (!settings.volume) settings.volume = 55
+  refreshSettings()
+  bed.preview()
+}
+sheet.addEventListener('close', () => bed.quiet())
+$('soundCredits').onclick = () => {
+  $('details').innerHTML = '<p>Drones, nature sounds and chimes are drawn by the app. These recordings were given to everyone by the people who made them.</p><ul class="credits">' +
+    sounds.credits.map((c) => `<li><strong>${c.title}</strong><span>${c.author} · ${c.license}</span><small>${c.url}</small></li>`).join('') + '</ul><p class="note">CC0 1.0 is a public domain dedication. Both were shortened, faded and levelled.</p>'
+  sheet.close()
+  modal('details', 'Audio credits')
+}
+for (const id of ['eyes', 'theme', 'pan', 'haptic', 'sanskrit', 'reduce', 'sound', 'volume', 'bed', 'blend', 'depth', 'voice', 'tradition', 'om']) {
   $(id).oninput = (e) => {
     const el = e.target
-    settings[id] = el.type === 'checkbox' ? el.checked : id === 'volume' ? Number(el.value) : el.value
+    settings[id] = el.type === 'checkbox' ? el.checked : id === 'volume' || id === 'depth' ? Number(el.value) : el.value
     if (id === 'volume') {
       if (settings.volume === 0) hush()
       settings.muted = false
       if (master) master.gain.setTargetAtTime(settings.volume / 100, context.currentTime, 0.03)
     }
+    if (id === 'bed' && settings.blend === settings.bed) settings.blend = ''
     if (id === 'theme') settings.light = lit()
     if (id === 'sound') {
       settings.muted = false
@@ -377,6 +427,7 @@ for (const id of ['eyes', 'theme', 'pan', 'haptic', 'sanskrit', 'reduce', 'sound
       cue({ kind: 0 }, 1.5, true)
     }
     refreshSettings()
+    if (id === 'bed' || id === 'blend') bed.preview()
   }
 }
 function showColours() {
@@ -1062,6 +1113,7 @@ function updateControls() {
   button('adjust', session ? 'stop' : 'tune', session ? 'End session' : 'Adjust rhythm')
   $('visual').classList.toggle('active', !!session)
   $('visual').style.cursor = session ? 'pointer' : 'default'
+  bed.sync()
   tellSession()
 }
 function end() {
@@ -1072,6 +1124,7 @@ function end() {
   if (session) plan = rhythmPlan(config)
   session = null
   silence()
+  bed.sync(1.5)
   $('dim').hidden = true
   matchBars()
   followDay()
@@ -1252,14 +1305,17 @@ function tick(now) {
   if (turning) session.index = index
   if (turning && !away) {
     const step = plan.phases[index]
+    bed.breathe(session.own || plan.mode === 'natural' ? 4 : step.kind, step.end - elapsed)
     if (step.kind === 4 || session.own) {
       silence()
       if (step.cue === 'Rest' && !session.own && !plan.silent) feel('turn')
       const edge = step.cue === 'Settle' || index === plan.phases.length - 1
-      if (settings.bell && edge && session.entry && !session.own && !plan.silent && elapsed - step.start < .25) shimmer('bell')
+      if (settings.bell && edge && session.entry && !session.own && !plan.silent && elapsed - step.start < .25) shimmer('bell', index > 0)
       else if (settings.eyes && !session.own && !plan.silent && step.cycle && elapsed - step.start < .25) shimmer('turn')
     }
     else cue(step, step.end - elapsed)
+    if (index === 0 && elapsed < .25) greet()
+    if (!session.own && !plan.silent && elapsed - step.start < .25 && !(settings.bell && index === plan.phases.length - 1)) say(spokenLine(step, index))
   }
   if (settings.eyes && !away && !session.own && !plan.silent && current.kind < 4) {
     const fraction = (elapsed - current.start) / (current.end - current.start)
@@ -1274,6 +1330,18 @@ function tick(now) {
   }
   render()
   frameId = requestAnimationFrame(tick)
+}
+const guideNow = () => ({ voice: settings.voice, tradition: settings.tradition })
+const spokenLine = (step, index) => sounds.line(step, guideNow(), session.entry && index === plan.phases.length - 1 ? plan.duration : 0)
+// One short thought before the first breath. It is read on screen until a voice has been recorded.
+const firstThought = () => session.entry && !plan.silent && !pathChoice.quiet ? sounds.thought(guideNow(), Math.floor(Date.now() / 86400000) + session.entry.id.length) : null
+function greet() {
+  const words = firstThought()
+  if (!words) return
+  const mine = session
+  // The bowl speaks first.
+  if (sounds.clips.includes(words.clip)) setTimeout(() => { if (session === mine && !mine.timer.paused && !away) say(words.clip) }, 1200)
+  else session.words = words.text
 }
 function spoken(step) {
   let label = (settings.sanskrit ? sanskrit : phaseNames)[step.kind] || step.cue
@@ -1290,32 +1358,48 @@ function script() {
   const at = (seconds, kind, value) => lines.push([Math.round(seconds * 1000), kind, value])
   const part = (...numbers) => numbers.map((n) => Number(n.toFixed(4))).join()
   const free = session.free || session.own || plan.mode === 'natural'
-  if (session.free || session.own) return '0|s|Breathe'
   const level = settings.strength === 'normal' ? '' : '-' + settings.strength
   const who = session.trial?.id || pathChoice.character
   const loud = !settings.muted && settings.volume > 0 && !pathChoice.quiet
+  const loops = loud && !plan.silent && settings.depth ? bed.recipes() : []
+  const depth = sounds.depthOf(bed.chosen())
+  if (loops.length) {
+    at(0, 'd', [Number((settings.depth / 100).toFixed(2)), ...loops].join('/'))
+    at(0, 'b', sounds.opening(4, depth).toFixed(3) + ',1')
+  }
+  if (session.free || session.own) return [...lines, [0, 's', 'Breathe']].map((line) => line.join('|')).join('\n')
+  const words = firstThought()
+  const breathe = (step) => loops.length && !free && at(step.start, 'b', sounds.opening(step.kind, depth).toFixed(3) + ',' + Math.min(60, step.end - step.start).toFixed(2))
+  const speak = (seconds, file) => loud && file && sounds.clips.includes(file) && at(seconds, 'v', file + ',1')
   const buzz = (seconds, name, strength = level) => settings.haptic && at(seconds, 'f', name + strength)
-  const ring = (seconds, name) =>
-    loud && at(seconds, 't', CHIMES[name].map(([hz, delay, attack, length, volume]) => part(hz, delay, attack, length, volume, 0)).join(';'))
+  const chime = (seconds, name, closing) => {
+    const { files, tones } = threshold(closing)
+    if (name === 'bell' && speak(seconds, recording(files))) return
+    if (loud) at(seconds, 't', (name === 'bell' ? tones : CHIMES[name]).map(([hz, delay, attack, length, volume]) => part(hz, delay, attack, length, volume, 0)).join(';'))
+  }
+  if (words) speak(1.2, words.clip)
   for (const [i, step] of plan.phases.entries()) {
     const resting = step.kind === 4
     at(step.start, 's', free && !resting ? 'Breathe' : spoken(step))
     if (plan.silent) continue
     const seconds = step.end - step.start
+    breathe(step)
+    const opens = settings.bell && session.entry && (step.cue === 'Settle' || i === plan.phases.length - 1)
+    if (!opens || step.cue === 'Settle') speak(step.start, spokenLine(step, i))
     if (resting) {
       if (step.cue === 'Rest') buzz(step.start, 'turn')
-      if (settings.bell && session.entry && (step.cue === 'Settle' || i === plan.phases.length - 1)) ring(step.start, 'bell')
-      else if (settings.eyes && step.cycle) ring(step.start, 'turn')
+      if (opens) chime(step.start, 'bell', step.cue !== 'Settle')
+      else if (settings.eyes && step.cycle) chime(step.start, 'turn')
       continue
     }
     buzz(step.start, ['inhale' + (who ? ':' + who : ''), 'hold', 'exhale' + (who ? ':' + who : ''), 'pause'][step.kind])
-    if (loud && seconds >= 0.1) {
-      const d = Math.min(seconds, 3.2)
+    if (loud && seconds >= 0.1 && settings.sound !== 'Silent') {
+      const d = ring(seconds)
       const { freq, ocean, attack, parts } = tone(step, d)
       at(step.start, ocean ? 'n' : 't', parts.map(([multiple, volume, side]) => part(freq * multiple, 0, attack, d, volume, side)).join(';'))
     }
     if (!settings.eyes) continue
-    if (step.kind === 0 && step.cycle > 1) ring(step.start, 'turn')
+    if (step.kind === 0 && step.cycle > 1) chime(step.start, 'turn')
     if (step.kind === 0 || step.kind === 2)
       for (const beat of [1, 2]) buzz(step.start + (seconds * beat) / 3, 'step', (step.kind === 0 ? beat : 3 - beat) === 1 ? '-soft' : level)
   }
@@ -1421,6 +1505,9 @@ function render() {
     content('summary', plan.duration >= 300
       ? 'Cup your warm palms over your closed eyes.'
       : 'Come back slowly. Breathe as you like.')
+  } else if (session?.words && step.cue === 'Settle') {
+    session.summary = ''
+    content('summary', session.words)
   } else if (session?.entry) {
     const key = step.cycle + '-' + Math.ceil(plan.duration - time) + '-' + resting
     if (session.summary !== key) {
@@ -1510,6 +1597,7 @@ window.addEventListener('resize', resizeGuide)
 if (window.ResizeObserver) new ResizeObserver(resizeGuide).observe($('visual'))
 function background(left) {
   if (left === true) away = true
+  bed.sync()
   journey.interrupt()
   cancelAnimationFrame(idleFrame)
   cancelGesture()

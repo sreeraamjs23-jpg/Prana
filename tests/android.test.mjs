@@ -233,7 +233,7 @@ public class Print { public static void main(String[] texts) {
     System.out.println("{\\"cues\\":" + s.cues.size() + ",\\"next\\":" + s.next(4500) + ",\\"words\\":\\"" + s.words(4500) + "\\",\\"tones\\":[" + tones + "]}");
   } } }`)
     const java = 'app/src/main/java/com/pranatma/app/'
-    execFileSync('javac', ['-d', dir, resolve(java + 'Touch.java'), resolve(java + 'Script.java'), join(dir, 'Print.java')])
+    execFileSync('javac', ['-d', dir, resolve(java + 'Touch.java'), resolve(java + 'Script.java'), resolve(java + 'Bed.java'), join(dir, 'Print.java')])
     return execFileSync('java', ['-cp', dir, 'com.pranatma.app.Print', ...texts], { encoding: 'utf8' }).trim().split('\n').map((x) => JSON.parse(x))
   } finally {
     rmSync(dir, { recursive: true, force: true })
@@ -243,6 +243,7 @@ test('the phone reads session cues, draws gentle tones, and refuses anything out
   const [good, silent, ...bad] = scripts([
     '0|s|Inhale\n0|f|inhale:spark-soft\n0|t|392,0,0.04,3.2,0.22,0;1081.92,0,0.04,3.2,0.047,0\n4000|s|Exhale left\n4000|n|588,0,0.55,3.2,0.16,-0.85\n8000|f|complete',
     '',
+    '0|d|0.5', '0|d|2/p110,1,0,0,0,0,0', '0|d|0.5/p1', '0|b|2,4', '0|b|1', '0|v|../secret.opus,1', '0|v|voice/x.mp3,1', '0|v|voice/inhale_1.opus,5',
     '0|s|', '0|x|hi', '0|f|earthquake', '5|s|A\n4|s|B', '0|t|392,0,0.04,3.2,9,0', '0|t|392,0,0.04,99,0.2,0', '0|t|NaN,0,0.04,3,0.2,0', '0|t|392', 'hello', '-1|s|A', '0|s|' + 'x'.repeat(41),
   ])
   assert.deepEqual([good.cues, good.next, good.words], [6, 5, 'Exhale left'])

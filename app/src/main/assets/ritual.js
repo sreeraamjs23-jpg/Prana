@@ -22,8 +22,10 @@ function hush() {
   signature.gain.setTargetAtTime(0, context.currentTime, .018)
   signature = null
 }
-function shimmer(name) {
+function shimmer(name, closing) {
   if (!audible() || !window.AudioContext) return
+  const edge = name === 'bell' ? threshold(closing) : null
+  if (edge && say(recording(edge.files))) return
   try {
     context ??= new AudioContext()
     if (context.state === 'suspended') {
@@ -33,9 +35,9 @@ function shimmer(name) {
     hush()
     const bus = signature = context.createGain()
     bus.gain.value = settings.volume / 100
-    bus.connect(context.destination)
+    bus.connect(outlet())
     const now = context.currentTime
-    for (const [hz,delay,attack,length,level] of CHIMES[name]) {
+    for (const [hz,delay,attack,length,level] of edge?.tones || CHIMES[name]) {
       const voice = context.createOscillator()
       const g = context.createGain()
       voice.frequency.value = hz

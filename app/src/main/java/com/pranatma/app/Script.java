@@ -8,7 +8,7 @@ final class Script {
     static final int RATE = 44100;
     private static final int LINES = 20000, PARTS = 8;
 
-    /** One cue. Kind is s (say), f (feel), t (tone) or n (noise). */
+    /** One cue. Kind is s (say), f (feel), t (tone), n (noise), b (background opens to, seconds) or v (recording, level). */
     static final class Cue {
         final long at;
         final char kind;
@@ -23,6 +23,9 @@ final class Script {
     }
 
     final List<Cue> cues = new ArrayList<>();
+    /** Recipes for at most two background loops, and how loud they are. */
+    String[] bed = {};
+    float bedLevel;
 
     /** Lines read "milliseconds|kind|value" in time order. Returns null if any part is unknown or out of range. */
     static Script parse(String text) {
@@ -41,7 +44,21 @@ final class Script {
                 if (at < before || at > 86400000L) return null;
                 before = at;
                 float[][] parts = null;
-                if (kind == 's') {
+                if (kind == 'd') {
+                    String[] loops = value.split("/", 4);
+                    if (script.bed.length > 0 || loops.length < 2 || loops.length > 3) return null;
+                    script.bedLevel = within(loops[0], 0, 1);
+                    script.bed = java.util.Arrays.copyOfRange(loops, 1, loops.length);
+                    for (String loop : script.bed) if (Bed.parse(loop) == null) return null;
+                    continue;
+                }
+                if (kind == 'b' || kind == 'v') {
+                    String[] pair = value.split(",", 3);
+                    if (pair.length != 2 || kind == 'v' && !CLIP.matcher(pair[0]).matches()) return null;
+                    parts = new float[][] {kind == 'b' ? new float[] {within(pair[0], 0, 1), within(pair[1], 0, 60)}
+                        : new float[] {within(pair[1], 0, 1)}};
+                    if (kind == 'v') value = pair[0];
+                } else if (kind == 's') {
                     if (value.isEmpty() || value.length() > 40) return null;
                 } else if (kind == 'f') {
                     if (Touch.of(value, false) == null) return null;
@@ -55,7 +72,23 @@ final class Script {
         return script;
     }
 
-    private static final float[][] LIMITS = {{20, 6000}, {0, 3}, {.001f, 1}, {.05f, 4}, {0, .35f}, {-1, 1}};
+    private static final java.util.regex.Pattern CLIP = java.util.regex.Pattern.compile("(voice|sounds|sounds/chants)/[a-z_0-9]{1,32}\\.opus");
+    private static float within(String text, float low, float high) {
+        float n = Float.parseFloat(text);
+        if (!(n >= low && n <= high)) throw new NumberFormatException();
+        return n;
+    }
+    /** How far the background has opened by this moment. */
+    double opening(long elapsed) {
+        double open = .7;
+        for (Cue cue : cues) {
+            if (cue.at > elapsed) break;
+            if (cue.kind == 'b') open = cue.parts[0][0];
+        }
+        return open;
+    }
+
+    private static final float[][] LIMITS = {{20, 6000}, {0, 3}, {.001f, 1.5f}, {.05f, 6.5f}, {0, .35f}, {-1, 1}};
 
     /** Each part is pitch, delay, attack, length, level and side. */
     private static float[][] parts(String text) {
