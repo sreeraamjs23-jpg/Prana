@@ -19,7 +19,7 @@ test('Android build uses generated web assets, same CLI and CI project', () => {
 
 test('Android bridge exposes bounded pulse and routine methods and blocks external navigation', () => {
   const src = read('app/src/main/java/com/pranatma/app/MainActivity.java')
-  assert.equal(src.match(/@JavascriptInterface/g)?.length, 19)
+  assert.equal(src.match(/@JavascriptInterface/g)?.length, 20)
   assert.match(src, /void saveHistory[\s\S]*?length\(\) > 6000000/)
   assert.match(src, /private void writeHistory[\s\S]*?"content"\.equals\(target\.getScheme\(\)\)/)
   assert.match(src, /Intent.ACTION_SEND[\s\S]*Intent.EXTRA_STREAM[\s\S]*Intent.EXTRA_TEXT/)

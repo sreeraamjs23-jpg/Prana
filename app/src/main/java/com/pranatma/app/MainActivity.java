@@ -144,6 +144,17 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> presentCard(card, text, save));
             } catch (java.io.IOException | RuntimeException e) { cardError(); }
         }
+        /** An invite to breathe together, as plain words. The person picks who gets it. */
+        @JavascriptInterface public void shareInvite(String text) {
+            if (text == null || text.length() > 400) return;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                try {
+                    startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, text), "Invite someone"));
+                } catch (RuntimeException e) { historyNote("Couldn’t open sharing."); }
+            });
+        }
         @JavascriptInterface public void saveHistory(String json, boolean locked) {
             if (json == null || json.length() > 6000000 || !json.startsWith("{")) { historyNote("Couldn’t save the file."); return; }
             byte[] history = json.getBytes(java.nio.charset.StandardCharsets.UTF_8);

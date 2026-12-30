@@ -36,3 +36,11 @@ Read PILOT.md and use a private copy of PILOT_BLANK.csv. Report each of the two 
 ## Verified in this workspace
 
 All 112 automated checks passed, including 35 logic and Android contract checks, 62 offline browser scenarios, two APK checks and 13 website checks. A history regression test retained 122 sessions across reload, including a newly completed Studio practice and its optional feeling. The test suite covers phone and landscape layout, gesture cancellation, one-tap pause, Back, preset interruption, next-day refresh and intentional deletion. The earlier web upgrade rehearsal covered the previous branding. No physical Android installation or performance measurement has been completed.
+
+## Final checks · 30 December 2026
+
+253 tests, lint, types, Android lint and both builds pass. The debug APK is 3.3 MB and the release bundle 3.2 MB. The player opens on Chromium 83 and 92. No known dependency advisories. Six permissions, none for the internet.
+
+Every main screen was opened at 320×568, 390×844, 844×390, 800×1280 and 1280×800, with text at 100, 150 and 200 percent. Controls stay on screen. On the smallest phone at 200 percent, the pause labels and Begin practice are still crowded. With the CPU slowed four times, median script time per frame was 3.8 ms for Bloom, 1.7 for Wave and 1.3 for Orb.
+
+Nothing here replaces a real phone. Still open: background playback, haptics, widgets, reminders, TalkBack, a Google backup and restore, and the Vivo Y31 5G startup.

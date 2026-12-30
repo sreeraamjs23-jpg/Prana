@@ -18,6 +18,10 @@ Optional reflections are stored with each session. Reminder times are saved loca
 - It returns by itself when the app is installed again on a phone using the same account. Settings → Keep my progress → Phone backup switches it off. After that, or after a reset, the next backup is empty. You can also remove backups in Android or Google Drive settings.
 - Save a locked copy writes a file only where you choose. It is encrypted on your phone with your password (AES-256, with PBKDF2 to slow down guessing). The password is never stored, so a forgotten one cannot be recovered. Opening a copy shows what is inside before it replaces anything.
 
+## Breathing together
+
+An invite is made on the phone and sent only through the app you choose. It holds a practice, a length and a start time, with a public link. It has no name, contact or practice history. Prāṇātma has no server for it, so the app cannot tell you whether the other person joined. The last invite is kept on the phone until it begins, you decline it or you reset.
+
 ## Your choices
 
 Settings → Reset local data → Erase local data clears current app records and legacy hold records in that app or browser. Reset other installs separately. Browser clearing, private mode or uninstalling the app can also remove local history. Phone backup or a locked copy can bring it back.

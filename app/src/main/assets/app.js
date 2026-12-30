@@ -1193,12 +1193,12 @@ function end() {
 function finish(leaving = false) {
   if (!session) return
   const quiet = leaving || session.free || session.own || plan.silent || document.hidden || away
-  const { trial, free, entry, receipt, eased, title } = session
+  const { trial, free, entry, receipt, eased, title, late } = session
   const done = plan
   const record = {
     id: trial || session.natural ? -1 : config.id,
     time: Date.now(),
-    length: free ? Math.max(0.001, session.timer.sample(performance.now()) / 1000) : (session.length ?? plan.duration),
+    length: free ? Math.max(0.001, session.timer.sample(performance.now()) / 1000) : (session.length ?? plan.duration - late),
   }
   if (entry) {
     record.id = -1
@@ -1214,11 +1214,11 @@ function finish(leaving = false) {
       day: PranatmaFactory.localDay(),
       source: trial ? 'trial' : entry?.day && !entry.replay ? 'lesson' : 'general',
       // Skipping the last seconds of rest still completes the practice.
-      seconds: free ? record.length : plan.duration,
+      seconds: free || late ? record.length : plan.duration,
     }),
   )
   // Breaths are the counted in-breaths. At someone's own pace nobody counted, so nothing is claimed.
-  const breaths = free || session.own ? 0 : done.phases.filter((p) => p.kind === 0).length
+  const breaths = free || session.own ? 0 : done.phases.filter((p) => p.kind === 0 && p.start >= late).length
   if (breaths) record.breaths = breaths
   if (trial) record.character = trial.id
   if (free) record.free = true
@@ -1274,7 +1274,8 @@ function stopPractice() {
 $('completeFree').onclick = () => {
   if (session?.free && !session.timer.paused) finish()
 }
-function start(trial = null, free = !pathChoice.paced, entry = null) {
+// `late` is how far a shared practice had already gone when this phone joined.
+function start(trial = null, free = !pathChoice.paced, entry = null, late = 0) {
   if (session) return
   hush()
   const origin = tab
@@ -1286,7 +1287,8 @@ function start(trial = null, free = !pathChoice.paced, entry = null) {
 
   const now = performance.now()
   session = {
-    timer: new PranatmaFactory.SessionClock(now),
+    timer: new PranatmaFactory.SessionClock(now - late * 1000),
+    late,
     entry,
     origin,
     receipt: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2),
@@ -1295,6 +1297,7 @@ function start(trial = null, free = !pathChoice.paced, entry = null) {
     free,
     natural: free && pathChoice.paced,
   }
+  if (late) session.timer.sample(now)
   updateControls()
   tick(now)
 }
@@ -1660,6 +1663,13 @@ function resizeGuide() {
   if (plan) render()
 }
 window.addEventListener('resize', resizeGuide)
+// With very large letters the name steps aside, so the portrait, sound and settings all fit.
+function fitName() {
+  $('identity').classList.remove('slim')
+  $('identity').classList.toggle('slim', $('identity').scrollWidth > $('identity').clientWidth + 1)
+}
+window.addEventListener('resize', fitName)
+document.fonts?.ready.then(fitName)
 if (window.ResizeObserver) new ResizeObserver(resizeGuide).observe($('visual'))
 function background(left) {
   if (left === true) away = true
@@ -2085,7 +2095,7 @@ $('reset').onclick = () => {
     widgetTold = ''
     let erased = true
     try {
-      for (const key of ['preferences', 'rhythm', 'sessions', 'bolt', 'th', 'path', 'introduced', 'hasSelectedCharacter', 'savedRhythms', 'letterRead'])
+      for (const key of ['preferences', 'rhythm', 'sessions', 'bolt', 'th', 'path', 'introduced', 'hasSelectedCharacter', 'savedRhythms', 'letterRead', 'meeting'])
         localStorage.removeItem(key)
     } catch {
       erased = false

@@ -3190,3 +3190,97 @@ test('a hostile copy cannot run anything, and a full phone keeps what it had', a
   }, copyOf(practised))
   assert.deepEqual(kept, [false, true])
 })
+test('an invite brings two phones to the same breath, and a late friend joins at the right place', async (t) => {
+  const setup = async (offset) => {
+    const p = await open(t)
+    await p.evaluate((offset) => {
+      // Each phone has its own running clock. Moving `skip` moves time for both the wall and the frames.
+      const real = Date.now
+      const base = Date.UTC(2026, 11, 30, 13, 7, 21) - real()
+      window.skip = offset
+      Date.now = () => real() + base + window.skip
+      window.sent = []
+      window.Android = { shareInvite: (text) => window.sent.push(text) }
+      document.querySelector('[data-tab=explore]').click()
+      document.getElementById('together').click()
+    }, offset)
+    return p
+  }
+  const click = (p, id) => p.evaluate((id) => document.getElementById(id).click(), id)
+  const text = (p, id) => p.evaluate((id) => document.getElementById(id).textContent, id)
+  const [host, guest] = [await setup(0), await setup(0)]
+  await host.selectOption('#sharedPractice', 'resonance')
+  await click(host, 'makeInvite')
+  await click(host, 'sendInvite')
+  const sent = await host.evaluate(() => window.sent[0])
+  assert.match(sent, /^Breathe with me at .+, my time\. .+, 5 minutes\. In Prāṇātma, open Explore, tap Breathe together and type [0-9A-Z]{3} [0-9A-Z]{3}\. https:\/\/pranatma\.com\/$/)
+  const code = sent.match(/type (\w{3} \w{3})/)[1]
+  await guest.fill('#inviteCode', '000 000')
+  assert.match(await text(guest, 'inviteStatus'), /doesn’t look right/)
+  await guest.fill('#inviteCode', code.toLowerCase())
+  for (const p of [host, guest]) {
+    assert.match(await text(p, 'untilStart'), /^5:3\d$/)
+    assert.equal(await p.evaluate(() => !!document.querySelector('#visual.active')), false)
+  }
+  // Leaving keeps the place on Explore. Coming back opens the same wait.
+  await click(guest, 'dismiss')
+  await guest.waitForFunction(() => / · /.test(document.getElementById('together').textContent), null, { polling: 50, timeout: 8000 })
+  await click(guest, 'together')
+  assert.match(await text(guest, 'untilStart'), /^5:3\d$/)
+  // The host begins on time. The guest looks up one minute and ten seconds in.
+  const begin = (p, seconds) => p.evaluate((s) => {
+    window.skip += Date.UTC(2026, 11, 30, 13, 13) + s * 1000 - Date.now()
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, seconds)
+  await begin(host, 0)
+  await begin(guest, 70)
+  await host.evaluate(() => window.frame(70000))
+  await guest.evaluate(() => window.frame(16))
+  const now = (p) => p.evaluate(() => [document.getElementById('phase').textContent, document.getElementById('number').textContent, document.getElementById('skipStep').hidden, localStorage.getItem('meeting')])
+  assert.deepEqual(await now(guest), await now(host))
+  assert.equal((await now(host))[3], 'null')
+  for (const p of [host, guest]) await p.evaluate(() => window.frame(300000))
+  const [a, b] = [await host.evaluate(() => JSON.parse(localStorage.sessions)[0]), await guest.evaluate(() => JSON.parse(localStorage.sessions)[0])]
+  assert.deepEqual([a.practice, a.length], ['resonance', 300])
+  assert.ok(Math.abs(b.length - 230) < 2 && b.breaths < a.breaths, JSON.stringify([a, b]))
+})
+test('an invite that is nearly over is refused, a chosen time waits, and declining forgets it', async (t) => {
+  const p = await open(t)
+  const r = await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    const { together } = PranatmaFactory
+    const minute = Math.floor(Date.now() / 60000)
+    document.querySelector('[data-tab=explore]').click()
+    click('together')
+    const box = document.getElementById('inviteCode')
+    box.value = together.invite({ practice: 'bhramari', minutes: 5, start: (minute - 4) * 60000 })
+    box.oninput()
+    const over = document.getElementById('inviteStatus').textContent
+    document.querySelector('[data-wait="0"]').click()
+    click('makeInvite')
+    const still = !!document.getElementById('makeInvite')
+    const at = new Date(Date.now() + 3 * 3600000)
+    document.getElementById('sharedTime').value = String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0')
+    click('makeInvite')
+    const kept = together.open(JSON.parse(localStorage.meeting), Date.now()).start - Date.now()
+    click('leaveMeeting')
+    return [over, still, kept > 2.9 * 3600000 && kept <= 3 * 3600000, localStorage.meeting]
+  })
+  assert.deepEqual(r, ['That practice is already ending. Make a new invite below.', true, true, 'null'])
+})
+test('very large letters never push sound or settings off a small screen', async (t) => {
+  const p = await open(t)
+  await p.setViewportSize({ width: 320, height: 568 })
+  const r = await p.evaluate(async () => {
+    const name = document.getElementById('identity')
+    const seen = () => [name.classList.contains('slim'), document.getElementById('settings').getBoundingClientRect().right <= innerWidth, document.documentElement.scrollWidth <= innerWidth]
+    fitName()
+    const usual = seen()
+    const big = document.createElement('style')
+    big.textContent = '#identity:not(.slim) {font-size:52px}'
+    document.head.append(big)
+    fitName()
+    return [usual, seen()]
+  })
+  assert.deepEqual(r, [[false, true, true], [true, true, true]])
+})

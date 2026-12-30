@@ -312,6 +312,7 @@ const trail = (() => {
       `<button class="library-item" data-entry="${item.id}">${image(item.symbol)}<span>${item.title}<small>${item.id === 'bhramari' && pathChoice.quiet ? 'Quiet exhale' : item.prompt.split('.')[0]}</small></span>${item.tags ? '' : `<span class="duration">${item.minutes} min</span>`}${icon('arrow')}</button>`
     $('explore').innerHTML =
       `<div class="content library"><div class="lib-title"><div><div class="strand">Choose for this moment</div><h1>Explore</h1></div><button id="tuneNow" class="chip">${icon('tune')}Rhythm</button></div>
+   ${gathering()}
    <div class="segments" id="libraryPages" role="group" aria-label="Practice groups">
 <button id="showTechniques" data-page="techniques">Techniques</button>
 <button id="showMoments" data-page="moments">Quick breaks</button></div>
@@ -357,6 +358,7 @@ const trail = (() => {
     selectPage(group === 'techniques' ? $('showTechniques') : $('showMoments'))
     const chosen = $('categories').querySelector('[aria-pressed=true]')
     $('categories').scrollLeft = chosen.offsetLeft - $('categories').offsetLeft - 60
+    $('together').onclick = () => (waiting() ? lobby(waiting()) : meet())
     $('tuneNow').onclick = () => {
       if (!blocked()) changeTab('studio')
     }
@@ -525,14 +527,127 @@ const trail = (() => {
   const beginUsual = (item) => {
     if (!blocked()) begin(item, { ...preferencesFor(item), pace: paceOf(item) })
   }
-  function begin(item, options) {
+  function begin(item, options, late) {
     if (session) return
     changeTab('sanctuary')
     plan = compilePractice(item, options)
-    plan.restart = () => ({ ...compilePractice(item, { ...options, skipOpening: true }), restart: plan.restart })
-    start(null, false, item)
+    // Cutting the settling short would leave the other person behind.
+    if (late === undefined) plan.restart = () => ({ ...compilePractice(item, { ...options, skipOpening: true }), restart: plan.restart })
+    start(null, false, item, late)
     $('toggle').focus()
     if (plan.dim) $('night').click()
+  }
+  const { together } = PranatmaFactory
+  const at = (start) => new Date(start).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+  const spaced = (code) => code.slice(0, 3) + ' ' + code.slice(3)
+  // The invite this phone is waiting for. Only the code is kept, and only until its practice is half over.
+  function waiting() {
+    const saved = read('meeting', null)
+    const plans = typeof saved === 'string' && together.open(saved, Date.now())
+    return plans && together.late(plans, Date.now()) !== null ? { ...plans, code: saved } : null
+  }
+  function gathering() {
+    const plans = waiting()
+    return `<div class="menu"><button id="together"><span>Breathe together<small>${plans ? lookup(plans.practice).title + ' · ' + at(plans.start) : 'Two phones, one breath, wherever you are'}</small></span>${icon('arrow')}</button></div>`
+  }
+  function meet() {
+    if (blocked()) return
+    const choice = { practice: together.SHARED[0], minutes: 5, wait: 5 }
+    const tray = (id, label, name, options) => `<h2>${label}</h2><div class="tray" id="${id}" role="group" aria-label="${label}">${options.map(([value, text]) => `<button data-${name}="${value}">${text}</button>`).join('')}</div>`
+    $('details').innerHTML = `<p>Start the same practice at the same moment. Send an invite, or type the one you were sent.</p>
+    <label class="field">I have an invite<input id="inviteCode" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC 123"></label><p class="note" role="status" id="inviteStatus"></p>
+    <h2>Invite someone</h2><label class="row">Practice<select id="sharedPractice">${together.SHARED.map((id) => `<option value="${id}">${lookup(id).title}</option>`).join('')}</select></label>
+    ${tray('sharedMinutes', 'Length', 'minutes', [2, 5, 10, 15].map((n) => [n, n + ' min']))}
+    ${tray('sharedWait', 'Begin in', 'wait', [[2, '2 min'], [5, '5 min'], [15, '15 min'], [0, 'At…']])}
+    <label class="slot row" id="sharedAt" hidden><span>Time today or tomorrow</span><input type="time" id="sharedTime"></label>
+    <button class="primary wide" id="makeInvite">Make the invite</button>`
+    modal('details', 'Breathe together')
+    const mark = () => {
+      for (const name of ['minutes', 'wait'])
+        for (const b of $('details').querySelectorAll(`[data-${name}]`)) b.setAttribute('aria-pressed', Number(b.dataset[name]) === choice[name])
+      $('sharedAt').hidden = !!choice.wait
+    }
+    for (const b of $('details').querySelectorAll('[data-minutes],[data-wait]'))
+      b.onclick = () => {
+        const name = b.dataset.minutes ? 'minutes' : 'wait'
+        choice[name] = Number(b.dataset[name])
+        mark()
+      }
+    mark()
+    $('sharedPractice').onchange = (e) => { choice.practice = e.target.value }
+    $('inviteCode').oninput = () => {
+      const code = together.tidy($('inviteCode').value)
+      if (code.length < 6) return content('inviteStatus', '')
+      const plans = together.open(code, Date.now())
+      if (!plans) return content('inviteStatus', 'That code doesn’t look right. Check each letter.')
+      if (together.late(plans, Date.now()) === null) return content('inviteStatus', 'That practice is already ending. Make a new invite below.')
+      lobby({ ...plans, code })
+    }
+    $('makeInvite').onclick = () => {
+      const now = Date.now()
+      // Whole minutes, so the other person always has at least the time you chose.
+      let start = Math.ceil(now / 60000 + choice.wait) * 60000
+      if (!choice.wait) {
+        const [hours, minutes] = $('sharedTime').value.split(':').map(Number)
+        if (!Number.isInteger(hours) || !Number.isInteger(minutes)) return $('sharedTime').focus()
+        const day = new Date(now)
+        day.setHours(hours, minutes, 0, 0)
+        if (day <= now) day.setDate(day.getDate() + 1)
+        start = day.getTime()
+      }
+      const plans = { practice: choice.practice, minutes: choice.minutes, start }
+      lobby({ ...plans, code: together.invite(plans) }, true)
+    }
+  }
+  let meetingTimer
+  // Everyone here has chosen to begin, so the practice starts by itself while this page is open.
+  function lobby(plans, host = false) {
+    const item = describe(lookup(plans.practice))
+    save('meeting', plans.code)
+    $('details').innerHTML = `<div class="lobby">${image(item.symbol)}<b id="untilStart" role="timer"></b><p>${item.title} · ${plans.minutes} min · ${at(plans.start)}</p></div>
+    <p class="invite">Invite <b>${spaced(plans.code)}</b></p>
+    <button class="${host ? 'primary' : 'chip'} wide" id="sendInvite">${host ? 'Send the invite' : 'Invite someone else'}</button><p class="note" role="status" id="inviteStatus"></p>
+    <p class="note">Stay here and it begins by itself. If you leave, Explore keeps your place. Leave automatic time on in your phone’s settings, so you both breathe as one.</p>
+    <details class="precautions"><summary>Practice precautions ⓘ</summary><p class="note">${caution}</p></details>
+    <button class="chip wide" id="leaveMeeting">I can’t make it</button>`
+    // Both phones read the light from the same clock, so it already moves as one.
+    $('details').querySelector('.lobby img').style.animationDelay = -(Date.now() % 10000) + 'ms'
+    $('sendInvite').onclick = async () => {
+      const text = `Breathe with me at ${at(plans.start)}, my time. ${item.title}, ${plans.minutes} minutes. In Prāṇātma, open Explore, tap Breathe together and type ${spaced(plans.code)}. ${APP_SHARE_URL}`
+      if (window.Android?.shareInvite) return window.Android.shareInvite(text)
+      try {
+        if (navigator.share) return await navigator.share({ text })
+        await navigator.clipboard.writeText(text)
+        content('inviteStatus', 'Invite copied.')
+      } catch (e) {
+        if (e.name !== 'AbortError') content('inviteStatus', 'Tell them this code: ' + spaced(plans.code))
+      }
+    }
+    $('leaveMeeting').onclick = () => {
+      save('meeting', null)
+      sheet.close()
+    }
+    modal('details', 'Breathe together')
+    const here = $('untilStart')
+    const wait = () => {
+      clearTimeout(meetingTimer)
+      if (!sheet.open || !here.isConnected || session) return
+      const left = plans.start - Date.now()
+      if (left > 0) {
+        content('untilStart', clock(left / 1000))
+        meetingTimer = setTimeout(wait, left % 1000 || 1000)
+        return
+      }
+      // A phone in a pocket stays quiet. It joins in when someone looks at it again.
+      if (document.hidden) return
+      const gone = together.late(plans, Date.now())
+      save('meeting', null)
+      sheet.close()
+      if (gone === null) return announce('That practice has ended. Send a new invite anytime.')
+      begin(item, { minutes: plans.minutes, pace: 0, paced: pathChoice.paced, quiet: pathChoice.quiet, settle: 5, closing: 10 }, gone)
+    }
+    lobby.wake = wait
+    wait()
   }
   const paceOf = (item) => item.day && settings.gentle && cycleOf(pathChoice) > 1 && item.paces?.length > 1 ? 1 : usualPace(item)
   function weekly() {
@@ -921,6 +1036,8 @@ const trail = (() => {
     }
     document.addEventListener('visibilitychange', refreshToday)
     window.addEventListener('focus', refreshToday)
+    document.addEventListener('visibilitychange', () => !document.hidden && lobby.wake?.())
+    sheet.addEventListener('close', () => tab === 'explore' && $('together') && !session && explore($('showMoments').getAttribute('aria-pressed') === 'true' ? 'moments' : 'techniques'))
     sheet.addEventListener('close', refreshToday)
     $('comfort').insertAdjacentHTML('beforeend', '<p class="note">' + wellnessNotice + '</p>' + policyLink)
     $('privacy').onclick = privacy

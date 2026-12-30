@@ -3075,3 +3075,22 @@ button.tile {align-items:flex-start;background:var(--lift);box-shadow:var(--rais
 .credits li {display:grid;gap:3px;padding:12px 0;border-bottom:1px solid var(--edge);overflow-wrap:anywhere}
 .credits small {color:var(--muted)}
 #soundCredits {min-height:48px;color:var(--ac);background:none;border:0}
+.menu button {align-items:center}
+.menu small {display:block;margin-top:2px;color:var(--muted);font-size:13px}
+.library .menu {margin:4px 0 12px}
+.lobby {text-align:center}
+.lobby img {width:min(44vw,24dvh);animation:lean 10s ease-in-out infinite}
+.lobby b {display:block;margin-top:6px;font:500 44px/1.1 Lora,serif;font-variant-numeric:tabular-nums}
+.lobby p {margin:4px 0}
+.invite {text-align:center;color:var(--muted)}
+.invite b {margin-left:8px;color:var(--ac);font-size:22px;letter-spacing:.12em}
+/* Android can double every letter. Controls keep their place and words give way. */
+#identity {min-width:0;overflow:hidden;white-space:nowrap;justify-content:flex-start}
+#identity.slim {font-size:0}
+#preferences .chip {height:auto}
+.primary {line-height:1.05}
+#identity img, #identity svg, .tools {flex:none}
+.lib-title {flex-wrap:wrap;gap:0 20px}
+.row select {min-width:0;max-width:60%}
+#picker:after {content:'';position:absolute;inset:-9px 0}
+@media (max-width:480px) {#views {flex-wrap:wrap} #views button {min-width:0;padding-inline:9px}}
