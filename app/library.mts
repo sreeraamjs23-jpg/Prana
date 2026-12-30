@@ -442,7 +442,9 @@ const chosen = (value: unknown, min: number, max: number, usual: number) =>
 const PAUSE = 10
 export function compilePractice(item: Entry, options: Options) {
   const minutes =
-    item.day && [1, 5, 12, 20].includes(options.minutes ?? 0) ? options.minutes! : item.minutes
+    item.day
+      ? [1, 5, 12, 20].includes(options.minutes ?? 0) ? options.minutes! : item.minutes
+      : item.tags ? chosen(options.minutes, 1, 30, item.minutes) : item.minutes
   const duration = minutes * 60
   const silent = !!(item.silent || options.quiet)
   let mode = options.variation && item.variation ? item.variation : item.mode
@@ -473,7 +475,7 @@ export function compilePractice(item: Entry, options: Options) {
   const closing = chosen(options.closing, 5, 20, minutes >= 4 ? 10 : 5)
   add(opening, 'Settle')
   // Long lessons always pause at least once, so nobody follows a count for twelve minutes.
-  const sets = !span || minutes < 12 ? 1 : minutes === 12 ? (options.extra ? 3 : 2) : options.extra ? 5 : 3
+  const sets = !span || minutes < 12 ? 1 : minutes < 20 ? (options.extra ? 3 : 2) : options.extra ? 5 : 3
   // Fill the time with whole cycles. The part of a cycle left over joins the closing rest.
   const total = span ? Math.floor((duration - opening - closing - PAUSE * (sets - 1)) / span) : 0
   for (let set = 0; set < sets; set++) {

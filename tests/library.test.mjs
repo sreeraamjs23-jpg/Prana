@@ -166,3 +166,10 @@ test('the 21 daily lessons never contain a hold', () => {
       for (const variation of [false, true])
         assert.ok(compilePractice(lesson(id, day), { minutes: 5, paced: true, variation }).phases.every((s) => [0, 2, 4].includes(s.kind)))
 })
+test('techniques last as long as a person chooses, from 1 to 30 minutes', () => {
+  const nose = standalone.find((x) => x.id === 'anulom-vilom')
+  for (const minutes of [1, 7, 15, 30]) assert.equal(compilePractice(nose, { paced: true, minutes }).duration, minutes * 60)
+  for (const minutes of [0, 31, 2.5, NaN, '9', null]) assert.equal(compilePractice(nose, { paced: true, minutes }).duration, 120)
+  assert.deepEqual([11, 12, 19, 20, 30].map((minutes) => compilePractice(nose, { paced: true, minutes }).sets), [1, 2, 2, 3, 3])
+  assert.equal(compilePractice(quick[0], { paced: true, minutes: 9 }).duration, 120)
+})

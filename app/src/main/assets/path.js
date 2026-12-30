@@ -235,7 +235,7 @@ const trail = (() => {
   let category = 'All'
   function explore(group = 'moments') {
     const row = (item) =>
-      `<button class="library-item" data-entry="${item.id}">${image(item.symbol)}<span>${item.title}<small>${item.id === 'bhramari' && pathChoice.quiet ? 'Quiet exhale' : item.prompt.split('.')[0]}</small></span><span class="duration">${item.minutes} min</span>${icon('arrow')}</button>`
+      `<button class="library-item" data-entry="${item.id}">${image(item.symbol)}<span>${item.title}<small>${item.id === 'bhramari' && pathChoice.quiet ? 'Quiet exhale' : item.prompt.split('.')[0]}</small></span>${item.tags ? '' : `<span class="duration">${item.minutes} min</span>`}${icon('arrow')}</button>`
     $('explore').innerHTML =
       `<div class="content library"><div class="lib-title"><div><div class="strand">Choose for this moment</div><h1>Explore</h1></div><button id="tuneNow" class="chip">${icon('tune')}Rhythm</button></div>
    <div class="segments" id="libraryPages" role="group" aria-label="Practice groups">
@@ -291,7 +291,7 @@ const trail = (() => {
   }
   function preferencesFor(item) {
     return {
-      minutes: item.day ? pathChoice.minutes : item.minutes,
+      minutes: item.day ? pathChoice.minutes : (item.tags && settings.lengths[item.id]) || item.minutes,
       paced: pathChoice.paced,
       quiet: pathChoice.quiet,
       variation: false,
@@ -322,6 +322,7 @@ const trail = (() => {
    ${item.paces ? `<div class="options" id="paces" role="group" aria-label="Counts">${item.paces.map((p, i) => `<button class="chip" data-pace="${i}">${p.filter(Boolean).join(' · ')}</button>`).join('')}</div>` : ''}
    ${item.replay ? '<p class="note">Replay · This counts as practice and leaves your next lesson in place.</p>' : ''}
    ${item.day ? `<div class="options">${[1, 5, 12, 20].map((n) => `<button id="minute${n}" data-minutes="${n}" class="chip">${n} min</button>`).join('')}</div>` : ''}
+   ${item.tags ? '<label class="row" id="lengthRow"><span>Length<small id="lengthTime"></small></span><input type="range" id="length" aria-label="Length in minutes" min="1" max="30" step="1"></label>' : ''}
    <div id="outline" aria-live="polite"></div>
    ${!options.paced && (choice || item.mode !== 'natural') && !(options.quiet && voiced(item.mode)) ? check('useCounts', 'Try counts for this session') : ''}
    ${choice ? check('variation', variationText) : ''}
@@ -336,6 +337,10 @@ const trail = (() => {
       const built = compilePractice(item, options)
       for (const b of $('details').querySelectorAll('[data-minutes]'))
         b.setAttribute('aria-pressed', options.minutes === Number(b.dataset.minutes))
+      if ($('length')) {
+        $('length').value = options.minutes
+        content('lengthTime', options.minutes + (options.minutes === 1 ? ' minute' : ' minutes'))
+      }
       if ($('paces')) $('paces').hidden = built.mode === 'natural'
       for (const b of $('details').querySelectorAll('[data-pace]'))
         b.setAttribute('aria-pressed', options.pace === Number(b.dataset.pace))
@@ -375,6 +380,12 @@ const trail = (() => {
     for (const b of $('details').querySelectorAll('[data-pace]'))
       b.onclick = () => {
         options.pace = Number(b.dataset.pace)
+        update()
+      }
+    if ($('length'))
+      $('length').oninput = () => {
+        options.minutes = settings.lengths[item.id] = Number($('length').value)
+        save('preferences', settings)
         update()
       }
     for (const id of ['settle', 'closing'])

@@ -2300,7 +2300,7 @@ test('saved rhythms can be named, begun, favourited, edited, duplicated and dele
     return out
   })
   assert.equal(await p.locator('#history img').count(), 0)
-  assert.deepEqual(r, [true, 'Inhale', [4, 2, 4, 0], true, true, 1, true, true, [[true, 28], [false, 33]], 'Dusk', 'Save to my rhythms', ['✦ Dusk'], 2, 1])
+  assert.deepEqual(r, [true, 'Inhale', [4, 2, 4, 0], true, true, 1, true, true, [[true, 28], [false, 33]], 'Dusk', 'Save to my rhythms', ['Dusk'], 2, 1])
 })
 test('damaged, denied and reset storage all leave saved rhythms usable', async (t) => {
   const p = await open(t)
@@ -2358,4 +2358,31 @@ test('technique previews offer counts, body notes and one closed hand drawer tha
     return out
   })
   assert.deepEqual(r, [false, 5, 'Viṣṇu'.normalize(), true, true, 'Inhale3', 'Chant A', 5])
+})
+test('techniques show no fixed length, and the chosen one is adjustable and remembered', async (t) => {
+  const p = await open(t)
+  const visit = () => p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    document.querySelector('[data-tab=explore]').click()
+    el('showTechniques').click()
+    const fixed = document.querySelectorAll('#techniques .duration').length
+    document.querySelector('[data-entry=anulom-vilom]').click()
+    return [fixed, el('length').value, el('beginPlan').textContent]
+  })
+  assert.deepEqual(await visit(), [0, '2', 'Begin · 2:00'])
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    el('length').value = 11
+    el('length').dispatchEvent(new Event('input'))
+    const label = el('beginPlan').textContent
+    el('beginPlan').click()
+    for (let i = 0; i < 660; i++) window.frame(1000)
+    return [label, JSON.parse(localStorage.sessions)[0].length]
+  })
+  assert.deepEqual(r, ['Begin · 11:00', 660])
+  await p.reload()
+  assert.deepEqual(await visit(), [0, '11', 'Begin · 11:00'])
+  await p.evaluate(() => (localStorage.preferences = JSON.stringify({ lengths: { 'anulom-vilom': 9999, x: 3 } })))
+  await p.reload()
+  assert.equal((await visit())[1], '2')
 })

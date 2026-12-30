@@ -42,6 +42,7 @@ const initialSettings = {
   bell: true,
   settle: null,
   closing: null,
+  lengths: {},
 }
 const settings = { ...initialSettings }
 for (const key of ['eyes', 'muted', 'haptic', 'pan', 'sanskrit', 'reduce', 'bell']) {
@@ -51,6 +52,12 @@ for (const key of ['eyes', 'muted', 'haptic', 'pan', 'sanskrit', 'reduce', 'bell
 const pauses = { settle: [0, 15], closing: [5, 20] }
 for (const [key, [min, max]] of Object.entries(pauses))
   if (Number.isInteger(stored[key]) && stored[key] >= min && stored[key] <= max) settings[key] = stored[key]
+// Minutes a person last chose for each technique.
+settings.lengths = {}
+for (const { id, tags: listed } of PranatmaFactory.standalone) {
+  const minutes = stored.lengths?.[id]
+  if (listed && Number.isInteger(minutes) && minutes >= 1 && minutes <= 30) settings.lengths[id] = minutes
+}
 const milestones = { 'Moonlight Silver': 3, 'Deep Indigo': 7, 'Amber Dusk': 14 }
 const colours = {
   Amber: 'none',
@@ -680,6 +687,12 @@ function storeRhythms(next) {
 }
 const newKey = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10)
 const favouritesFirst = (list) => [...list].sort((a, b) => Number(b.pinned) - Number(a.pinned))
+// One breath drawn to scale: a rise, a level hold, a fall and a level pause.
+function breathLine([a, b, c, d]) {
+  const x = (seconds) => (2 + (seconds * 30) / (a + b + c + d)).toFixed(1)
+  const curve = (from, to, y0, y1) => `C${x((from + to) / 2)} ${y0} ${x((from + to) / 2)} ${y1} ${x(to)} ${y1}`
+  return `<svg class="breath" aria-hidden="true" viewBox="0 0 34 18"><path d="M2 15${curve(0, a, 15, 3)}H${x(a + b)}${curve(a + b, a + b + c, 3, 15)}H32"/></svg>`
+}
 function savedStrip(box, list) {
   box.textContent = ''
   box.hidden = !list.length
@@ -687,7 +700,10 @@ function savedStrip(box, list) {
     const b = document.createElement('button')
     b.className = 'chip'
     b.dataset.launch = item.key
-    b.textContent = (item.pinned ? '✦ ' : '') + item.name
+    b.innerHTML = breathLine(item.pattern)
+    const label = document.createElement('span')
+    label.textContent = item.name
+    b.append(label)
     b.setAttribute('aria-label', 'Begin ' + item.name)
     b.onclick = () => launchSaved(item)
     box.append(b)
@@ -1640,7 +1656,7 @@ $('reset').onclick = () => {
     draft = null
     savedRhythms = []
     editing = null
-    Object.assign(settings, initialSettings, { light: isDay() })
+    Object.assign(settings, initialSettings, { lengths: {}, light: isDay() })
     sheet.close()
     apply(defaults)
     changeTab('sanctuary')
