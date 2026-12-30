@@ -150,7 +150,7 @@ const felt = ([timings, levels]) => timings.filter((_, i) => levels[i] > 0)
 test('vibration patterns are bounded, swell on the inhale, fade on the exhale and differ by character', () => {
   const ids = characters.map((c) => c.id)
   const breaths = ['inhale', 'exhale'].flatMap((n) => [n, ...ids.map((id) => n + ':' + id)])
-  const names = [...breaths, 'hold', 'pause', 'step', 'turn', 'complete', 'tap'].flatMap((n) => [n + '-soft', n, n + '-strong'])
+  const names = [...breaths, 'hold', 'pause', 'step', 'turn', 'complete', 'tap', 'tick', 'notch'].flatMap((n) => [n + '-soft', n, n + '-strong'])
   const all = touch(names)
   for (const { name, motor, fine } of all)
     for (const [timings, levels] of [motor, fine]) {

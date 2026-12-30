@@ -16,6 +16,8 @@ const patterns = new Map([
   ['turn', [55, 110, 55]],
   ['complete', [60, 130, 80]],
   ['tap', [30]],
+  ['tick', [14]],
+  ['notch', [24]],
 ])
 const scales = { soft: 0.6, normal: 1, strong: 1.6 }
 

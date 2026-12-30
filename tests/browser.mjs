@@ -2386,3 +2386,51 @@ test('techniques show no fixed length, and the chosen one is adjustable and reme
   await p.reload()
   assert.equal((await visit())[1], '2')
 })
+test('dials follow a finger, click once for every step and never move on their own', async (t) => {
+  const p = await open(t)
+  await p.evaluate(() => {
+    document.getElementById('adjust').click()
+    window.pulses = []
+  })
+  const state = () => p.evaluate(() => {
+    const [input] = document.querySelectorAll('#sliders input')
+    return [input.value, input.closest('.row').querySelector('output').textContent, Math.round(input.nextElementSibling.scrollLeft)]
+  })
+  assert.deepEqual(await state(), ['4', '4', 60])
+  const box = await p.locator('#sliders .scale').first().boundingBox()
+  const y = box.y + box.height / 2
+  await p.mouse.move(box.x + 100, y)
+  await p.mouse.down()
+  for (let i = 1; i <= 10; i++) await p.mouse.move(box.x + 100 - i * 4, y)
+  await p.mouse.up()
+  await p.waitForTimeout(500)
+  assert.deepEqual(await state(), ['6', '6', 100])
+  const pulses = await p.evaluate(() => window.pulses.filter(Boolean).map((x) => x[0]))
+  assert.equal(pulses.length, 4)
+  assert.ok(pulses[1] > pulses[0], 'whole seconds feel firmer')
+  await p.evaluate(() => {
+    window.pulses = []
+    const [input] = document.querySelectorAll('#sliders input')
+    input.value = 9
+    input.dispatchEvent(new Event('input'))
+  })
+  await p.waitForTimeout(200)
+  assert.deepEqual(await state(), ['9', '9', 160])
+  assert.deepEqual(await p.evaluate(() => window.pulses.filter(Boolean)), [])
+})
+test('the tab highlight glides to the chosen tab, and reduced motion places it at once', async (t) => {
+  const p = await open(t)
+  const go = (reduce) => p.evaluate(async (reduce) => {
+    if (reduce) document.getElementById('reduce').click()
+    const nav = document.querySelector('nav')
+    document.querySelector(reduce ? '[data-tab=practice]' : '[data-tab=explore]').click()
+    await new Promise((r) => setTimeout(r, 40))
+    const blob = nav.querySelector('.blob')
+    const moving = blob.getAnimations().length
+    for (const a of blob.getAnimations()) a.finish()
+    const a = blob.getBoundingClientRect(), b = nav.querySelector('[aria-current]').getBoundingClientRect()
+    return [moving, Math.abs(a.left - b.left) < 1, Math.abs(a.width - b.width) < 1]
+  }, reduce)
+  assert.deepEqual(await go(false), [1, true, true])
+  assert.deepEqual(await go(true), [0, true, true])
+})

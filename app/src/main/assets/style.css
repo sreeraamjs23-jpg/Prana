@@ -627,11 +627,14 @@ input[type='range'] {
 }
 #sliders label {
   display: grid;
-  grid-template-columns: 86px 1fr 47px;
+  grid-template-columns: 64px 1fr 48px;
   font-size: 15px;
+  min-height: 44px;
+  padding: 4px 0;
 }
-#sliders input {
-  width: 100%;
+#sliders output {
+  font: 500 23px/1 Lora, serif;
+  font-variant-numeric: tabular-nums;
 }
 output {
   color: var(--ac);
@@ -3000,14 +3003,13 @@ html.recovery, html.recovery * {
   nav button {padding:0 10px}
 }
 /* Studio choices, saved rhythms and hand positions */
-#sliders .row {min-height:44px;padding:4px 0}
 @media (min-height:700px) {#apply {position:sticky;bottom:8px;z-index:2}}
 .ease {display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .ease:not(:has(.chip:not([hidden]))) {display:none}
 #stepDown {background:var(--surface)}
 .strip {touch-action:pan-x pan-y;display:flex;gap:2px;overflow-x:auto;overscroll-behavior-x:contain;padding:8px 24px 8px 0;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent)}
 .strip .chip {flex:none;max-width:76%;min-height:44px;padding:8px 14px;color:var(--muted);background:none;border:1px solid transparent;white-space:nowrap;transition:color .22s,border-color .22s,background-color .22s}
-.strip .chip[aria-pressed='true'] {color:var(--ac);background:linear-gradient(180deg,var(--tint),transparent);border-color:var(--edge);box-shadow:inset 0 1px 0 #ffdca638}
+.strip .chip[aria-pressed='true'] {color:var(--ac)}
 .strip [data-launch] {display:flex;align-items:center;gap:10px;margin-right:6px;color:var(--text);border-color:var(--edge)}
 .strip [data-launch] span {overflow:hidden;text-overflow:ellipsis}
 .strip .breath {width:34px;height:18px;flex:none;color:var(--ac);stroke-width:1.5}
@@ -3034,3 +3036,36 @@ html.recovery, html.recovery * {
 @media (max-height:700px) and (orientation:portrait) {
   .immersive .lower {gap:3px}
 }
+/* Ruler dials. Ticks near the needle rise, which costs three class changes per step. */
+.dial {position:relative;flex:1;min-width:0;height:48px}
+.dial:after {content:'';position:absolute;left:50%;top:3px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--ac);pointer-events:none}
+.dial input[type='range'] {position:absolute;inset:0;width:100%;opacity:0;pointer-events:none}
+.dial input:focus-visible + .scale {outline:2px solid var(--ac);outline-offset:-2px;border-radius:12px}
+.scale {display:flex;align-items:center;height:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x pan-y;cursor:grab;-webkit-mask-image:linear-gradient(90deg,transparent,#000 38%,#000 62%,transparent);mask-image:linear-gradient(90deg,transparent,#000 38%,#000 62%,transparent)}
+.scale::-webkit-scrollbar, .strip::-webkit-scrollbar {display:none}
+.scale:before, .scale:after {content:'';flex:0 0 calc(50% - 5px)}
+.scale.dragging {scroll-snap-type:none;cursor:grabbing}
+.scale i {flex:0 0 10px;height:24px;scroll-snap-align:center;display:flex;justify-content:center;align-items:center}
+.scale i:before {content:'';width:2px;height:24px;border-radius:2px;background:var(--muted);opacity:.5;transform:scaleY(.34);transition:transform .16s cubic-bezier(.3,1.6,.5,1),opacity .16s}
+.scale .whole:before {transform:scaleY(.6);opacity:.8}
+.scale .near:before {transform:scaleY(.74)}
+.scale .on:before {transform:scaleY(1);background:var(--ac);opacity:1}
+/* Liquid highlight: painted glass, no live blur */
+.glide {position:relative}
+nav.glide {position:absolute}
+.glide > button {position:relative;z-index:1}
+.blob {position:absolute;left:0;top:0;z-index:0;border-radius:40px;pointer-events:none;transform-origin:left center;will-change:transform;border:1px solid #dba05442;background:radial-gradient(120% 90% at 50% -10%,#ffe6bd3d,transparent 62%),linear-gradient(180deg,#f0bb7726,#f0bb770f);box-shadow:inset 0 1px 0 #ffeccb4d,inset 0 -1px 0 #0000001a}
+.light .blob {background:radial-gradient(120% 90% at 50% -10%,#fffffff2,transparent 66%),linear-gradient(180deg,#e2a86055,#d28d4630);box-shadow:inset 0 1px 0 #fff,0 1px 3px #6b3f1420}
+nav.glide > [aria-current] {background:none;border-color:transparent}
+#views.glide button[aria-pressed='true']:before, .segments.glide button[aria-pressed='true']:after {display:none}
+#views .blob {clip-path:inset(6px 0 round 30px)}
+.segments .blob {border:0;background:none;box-shadow:none}
+.segments .blob:before {content:'';position:absolute;inset:auto 18% -1px;height:2px;border-radius:4px;background:var(--ac)}
+.wobble:before {animation:wobble-off .42s}
+.wobble:checked:before {animation:wobble-on .42s}
+@keyframes wobble-on {0% {transform:translateX(0)} 35% {transform:translateX(8px) scale(1.4,.84)} 68% {transform:translateX(20px) scale(.92,1.06)} 100% {transform:translateX(19px)}}
+@keyframes wobble-off {0% {transform:translateX(19px)} 35% {transform:translateX(11px) scale(1.4,.84)} 68% {transform:translateX(-1px) scale(.92,1.06)} 100% {transform:translateX(0)}}
+/* The one plain slider left, for volume */
+#volume {appearance:none;-webkit-appearance:none;background:none}
+#volume::-webkit-slider-runnable-track {height:3px;border-radius:3px;background:linear-gradient(90deg,var(--ac),var(--edge))}
+#volume::-webkit-slider-thumb {-webkit-appearance:none;width:22px;height:22px;margin-top:-9.5px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff3dc,#eab06a 62%,#c98a45);box-shadow:0 1px 4px #0006}

@@ -21,7 +21,7 @@ test('only named patterns cross the Android boundary and the browser never dupli
 test('browser vibration stays bounded at every strength, and absence or denial is harmless', () => {
   const calls = []
   const browser = { navigator: { vibrate: (p) => calls.push(p) } }
-  const names = ['inhale', 'hold', 'exhale', 'pause', 'step', 'turn', 'complete', 'tap']
+  const names = ['inhale', 'hold', 'exhale', 'pause', 'step', 'turn', 'complete', 'tap', 'tick', 'notch']
   const total = (p) => p.reduce((a, b) => a + b, 0)
   for (const name of names) for (const level of ['soft', 'normal', 'strong']) assert.equal(pulse(browser, name, level), true)
   for (const p of calls) {

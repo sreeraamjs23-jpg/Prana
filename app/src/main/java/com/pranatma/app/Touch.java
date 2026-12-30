@@ -6,7 +6,7 @@ import java.util.regex.Pattern;
 /** Named vibration patterns. The web page can choose one, but can never supply timings. Free of Android classes so tests can run it. */
 final class Touch {
     private static final Pattern NAME = Pattern.compile(
-        "(?:(inhale|exhale)(?::(spark|giant|alchemist|sentinel|architect|vessel))?|(hold|pause|step|turn|complete|tap))(?:-(soft|strong))?");
+        "(?:(inhale|exhale)(?::(spark|giant|alchemist|sentinel|architect|vessel))?|(hold|pause|step|turn|complete|tap|tick|notch))(?:-(soft|strong))?");
     private static final int SHORTEST = 45, LONGEST = 80, RAMP = 4;
     final long[] timings;
     final int[] levels;
@@ -43,6 +43,9 @@ final class Touch {
                 case "pause": return beats(scale, peak, amplitudeControl, new int[]{45}, new double[]{.45});
                 case "turn": return beats(scale, peak, amplitudeControl, new int[]{55, 110, 55}, new double[]{.7, .7});
                 case "complete": return beats(scale, peak, amplitudeControl, new int[]{60, 130, 80}, new double[]{.7, 1});
+                // A dial clicks lightly on each step and firmly on whole numbers.
+                case "tick": return beats(scale, peak, amplitudeControl, new int[]{14}, new double[]{.55});
+                case "notch": return beats(scale, peak, amplitudeControl, new int[]{24}, new double[]{.9});
                 default: return beats(scale, peak, amplitudeControl, new int[]{45}, new double[]{.7}); // step, tap
             }
         }

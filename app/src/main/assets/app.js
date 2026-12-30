@@ -370,6 +370,144 @@ $('strength').onchange = () => {
   refreshSettings()
   testVibration()
 }
+// A ruler that slides under a fixed needle. Scrolling is native, so it stays smooth on slow phones.
+// The hidden range input keeps the value, the keyboard and TalkBack.
+const TICK = 10
+function dial(input, major = 2) {
+  const min = Number(input.min),
+    step = Number(input.step),
+    last = Math.round((Number(input.max) - min) / step)
+  const box = document.createElement('div')
+  const scale = document.createElement('div')
+  box.className = 'dial'
+  scale.className = 'scale'
+  scale.setAttribute('aria-hidden', 'true')
+  scale.innerHTML = Array.from({ length: last + 1 }, (_, i) => (i % major ? '<i></i>' : '<i class="whole"></i>')).join('')
+  input.replaceWith(box)
+  box.append(input, scale)
+  const ticks = scale.children
+  let at = -9,
+    hand = false,
+    drag = null,
+    idle
+  function mark(i) {
+    if (i === at) return
+    for (const k of [at - 1, at, at + 1]) if (ticks[k]) ticks[k].classList.remove('on', 'near')
+    at = i
+    for (const k of [i - 1, i, i + 1]) if (ticks[k]) ticks[k].classList.add(k === i ? 'on' : 'near')
+  }
+  scale.sync = () => {
+    const i = Math.round((Number(input.value) - min) / step)
+    mark(i)
+    if (!scale.clientWidth || Math.round(scale.scrollLeft / TICK) === i) return
+    hand = false
+    scale.scrollLeft = i * TICK
+  }
+  // Only a person's own slide changes the value. Layout and restored scroll positions never do.
+  scale.onscroll = () => {
+    if (!hand) return
+    clearTimeout(idle)
+    idle = setTimeout(() => (hand = drag !== null), 300)
+    const i = Math.min(last, Math.max(0, Math.round(scale.scrollLeft / TICK)))
+    if (i === at) return
+    mark(i)
+    input.value = String(min + i * step)
+    feel(i % major === 0 ? 'notch' : 'tick')
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+  scale.addEventListener('wheel', () => (hand = true), { passive: true })
+  scale.onpointerdown = (e) => {
+    hand = true
+    if (e.pointerType !== 'mouse') return
+    drag = { x: e.clientX, from: scale.scrollLeft }
+    scale.setPointerCapture(e.pointerId)
+    scale.classList.add('dragging')
+  }
+  scale.onpointermove = (e) => {
+    if (drag) scale.scrollLeft = drag.from + drag.x - e.clientX
+  }
+  scale.onpointerup = scale.onpointercancel = (e) => {
+    if (!drag) return
+    const tap = Math.abs(e.clientX - drag.x) < 3
+    drag = null
+    scale.classList.remove('dragging')
+    const middle = scale.getBoundingClientRect().left + scale.clientWidth / 2
+    const goal = tap ? at + Math.round((e.clientX - middle) / TICK) : Math.round(scale.scrollLeft / TICK)
+    scale.scrollTo({ left: goal * TICK, behavior: reduced() ? 'auto' : 'smooth' })
+  }
+  scale.sync()
+}
+function syncDials() {
+  for (const scale of document.querySelectorAll('.scale')) scale.sync()
+}
+
+// One highlight slides between choices with a soft stretch. It only animates a transform,
+// so the browser can run it apart from the page's own work.
+function glide(box) {
+  const on = box.querySelector('[aria-current], [aria-pressed="true"]')
+  let blob = box.querySelector('.blob')
+  if (!on || !on.offsetWidth) return
+  const fresh = !blob
+  if (fresh) {
+    blob = document.createElement('span')
+    blob.className = 'blob'
+    blob.setAttribute('aria-hidden', 'true')
+    box.prepend(blob)
+  }
+  const was = fresh ? null : blob.getBoundingClientRect()
+  const x = on.offsetLeft,
+    w = on.offsetWidth
+  const place = `translate(${x}px, ${on.offsetTop}px)`
+  const same = blob.style.transform === place && blob.style.width === w + 'px'
+  if (same) return
+  for (const old of blob.getAnimations ? blob.getAnimations() : []) old.cancel()
+  Object.assign(blob.style, { width: w + 'px', height: on.offsetHeight + 'px', transform: place })
+  if (!was || !was.width || reduced() || !blob.animate || !blob.getAnimations || box.dataset.settling) return
+  const from = was.left - blob.getBoundingClientRect().left
+  if (Math.abs(from) < 2) return
+  const way = Math.sign(-from)
+  const reach = Math.min(1.55, 1 + Math.abs(from) / w / 2)
+  const at = (shift, sx, sy) => `translate(${x + shift}px, ${on.offsetTop}px) scale(${sx.toFixed(3)}, ${sy})`
+  blob.animate(
+    [
+      { transform: at(from, was.width / w, 1), easing: 'cubic-bezier(.4,0,.6,1)' },
+      { transform: at((from + w - w * reach) / 2, reach, 0.86), offset: 0.36, easing: 'cubic-bezier(.2,.6,.4,1)' },
+      { transform: at(way * 5 + w * 0.035, 0.93, 1.05), offset: 0.68, easing: 'ease-in-out' },
+      { transform: at(way * -1.5 - w * 0.01, 1.02, 0.985), offset: 0.86, easing: 'ease-in-out' },
+      { transform: place },
+    ],
+    { duration: 480 },
+  )
+}
+const resized = window.ResizeObserver && new ResizeObserver((entries) => {
+  for (const { target: box } of entries) {
+    // A change of width or a page just shown places the highlight without a slide.
+    if (box.dataset.width === String(box.offsetWidth)) continue
+    box.dataset.width = String(box.offsetWidth)
+    box.dataset.settling = 'yes'
+    glide(box)
+    delete box.dataset.settling
+  }
+})
+function gliding(box) {
+  box.classList.add('glide')
+  if (resized) resized.observe(box)
+  glide(box)
+  new MutationObserver(() => glide(box)).observe(box, { attributes: true, subtree: true, attributeFilter: ['aria-current', 'aria-pressed'] })
+}
+for (const box of document.querySelectorAll('nav, #views, .segments')) gliding(box)
+document.addEventListener('change', (e) => {
+  if (e.target.type !== 'checkbox' || reduced()) return
+  e.target.classList.remove('wobble')
+  void e.target.offsetWidth
+  e.target.classList.add('wobble')
+})
+let step5 = Math.round(settings.volume / 5)
+$('volume').addEventListener('input', () => {
+  const now = Math.round(Number($('volume').value) / 5)
+  if (now !== step5) feel(now % 4 ? 'tick' : 'notch')
+  step5 = now
+})
 function testVibration() {
   still()
   if (!settings.haptic) return
@@ -460,6 +598,7 @@ function modal(id, title) {
   for (const item of ['preferences', 'choices', 'details', 'presets']) $(item).hidden = item !== id
   content('sheetTitle', title)
   sheet.showModal()
+  syncDials()
   sheet.scrollTop = 0
 }
 function selectPage(button) {
@@ -623,6 +762,7 @@ phaseNames.forEach((label, i) => {
     updateStudio()
   }
   $('sliders').append(row)
+  dial(row.querySelector('input'))
 })
 function updateStudio() {
   if ($('presets').dataset.active !== String(draft.id)) {
@@ -640,11 +780,12 @@ function updateStudio() {
   )
   Array.from($('sliders').children).forEach((row, i) => {
     row.querySelector('input').value = draft.pattern[i]
-    row.querySelector('output').value = draft.pattern[i] ? draft.pattern[i] + 's' : 'Off'
+    row.querySelector('output').value = draft.pattern[i] || 'Off'
   })
+  syncDials()
   content('advice', advice(draft.pattern))
   content('keepRhythm', editing ? 'Save changes' : 'Save to my rhythms')
-  savedStrip($('savedStrip'), savedRhythms)
+  if (shownRhythms !== savedRhythms) savedStrip($('savedStrip'), (shownRhythms = savedRhythms))
   $('target').value = draft.target
   content('unit', draft.mode === 'cycles' ? 'Cycles' : 'Minutes')
   $('target').max = limit(draft)
@@ -681,6 +822,7 @@ $('apply').onclick = () => {
 }
 // Saved rhythms. Names are the person's own words, so they only ever reach the page as text.
 let editing = null
+let shownRhythms = null
 function storeRhythms(next) {
   savedRhythms = readSaved(next)
   if (!save('savedRhythms', savedRhythms)) announce('Storage is unavailable or full. Kept until you close the app.')
@@ -1300,7 +1442,7 @@ document.addEventListener(
   (e) => {
     cancelGesture()
     blockClick = false
-    if (!e.isPrimary || e.button !== 0 || e.target.closest('input,select,textarea,label,.strip,#ember,#dim'))
+    if (!e.isPrimary || e.button !== 0 || e.target.closest('input,select,textarea,label,.strip,.dial,#ember,#dim'))
       return
     const target = e.target
     let kind

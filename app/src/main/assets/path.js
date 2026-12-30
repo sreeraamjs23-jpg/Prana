@@ -261,7 +261,7 @@ const trail = (() => {
     }
     $('mySaved').insertAdjacentHTML('beforeend', '<p class="note" id="noSaved"></p>')
     function filter() {
-      for (const b of $('categories').children) b.setAttribute('aria-pressed', b.dataset.category === category)
+      for (const b of $('categories').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.category === category)
       for (const b of $('techniques').querySelectorAll('[data-entry]'))
         b.hidden = category !== 'All' && !lookup(b.dataset.entry).tags.includes(category)
       let shown = 0
@@ -272,7 +272,7 @@ const trail = (() => {
       }
       content('noSaved', category === 'Saved' && !shown ? 'Set your own counts in Rhythm, then save them here.' : '')
     }
-    for (const b of $('categories').children)
+    for (const b of $('categories').querySelectorAll('button'))
       b.onclick = () => {
         category = b.dataset.category
         filter()
@@ -286,6 +286,8 @@ const trail = (() => {
     $('tuneNow').onclick = () => {
       if (!blocked()) changeTab('studio')
     }
+    gliding($('libraryPages'))
+    gliding($('categories'))
     $('guides').onclick = () => changeTab('guidePage')
     $('readPrivacy').onclick = privacy
   }
@@ -333,6 +335,10 @@ const trail = (() => {
    <details class="tweaks" id="seat"><summary>Mudra &amp; seat</summary>${seat(item.mudra)}</details>
    <p class="note">Sit tall and easy. Traditionally practised before a meal.</p>
    <button id="beginPlan" class="primary wide"></button><details class="precautions"><summary>Practice precautions ⓘ</summary><p class="note">${caution}</p></details>`
+    dial($('settle'), 5)
+    dial($('closing'), 5)
+    if ($('length')) dial($('length'), 5)
+    for (const el of $('details').querySelectorAll('details')) el.ontoggle = syncDials
     function update() {
       const built = compilePractice(item, options)
       for (const b of $('details').querySelectorAll('[data-minutes]'))
@@ -345,7 +351,7 @@ const trail = (() => {
       for (const b of $('details').querySelectorAll('[data-pace]'))
         b.setAttribute('aria-pressed', options.pace === Number(b.dataset.pace))
       const rest = built.phases[built.phases.length - 1]
-      $('settle').parentElement.hidden = built.mode === 'natural'
+      $('settle').closest('.row').hidden = built.mode === 'natural'
       for (const [id, usual] of [['settle', built.opening], ['closing', options.minutes >= 4 ? 10 : 5]]) {
         const seconds = options[id] ?? usual
         $(id).value = seconds
@@ -371,6 +377,7 @@ const trail = (() => {
         lines.map((line) => '<div>' + line + '</div>').join('') +
         (tip && (item.day || item.variation) ? '<p>' + tip + '</p>' : '')
       content('beginPlan', 'Begin · ' + clock(built.duration))
+      syncDials()
     }
     for (const b of $('details').querySelectorAll('[data-minutes]'))
       b.onclick = () => {
