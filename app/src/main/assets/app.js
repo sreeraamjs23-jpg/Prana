@@ -18,12 +18,22 @@ function save(key, value) {
 }
 const savedPath = read('path', null)
 let pathChoice = PranatmaFactory.restoreProgress(savedPath)
-if (savedPath?.version === 1) save('path', pathChoice)
+if (savedPath && savedPath.version !== 3) save('path', pathChoice)
 function storePath(changes) {
   pathChoice = PranatmaFactory.restoreProgress({ ...pathChoice, ...changes })
   save('path', pathChoice)
   journey.badge()
+  tellReturn()
 }
+// Android only needs to know which moment to mention and how long to stay quiet.
+function tellReturn() {
+  const { moments, restDays, localDay } = PranatmaFactory
+  try {
+    window.Android?.setReturn?.(moments.indexOf(pathChoice.anchor) + 1, restDays(pathChoice, localDay()))
+  } catch { /* Reminders stay optional. */ }
+}
+const anchorName = () =>
+  ({ tea: 'after tea', desk: 'at my desk', sleep: 'before sleep' })[pathChoice.anchor] || pathChoice.anchor
 const stored = read('preferences', {})
 const initialSettings = {
   theme: 'auto',
@@ -38,6 +48,7 @@ const initialSettings = {
   pan: false,
   sanskrit: false,
   holdFree: false,
+  gentle: false,
   reduce: false,
   view: 'bloom',
   bell: true,
@@ -48,7 +59,7 @@ const initialSettings = {
 const settings = { ...initialSettings }
 const playable = (c) => (settings.holdFree ? holdFree(c) : c)
 const rhythmPlan = (c) => buildPlan(playable(c))
-for (const key of ['eyes', 'muted', 'haptic', 'pan', 'sanskrit', 'reduce', 'bell', 'holdFree']) {
+for (const key of ['eyes', 'muted', 'haptic', 'pan', 'sanskrit', 'reduce', 'bell', 'holdFree', 'gentle']) {
   if (typeof stored[key] === 'boolean') settings[key] = stored[key]
 }
 // Null follows the length of the session.
@@ -61,7 +72,11 @@ for (const { id, tags: listed } of PranatmaFactory.standalone) {
   const minutes = stored.lengths?.[id]
   if (listed && Number.isInteger(minutes) && minutes >= 1 && minutes <= 30) settings.lengths[id] = minutes
 }
+// Some colours open with practice days, others with finished cycles.
 const milestones = { 'Moonlight Silver': 3, 'Deep Indigo': 7, 'Amber Dusk': 14 }
+const cycleColours = { 'Silver Lotus': 1, 'Celestial Gold': 2 }
+const unlocked = (tone) =>
+  (milestones[tone] || 0) <= pathChoice.active.length && (cycleColours[tone] || 0) <= pathChoice.completed.length
 const colours = {
   Amber: 'none',
   Rose: 'hue-rotate(-45deg)',
@@ -71,8 +86,10 @@ const colours = {
   'Moonlight Silver': 'grayscale(1) brightness(1.3)',
   'Deep Indigo': 'hue-rotate(216deg) saturate(1.55)',
   'Amber Dusk': 'hue-rotate(-19deg) saturate(1.6)',
+  'Silver Lotus': 'hue-rotate(125deg) saturate(.45) brightness(1.3)',
+  'Celestial Gold': 'hue-rotate(12deg) saturate(1.15) brightness(1.35)',
 }
-if (typeof stored.tone === 'string' && Object.prototype.hasOwnProperty.call(colours, stored.tone) && (milestones[stored.tone] || 0) <= pathChoice.active.length) settings.tone = stored.tone
+if (typeof stored.tone === 'string' && Object.prototype.hasOwnProperty.call(colours, stored.tone) && unlocked(stored.tone)) settings.tone = stored.tone
 if (['soft', 'normal', 'strong'].includes(stored.strength)) settings.strength = stored.strength
 if (Array.from($('sound').options).some((o) => o.value === stored.sound)) settings.sound = stored.sound
 if (Number.isFinite(stored.volume) && stored.volume >= 0 && stored.volume <= 100)
@@ -195,6 +212,50 @@ function still() {
   if (feeling) PranatmaFactory.pulse(window, 'stop')
   feeling = false
 }
+// One description of each sound, played here or by the phone while the app is out of sight.
+function tone(step, d) {
+  const freq = [392, 494, 294, 247][step.kind]
+  const ocean = settings.sound === 'Ocean'
+  const stereo = settings.sound === 'Binaural'
+  const side = settings.pan && step.nostril ? (step.nostril === 'left' ? -0.85 : 0.85) : 0
+  const timbres = {
+    'Wind chimes': [
+      [1.5, 0.105],
+      [2, 0.055],
+      [3, 0.03],
+    ],
+    'Wood bell': [
+      [0.5, 0.16],
+      [1.51, 0.05],
+      [2.49, 0.025],
+    ],
+    Flute: [
+      [1, 0.145],
+      [2, 0.038],
+      [3, 0.014],
+    ],
+    'Soft drone': [
+      [0.5, 0.1],
+      [0.75, 0.07],
+      [1, 0.04],
+    ],
+  }
+  const parts =
+    timbres[settings.sound]?.map(([pitch, level]) => [pitch, level, side]) ??
+    (settings.sound === 'Singing bowls'
+      ? [
+          [1, 0.22, side],
+          [2.76, 0.047, side],
+          [4.08, 0.021, side],
+        ]
+      : stereo && !side
+        ? [
+            [1, 0.12, -1],
+            [1 + 6 / freq, 0.12, 1],
+          ]
+        : [[1, 0.16, side]])
+  return { freq, ocean, attack: Math.min(ocean ? 0.55 : 0.04, d * 0.35), parts }
+}
 function cue(step, seconds, preview = false) {
   if (session?.entry && plan.silent) return
   if (!preview) feel(['inhale', 'hold', 'exhale', 'pause'][step.kind])
@@ -208,46 +269,7 @@ function cue(step, seconds, preview = false) {
     master.connect(context.destination)
     const t = context.currentTime,
       d = Math.min(seconds, 3.2)
-    const freq = [392, 494, 294, 247][step.kind]
-    const ocean = settings.sound === 'Ocean',
-      stereo = settings.sound === 'Binaural'
-    const side = settings.pan && step.nostril ? (step.nostril === 'left' ? -0.85 : 0.85) : 0
-    const timbres = {
-      'Wind chimes': [
-        [1.5, 0.105],
-        [2, 0.055],
-        [3, 0.03],
-      ],
-      'Wood bell': [
-        [0.5, 0.16],
-        [1.51, 0.05],
-        [2.49, 0.025],
-      ],
-      Flute: [
-        [1, 0.145],
-        [2, 0.038],
-        [3, 0.014],
-      ],
-      'Soft drone': [
-        [0.5, 0.1],
-        [0.75, 0.07],
-        [1, 0.04],
-      ],
-    }
-    const parts =
-      timbres[settings.sound]?.map(([pitch, level]) => [pitch, level, side]) ??
-      (settings.sound === 'Singing bowls'
-        ? [
-            [1, 0.22, side],
-            [2.76, 0.047, side],
-            [4.08, 0.021, side],
-          ]
-        : stereo && !side
-          ? [
-              [1, 0.12, -1],
-              [1 + 6 / freq, 0.12, 1],
-            ]
-          : [[1, 0.16, side]])
+    const { freq, ocean, attack, parts } = tone(step, d)
     for (const [multiple, volume, pan] of parts) {
       const voice = ocean ? context.createBufferSource() : context.createOscillator()
       const gain = context.createGain(),
@@ -270,7 +292,7 @@ function cue(step, seconds, preview = false) {
         voice.connect(gain)
       }
       gain.gain.setValueAtTime(0.0001, t)
-      gain.gain.exponentialRampToValueAtTime(volume, t + Math.min(ocean ? 0.55 : 0.04, d * 0.35))
+      gain.gain.exponentialRampToValueAtTime(volume, t + attack)
       gain.gain.exponentialRampToValueAtTime(0.0001, t + d)
       gain.connect(panner).connect(master)
       voice.start(t)
@@ -356,7 +378,7 @@ for (const id of ['eyes', 'theme', 'pan', 'haptic', 'sanskrit', 'reduce', 'sound
 }
 function showColours() {
   for (const [tone, filter] of Object.entries(colours)) {
-    if ((milestones[tone] || 0) > pathChoice.active.length || $('tones').querySelector('[data-tone="' + tone + '"]')) continue
+    if (!unlocked(tone) || $('tones').querySelector('[data-tone="' + tone + '"]')) continue
     const b = document.createElement('button')
     b.dataset.tone = tone
     b.setAttribute('aria-label', tone)
@@ -455,6 +477,7 @@ function syncDials() {
 function glide(box) {
   const on = box.querySelector('[aria-current], [aria-pressed="true"]')
   let blob = box.querySelector('.blob')
+  if (!on && blob) blob.remove()
   if (!on || !on.offsetWidth) return
   const fresh = !blob
   if (fresh) {
@@ -472,15 +495,17 @@ function glide(box) {
   for (const old of blob.getAnimations ? blob.getAnimations() : []) old.cancel()
   Object.assign(blob.style, { width: w + 'px', height: on.offsetHeight + 'px', transform: place })
   if (!was || !was.width || reduced() || !blob.animate || !blob.getAnimations || box.dataset.settling) return
-  const from = was.left - blob.getBoundingClientRect().left
-  if (Math.abs(from) < 2) return
+  const now = blob.getBoundingClientRect()
+  const from = was.left - now.left
+  const rise = was.top - now.top
+  if (Math.abs(from) < 2 && Math.abs(rise) < 2) return
   const way = Math.sign(-from)
   const reach = Math.min(1.55, 1 + Math.abs(from) / w / 2)
-  const at = (shift, sx, sy) => `translate(${x + shift}px, ${on.offsetTop}px) scale(${sx.toFixed(3)}, ${sy})`
+  const at = (shift, sx, sy, up = 0) => `translate(${x + shift}px, ${on.offsetTop + rise * up}px) scale(${sx.toFixed(3)}, ${sy})`
   blob.animate(
     [
-      { transform: at(from, was.width / w, 1), easing: 'cubic-bezier(.4,0,.6,1)' },
-      { transform: at((from + w - w * reach) / 2, reach, 0.86), offset: 0.36, easing: 'cubic-bezier(.2,.6,.4,1)' },
+      { transform: at(from, was.width / w, 1, 1), easing: 'cubic-bezier(.4,0,.6,1)' },
+      { transform: at((from + w - w * reach) / 2, reach, 0.86, 0.5), offset: 0.36, easing: 'cubic-bezier(.2,.6,.4,1)' },
       { transform: at(way * 5 + w * 0.035, 0.93, 1.05), offset: 0.68, easing: 'ease-in-out' },
       { transform: at(way * -1.5 - w * 0.01, 1.02, 0.985), offset: 0.86, easing: 'ease-in-out' },
       { transform: place },
@@ -504,7 +529,7 @@ function gliding(box) {
   glide(box)
   new MutationObserver(() => glide(box)).observe(box, { attributes: true, subtree: true, attributeFilter: ['aria-current', 'aria-pressed'] })
 }
-for (const box of document.querySelectorAll('nav, #views, .segments')) gliding(box)
+for (const box of document.querySelectorAll('nav, #views, .segments, .tray')) gliding(box)
 document.addEventListener('change', (e) => {
   if (e.target.type !== 'checkbox' || reduced()) return
   e.target.classList.remove('wobble')
@@ -608,6 +633,7 @@ function modal(id, title) {
   content('sheetTitle', title)
   sheet.showModal()
   syncDials()
+  for (const box of $(id).querySelectorAll('.tray:not(.glide)')) gliding(box)
   sheet.scrollTop = 0
 }
 function selectPage(button) {
@@ -711,7 +737,7 @@ let editorOrigin = 'sanctuary'
 function changeTab(next) {
   if (tab === next) {
     if (next === 'practice') selectPage($('showToday'))
-    if (next === 'explore') selectPage($('showMoments'))
+    if (next === 'explore') selectPage($('showTechniques'))
     return
   }
   const previous = tab
@@ -747,9 +773,9 @@ function changeTab(next) {
   if (next === 'explore') {
     const fromChild = ['guidePage', 'studio', 'sanctuary'].includes(previous)
     const group =
-      fromChild && $('showTechniques')?.getAttribute('aria-pressed') === 'true'
-        ? 'techniques'
-        : 'moments'
+      fromChild && $('showMoments')?.getAttribute('aria-pressed') === 'true'
+        ? 'moments'
+        : 'techniques'
     trail.explore(group)
   }
   if (next === 'sanctuary') render()
@@ -872,7 +898,7 @@ function launchSaved(item) {
 }
 function nameRhythm(item, rhythm) {
   $('details').innerHTML = `<label class="field">Name<input id="rhythmName" maxlength="40" autocomplete="off" placeholder="Evening wind down"></label>
-    <div class="options" id="rhythmTag" role="group" aria-label="Category">${tags.map((t) => `<button class="chip" data-tag="${t}">${t}</button>`).join('')}</div>
+    <div class="tray two" id="rhythmTag" role="group" aria-label="Category">${tags.map((t) => `<button data-tag="${t}">${t}</button>`).join('')}</div>
     <p class="note" id="rhythmNote" role="status">Stays on this device. Reset local data removes it.</p>
     <button id="storeRhythm" class="primary wide">Save</button>`
   const input = $('rhythmName')
@@ -908,7 +934,7 @@ $('keepRhythm').onclick = () => {
 function manageSaved(item) {
   if (trail.blocked()) return
   $('details').innerHTML = `<p id="savedLine"></p><p class="note">${advice(playable(item).pattern)}</p>
-    <button class="primary wide" id="beginSaved">${icon('play')}Begin</button>
+    <button class="primary wide begin" id="beginSaved">${icon('play')}Begin</button>
     <div class="options"><button class="chip" id="pinSaved" aria-pressed="${item.pinned}">${item.pinned ? '✦ Favourite' : 'Favourite'}</button><button class="chip" id="editSaved">Edit</button><button class="chip" id="copySaved">Duplicate</button><button class="chip" id="deleteSaved">Delete</button></div>
     <p class="note">Favourites also appear on Today.</p>`
   const length = rhythmPlan(item)
@@ -1018,11 +1044,13 @@ function updateControls() {
   content('completeFree', session?.trial ? 'Three breaths done' : 'Finish practice')
   document.body.classList.toggle('trial', !!session?.trial)
   $('visual').classList.toggle('free', !!session?.free)
+  $('toggle').classList.toggle('begin', !session)
   $('toggle').innerHTML =
     icon(running ? 'pause' : 'play') + (session ? (running ? 'Pause' : 'Resume') : 'Begin practice')
   button('adjust', session ? 'stop' : 'tune', session ? 'End session' : 'Adjust rhythm')
   $('visual').classList.toggle('active', !!session)
   $('visual').style.cursor = session ? 'pointer' : 'default'
+  tellSession()
 }
 function end() {
   cancelGesture()
@@ -1040,7 +1068,7 @@ function end() {
 }
 function finish(leaving = false) {
   if (!session) return
-  const quiet = leaving || session.free || session.own || plan.silent || document.hidden
+  const quiet = leaving || session.free || session.own || plan.silent || document.hidden || away
   const { trial, free, entry, receipt, eased, title } = session
   const done = plan
   const record = {
@@ -1108,7 +1136,10 @@ function stopPractice() {
   const trial = session?.trial
   const entry = session?.entry
   end()
-  if (entry) changeTab(entry.day || entry.weekly ? 'practice' : 'explore')
+  if (entry) {
+    changeTab(entry.day || entry.weekly ? 'practice' : 'explore')
+    trail.settle(!!entry.day)
+  }
   if (trial) journey.returnToCard()
 }
 $('completeFree').onclick = () => {
@@ -1164,7 +1195,7 @@ function toggle() {
     $('details').innerHTML =
       '<p>' +
       technique().guide +
-      '</p><button class="primary wide" id="readyTechnique">Begin ' +
+      '</p><button class="primary wide begin" id="readyTechnique">Begin ' +
       (pathChoice.paced ? 'with counts' : 'at my pace') +
       '</button><details class="precautions"><summary>Practice precautions ⓘ</summary><p>' + caution + '</p></details>'
     modal('details', technique().name)
@@ -1201,8 +1232,8 @@ function tick(now) {
   const index = position(plan, elapsed)
   const current = plan.phases[index]
   const turning = index !== session.index
-  if (turning) {
-    session.index = index
+  if (turning) session.index = index
+  if (turning && !away) {
     const step = plan.phases[index]
     if (step.kind === 4 || session.own) {
       silence()
@@ -1213,7 +1244,7 @@ function tick(now) {
     }
     else cue(step, step.end - elapsed)
   }
-  if (settings.eyes && !session.own && !plan.silent && current.kind < 4) {
+  if (settings.eyes && !away && !session.own && !plan.silent && current.kind < 4) {
     const fraction = (elapsed - current.start) / (current.end - current.start)
     const beat = Math.floor(fraction * 3)
     if (turning && current.kind === 0 && current.cycle > 1 && elapsed - current.start < .25) shimmer('turn')
@@ -1226,6 +1257,91 @@ function tick(now) {
   }
   render()
   frameId = requestAnimationFrame(tick)
+}
+function spoken(step) {
+  let label = (settings.sanskrit ? sanskrit : phaseNames)[step.kind] || step.cue
+  if (step.hum && !pathChoice.quiet) label = settings.sanskrit ? label + ' · Hum' : 'Hum out'
+  if (step.nostril) label += ' ' + step.nostril
+  return step.sound ? 'Chant ' + step.sound : label
+}
+// The phone keeps a session going while the app is out of sight or the screen is off. It receives
+// every remaining cue once, and shows Pause, Resume and End beside the clock.
+let away = false,
+  syncing = false
+function script() {
+  const lines = []
+  const at = (seconds, kind, value) => lines.push([Math.round(seconds * 1000), kind, value])
+  const part = (...numbers) => numbers.map((n) => Number(n.toFixed(4))).join()
+  const free = session.free || session.own || plan.mode === 'natural'
+  if (session.free || session.own) return '0|s|Breathe'
+  const level = settings.strength === 'normal' ? '' : '-' + settings.strength
+  const who = session.trial?.id || pathChoice.character
+  const loud = !settings.muted && settings.volume > 0 && !pathChoice.quiet
+  const buzz = (seconds, name, strength = level) => settings.haptic && at(seconds, 'f', name + strength)
+  const ring = (seconds, name) =>
+    loud && at(seconds, 't', CHIMES[name].map(([hz, delay, attack, length, volume]) => part(hz, delay, attack, length, volume, 0)).join(';'))
+  for (const [i, step] of plan.phases.entries()) {
+    const resting = step.kind === 4
+    at(step.start, 's', free && !resting ? 'Breathe' : spoken(step))
+    if (plan.silent) continue
+    const seconds = step.end - step.start
+    if (resting) {
+      if (step.cue === 'Rest') buzz(step.start, 'turn')
+      if (settings.bell && session.entry && (step.cue === 'Settle' || i === plan.phases.length - 1)) ring(step.start, 'bell')
+      else if (settings.eyes && step.cycle) ring(step.start, 'turn')
+      continue
+    }
+    buzz(step.start, ['inhale' + (who ? ':' + who : ''), 'hold', 'exhale' + (who ? ':' + who : ''), 'pause'][step.kind])
+    if (loud && seconds >= 0.1) {
+      const d = Math.min(seconds, 3.2)
+      const { freq, ocean, attack, parts } = tone(step, d)
+      at(step.start, ocean ? 'n' : 't', parts.map(([multiple, volume, side]) => part(freq * multiple, 0, attack, d, volume, side)).join(';'))
+    }
+    if (!settings.eyes) continue
+    if (step.kind === 0 && step.cycle > 1) ring(step.start, 'turn')
+    if (step.kind === 0 || step.kind === 2)
+      for (const beat of [1, 2]) buzz(step.start + (seconds * beat) / 3, 'step', (step.kind === 0 ? beat : 3 - beat) === 1 ? '-soft' : level)
+  }
+  if (!plan.silent) buzz(plan.duration, 'complete')
+  return lines.sort((a, b) => a[0] - b[0]).map((line) => line.join('|')).join('\n')
+}
+function tellSession() {
+  if (!window.Android?.carry || syncing) return
+  if (!session) return void window.Android.carry('', '', 0, 0, 0, false)
+  const name = (session.entry?.title || session.title || session.trial?.practice || (session.free ? 'Natural breath' : technique().name)).slice(0, 80)
+  session.carried = window.Android.carry(name, script(), Math.round(session.timer.elapsed),
+    session.free ? 0 : Math.round(plan.duration * 1000), settings.muted ? 0 : Math.round(settings.volume), !session.timer.paused) === true
+}
+// Catch up with whatever happened outside: time passed, a pause from the lock screen, or the end.
+window.syncSession = (shown) => {
+  if (shown === true) away = false
+  if (!session?.carried) return
+  const [state, time] = window.Android.carried().split(' ')
+  const now = performance.now()
+  syncing = true
+  try {
+    if (state === 'none') return stopPractice()
+    if (state === 'done') return finish()
+    const drift = session.timer.sample(now) - Number(time)
+    const paused = state === 'paused'
+    if (Math.abs(drift) > 250 || paused !== session.timer.paused) {
+      session.timer = new PranatmaFactory.SessionClock(now - Number(time))
+      if (paused) session.timer.pause(now)
+      else session.timer.sample(now)
+    }
+    session.index = position(plan, session.timer.elapsed / 1000)
+    cancelAnimationFrame(frameId)
+    if (paused) {
+      hush()
+      still()
+      silence()
+    }
+    updateControls()
+    render()
+    if (!paused) tick(now)
+  } finally {
+    syncing = false
+  }
 }
 function render() {
   if (tab !== 'sanctuary') return
@@ -1274,10 +1390,7 @@ function render() {
   const fraction = (reduced() ? Math.floor(time) : time) / plan.duration
   let label = 'Ready'
   if (session) {
-    label = (settings.sanskrit ? sanskrit : phaseNames)[step.kind]
-    if (step.hum && !pathChoice.quiet) label = settings.sanskrit ? label + ' · Hum' : 'Hum out'
-    if (step.nostril) label += ' ' + step.nostril
-    if (step.sound) label = 'Chant ' + step.sound
+    label = spoken(step)
     if (free) label = 'Breathe'
     if (resting) label = session.own ? 'Breathe' : step.cue
     if (session.timer.paused) label = 'Paused'
@@ -1378,11 +1491,14 @@ function resizeGuide() {
 }
 window.addEventListener('resize', resizeGuide)
 if (window.ResizeObserver) new ResizeObserver(resizeGuide).observe($('visual'))
-function background() {
-  hush()
+function background(left) {
+  if (left === true) away = true
   journey.interrupt()
   cancelAnimationFrame(idleFrame)
   cancelGesture()
+  // The phone carries a running session on. Without that service, leaving still pauses it.
+  if (session?.carried && !session.timer.paused) return
+  hush()
   pause()
   silence()
 }
@@ -1394,7 +1510,7 @@ PranatmaFactory.bindLifecycle(window, background, () => {
   else if (tab === 'guidePage') changeTab('explore')
   else if (tab === 'studio') changeTab(editorOrigin)
   else if (tab === 'practice' && $('today').hidden) selectPage($('showToday'))
-  else if (tab === 'explore' && $('moments').hidden) selectPage($('showMoments'))
+  else if (tab === 'explore' && $('techniques').hidden) selectPage($('showTechniques'))
   else if (session && tab !== 'sanctuary') changeTab('sanctuary')
   else if (tab === 'explore') changeTab('practice')
   else if (tab === 'sanctuary' && !session) changeTab('practice')
@@ -1616,6 +1732,7 @@ function setupDaily(finish) {
       }
       if (mask) device.setTimes?.(...minutes)
       device.chooseRoutine(mask)
+      tellReturn()
       close()
     }
     $('noReturns').onclick = () => {
@@ -1664,7 +1781,7 @@ function feedback(container) {
   const box = document.createElement('div')
   box.className = 'feedback'
   box.innerHTML =
-    '<p>How do you feel?</p><div>' +
+    '<p>How do you feel?</p><div class="tray two">' +
     feelings
       .map((v) => '<button aria-pressed="false" data-feel="' + v + '">' + v + '</button>')
       .join('') +
@@ -1720,9 +1837,9 @@ function updateHistory() {
   drawHistory()
 }
 function setFilter(label) {
-  for (const b of $('sourceFilter').children) b.setAttribute('aria-pressed', b.textContent === label)
+  for (const b of $('sourceFilter').querySelectorAll('button')) b.setAttribute('aria-pressed', b.textContent === label)
 }
-for (const b of $('sourceFilter').children) b.onclick = () => {
+for (const b of $('sourceFilter').querySelectorAll('button')) b.onclick = () => {
   setFilter(b.textContent)
   drawHistory()
 }
@@ -1833,13 +1950,15 @@ refreshSettings()
 const widgetId = () => Number(/^#preset=([0-5])$/.exec(location.hash)?.[1] ?? -1)
 launch(reviewRhythm, widgetId())
 window.openSection = (id) => {
-  if (!['path', 'studio', 'explore', 'minute', 'lights-low'].includes(id)) return
+  if (!['path', 'studio', 'explore', 'minute', 'lights-low', 'begin-today', 'begin-minute'].includes(id)) return
+  if (id.startsWith('begin') && session?.carried) return announce('Your practice is still open here.')
   if (session) {
     pause()
     announce('Resume or end this practice first.')
     return
   }
   if (sheet.open || $('discovery').open || daily.open) return
+  if (id.startsWith('begin')) return trail.beginNow(id.slice(6))
   if (id === 'minute' || id === 'lights-low') return trail.openBreak(id)
   changeTab(id === 'path' ? 'practice' : id === 'studio' ? 'sanctuary' : 'explore')
 }
@@ -1866,9 +1985,12 @@ guideReady = true
 if (tab === 'sanctuary') render()
 if (window.Android?.routine && pathChoice.character && savedPath && !location.hash && !read('introduced', false) && !sheet.open)
   setupDaily(() => {})
-if (!recovery) beginRitual()
+const asked = /^#begin=(today|minute)$/.exec(location.hash)?.[1]
+if (asked) trail.beginNow(asked)
+else if (!recovery) beginRitual()
 matchBars()
 document.addEventListener('visibilitychange', followDay)
 window.addEventListener('focus', followDay)
 setInterval(followDay, 60000)
 window.pranatmaReady = true
+tellReturn()

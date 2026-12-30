@@ -192,6 +192,29 @@ test('each character has its own daily rhythm, and only a chosen deeper session 
     assert.ok(compilePractice(lesson(c.id, 18), { minutes: 5, paced: true, deeper: true }).phases.every((s) => s.kind === 4))
   }
 })
+test('each cycle breathes a little longer, stays hold-free, offers the first rhythm and stops growing at the third', () => {
+  for (const c of characters) {
+    let before = [c.counts[0], c.counts[1]], hold = 0
+    for (const cycle of [1, 2, 3, 4, 9]) {
+      const day = lesson(c.id, 1, cycle)
+      const usual = compilePractice(day, { minutes: 5, paced: true })
+      const [a, h, b, d] = usual.pattern
+      assert.deepEqual([h, d], [0, 0])
+      assert.ok(a >= before[0] && b >= before[1] && a + b <= 14 && b >= a, c.id + cycle)
+      if (cycle === 2 || cycle === 3) assert.ok(a + b > before[0] + before[1], c.id + cycle)
+      if (cycle > 3) assert.deepEqual([a, b], before)
+      before = [a, b]
+      if (cycle === 1) assert.equal(day.paces.length, 1)
+      else assert.deepEqual(compilePractice(day, { minutes: 5, paced: true, pace: 1 }).pattern, [c.counts[0], 0, c.counts[1], 0])
+      const held = Math.max(day.deeper[1], day.deeper[3])
+      assert.ok(held >= hold && held <= 7, c.id + cycle)
+      hold = held
+      const deep = compilePractice(day, { minutes: 5, paced: true, deeper: true })
+      assert.ok(new Set(deep.phases.filter((s) => s.kind === 1).map((s) => s.cycle)).size <= 4)
+      assert.equal(deep.phases.at(-1).end, 300)
+    }
+  }
+})
 test('Hold-free mode removes every hold from every technique', () => {
   for (const item of standalone)
     for (const pace of (item.paces || [0]).keys()) {

@@ -19,7 +19,7 @@ test('Android build uses generated web assets, same CLI and CI project', () => {
 
 test('Android bridge exposes bounded pulse and routine methods and blocks external navigation', () => {
   const src = read('app/src/main/java/com/pranatma/app/MainActivity.java')
-  assert.equal(src.match(/@JavascriptInterface/g)?.length, 9)
+  assert.equal(src.match(/@JavascriptInterface/g)?.length, 12)
   assert.match(src, /Intent.ACTION_SEND[\s\S]*Intent.EXTRA_STREAM[\s\S]*Intent.EXTRA_TEXT/)
   assert.match(src, /FLAG_GRANT_READ_URI_PERMISSION/)
   assert.match(read("app/src/main/AndroidManifest.xml"), /CardProvider[\s\S]*android:exported="false"[\s\S]*android:grantUriPermissions="true"/)
@@ -29,11 +29,15 @@ test('Android bridge exposes bounded pulse and routine methods and blocks extern
   assert.match(src, /setAllowFileAccess\(false\)/)
   assert.match(src, /setAllowContentAccess\(false\)/)
   assert.match(src, /setBlockNetworkLoads\(true\)/)
-  assert.match(src, /shouldOverrideUrlLoading[\s\S]*?request\.hasGesture\(\)[\s\S]*?https:\/\/pranatma\.com\/privacy\/[\s\S]*?return true/)
+  assert.match(src, /shouldOverrideUrlLoading[\s\S]*?request\.hasGesture\(\)[\s\S]*?matches\(OUTSIDE\)[\s\S]*?return true/)
+  const outside = new RegExp('^(?:' + JSON.parse(src.match(/String OUTSIDE = (".*")/)[1]) + ')$')
+  for (const link of ['https://pranatma.com/privacy/', 'https://www.youtube.com/watch?v=H7g1BMalpdw']) assert.match(link, outside)
+  for (const link of ['https://www.youtube.com/@channel', 'https://www.youtube.com/watch?v=H7g1BMalpdw&x=1', 'http://www.youtube.com/watch?v=H7g1BMalpdw', 'https://www.youtube.com.evil.example/watch?v=H7g1BMalpdw', 'https://pranatma.com/']) assert.doesNotMatch(link, outside)
   const manifest = read('app/src/main/AndroidManifest.xml')
   assert.deepEqual(
     [...manifest.matchAll(/uses-permission android:name="([^"]+)"/g)].map((m) => m[1]),
-    ['android.permission.VIBRATE', 'android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED'],
+    ['android.permission.VIBRATE', 'android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED',
+      'android.permission.WAKE_LOCK', 'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK'],
   )
 })
 
@@ -183,7 +187,7 @@ test('unknown vibration names, characters and timings are refused', () => {
   for (const { name, motor, fine } of touch(bad)) assert.deepEqual([motor, fine], [null, null], name)
 })
 test('vibration uses current Android services, stops with the activity and never throws', () => {
-  const src = read('app/src/main/java/com/pranatma/app/MainActivity.java')
+  const src = read('app/src/main/java/com/pranatma/app/Buzz.java') + read('app/src/main/java/com/pranatma/app/MainActivity.java')
   assert.match(src, /SDK_INT >= 31[\s\S]{0,120}VibratorManager/)
   assert.match(src, /hasAmplitudeControl\(\)/)
   assert.match(src, /catch \(RuntimeException/)
@@ -199,4 +203,76 @@ test('the player draws behind the system bars and keeps native screens clear of 
   assert.match(src, /void setThemeChrome\(boolean/)
   assert.match(src, /window\.setInsets/)
   assert.match(src, /adjustResize|Type\.ime\(\)/)
+})
+test('a chosen rest quiets reminders for at most two weeks, and the page can only name a known moment', () => {
+  const bridge = read('app/src/main/java/com/pranatma/app/MainActivity.java')
+  const reminder = read('app/src/main/java/com/pranatma/app/Reminders.java')
+  assert.match(bridge, /void setReturn\(int moment, int restDays\)/)
+  assert.match(reminder, /moment < 0 \|\| moment > 3 \|\| days < 0 \|\| days > 14\) return/)
+  assert.match(reminder, /toEpochDay\(\) < prefs\(context\)\.getLong\("rest", 0\)\) return/)
+})
+
+// Runs the real Java that reads and draws the cues of a background session.
+function scripts(texts) {
+  const dir = mkdtempSync(join(tmpdir(), 'script-'))
+  try {
+    writeFileSync(join(dir, 'Print.java'), `package com.pranatma.app;
+public class Print { public static void main(String[] texts) {
+  for (String text : texts) {
+    Script s = Script.parse(text);
+    if (s == null) { System.out.println("null"); continue; }
+    StringBuilder tones = new StringBuilder();
+    for (Script.Cue cue : s.cues) if (cue.parts != null) {
+      short[] pcm = Script.draw(cue);
+      int peak = 0; long left = 0, right = 0;
+      for (int i = 0; i < pcm.length; i++) { peak = Math.max(peak, Math.abs(pcm[i])); if (i % 2 == 0) left += Math.abs(pcm[i]); else right += Math.abs(pcm[i]); }
+      tones.append(tones.length() == 0 ? "" : ",").append("[" + pcm.length / 2 + "," + peak + "," + left + "," + right + "," + Math.abs(pcm[0]) + "," + Math.abs(pcm[pcm.length - 1]) + "]");
+    }
+    System.out.println("{\\"cues\\":" + s.cues.size() + ",\\"next\\":" + s.next(4500) + ",\\"words\\":\\"" + s.words(4500) + "\\",\\"tones\\":[" + tones + "]}");
+  } } }`)
+    const java = 'app/src/main/java/com/pranatma/app/'
+    execFileSync('javac', ['-d', dir, resolve(java + 'Touch.java'), resolve(java + 'Script.java'), join(dir, 'Print.java')])
+    return execFileSync('java', ['-cp', dir, 'com.pranatma.app.Print', ...texts], { encoding: 'utf8' }).trim().split('\n').map((x) => JSON.parse(x))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+test('the phone reads session cues, draws gentle tones, and refuses anything out of range', () => {
+  const [good, silent, ...bad] = scripts([
+    '0|s|Inhale\n0|f|inhale:spark-soft\n0|t|392,0,0.04,3.2,0.22,0;1081.92,0,0.04,3.2,0.047,0\n4000|s|Exhale left\n4000|n|588,0,0.55,3.2,0.16,-0.85\n8000|f|complete',
+    '',
+    '0|s|', '0|x|hi', '0|f|earthquake', '5|s|A\n4|s|B', '0|t|392,0,0.04,3.2,9,0', '0|t|392,0,0.04,99,0.2,0', '0|t|NaN,0,0.04,3,0.2,0', '0|t|392', 'hello', '-1|s|A', '0|s|' + 'x'.repeat(41),
+  ])
+  assert.deepEqual([good.cues, good.next, good.words], [6, 5, 'Exhale left'])
+  assert.deepEqual(silent.cues, 0)
+  const [bowl, ocean] = good.tones
+  assert.equal(bowl[0], 141120)
+  for (const [, peak, , , first, last] of good.tones) {
+    assert.ok(peak > 500 && peak < 16000, 'peak ' + peak)
+    assert.ok(first < 40 && last < 40, 'no click at the ends')
+  }
+  assert.ok(Math.abs(bowl[2] / bowl[3] - 1) < 0.01, 'centred')
+  assert.ok(ocean[2] > ocean[3] * 3, 'leans to the left nostril')
+  assert.ok(bad.every((x) => x === null), JSON.stringify(bad))
+})
+test('a session runs in a media service with player controls and survives a dark screen', () => {
+  const src = read('app/src/main/java/com/pranatma/app/SessionService.java')
+  const main = read('app/src/main/java/com/pranatma/app/MainActivity.java')
+  const manifest = read('app/src/main/AndroidManifest.xml')
+  assert.match(manifest, /<service android:name="\.SessionService"\s+android:exported="false"\s+android:foregroundServiceType="mediaPlayback"/)
+  assert.match(src, /startForeground\(NOTICE, notice\(\), ServiceInfo\.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK\)/)
+  assert.match(src, /MediaStyle\(\)\.setMediaSession/)
+  assert.match(src, /onPlay\(\)[\s\S]*onPause\(\)[\s\S]*onStop\(\)/)
+  assert.match(src, /PARTIAL_WAKE_LOCK/)
+  assert.match(src, /awake\.release\(\)/)
+  assert.match(src, /MODE_IN_CALL/)
+  assert.match(src, /ACTION_AUDIO_BECOMING_NOISY/)
+  assert.doesNotMatch(src, /FLAG_MUTABLE/)
+  assert.match(main.slice(main.indexOf('void onPause')), /^[\s\S]{0,400}SessionService\.away\(this, true\)/)
+  assert.match(main, /void onDestroy\(\)[\s\S]{0,120}SessionService\.drop\(this\)/)
+})
+test('reminders offer today’s practice and one minute as buttons that begin at once', () => {
+  const src = read('app/src/main/java/com/pranatma/app/Reminders.java')
+  assert.match(src, /BEGIN = \{"begin-today", "begin-minute"\}/)
+  assert.match(src, /addAction\(begin\(context, 0, "Begin today"\)\)\s+\.addAction\(begin\(context, 1, "One minute"\)\)/)
 })

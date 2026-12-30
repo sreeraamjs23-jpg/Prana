@@ -64,7 +64,7 @@ const journey = (() => {
       (c ? c.name : 'Find my character') +
       '<small>' +
       (c
-        ? [c.practice, pathChoice.spark ? 'Spark earned' : 'Try three breaths', pathChoice.anchor]
+        ? [c.practice, pathChoice.spark ? 'Spark earned' : 'Try three breaths', anchorName()]
             .filter(Boolean)
             .join(' · ')
         : 'A short introduction to six ways to practise') +
@@ -321,7 +321,7 @@ const journey = (() => {
     <h1 id="journeyTitle">${c.name}</h1><p>${c.line}</p></div>
     <div class="invitation"><h2>${c.practice}</h2><p>${reason} ${hint ? hint + '.' : ''}</p><strong>${timing}</strong>
     ${button('changeComfort', 'Pace & sound', 'link')}
-    <div class="journey-actions">${button('trial', 'Try three breaths ' + arrow, 'primary wide')}
+    <div class="journey-actions">${button('trial', 'Try three breaths ' + arrow, 'primary wide begin')}
     <div class="routes">${button('keepCharacter', 'Keep character')}${button('another', 'Choose another')}</div></div>
     <button class="link" id="previewWeeks">Preview your 21 days</button>
     </div>`
@@ -370,7 +370,7 @@ const journey = (() => {
     <h1 id="journeyTitle">Three breaths together</h1><p>Let your breath settle.</p></div>
     <div class="journey-actions">${button('keepPace', 'Keep this pace', 'primary wide')}${button('easier', 'Go easier · Use my own pace', 'link')}</div>`
     trail.offerShare($('journeyBody').querySelector('.journey-actions'))
-    const close = () => leave(earnedSpark ? () => shelf.reveal(1) : undefined)
+    const close = () => leave(earnedSpark ? () => shelf.reveal(1, true) : undefined)
     $('keepPace').onclick = close
     $('easier').onclick = () => {
       storePath({ paced: false })
@@ -383,9 +383,9 @@ const journey = (() => {
       $('details').innerHTML =
         '<p>' +
         (c ? c.title + ' · ' + c.practice : 'Choose a character for a guided path.') +
-        '</p><button id="profileCharacter" class="chip wide">' +
+        '</p><div class="menu"><button id="profileCharacter">' +
         (c ? 'View my character' : 'Find my character') +
-        '</button><button id="profileHistory" class="chip wide">Practice history</button><button id="profileSettings" class="chip wide">Settings</button><button id="profileHelp" class="chip wide">How to use Prāṇātma</button>'
+        arrow + '</button><button id="profileHistory">Practice history' + arrow + '</button><button id="profileSettings">Settings' + arrow + '</button><button id="profileHelp">How to use Prāṇātma' + arrow + '</button></div>'
       modal('details', c?.name || 'Prāṇātma')
       $('profileCharacter').onclick = () => {
         sheet.close()

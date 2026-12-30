@@ -22,6 +22,8 @@ public class MainActivity extends Activity {
     private FrameLayout frame;
     private boolean recovering;
     private boolean foreground;
+    /** The only pages the app may hand to another app: its privacy page and single YouTube videos. */
+    private static final String OUTSIDE = "https://pranatma\\.com/privacy/|https://www\\.youtube\\.com/watch\\?v=[A-Za-z0-9_-]{11}";
     private static final long START_TIMEOUT_MS = 8000;
     private CountDownTimer minute;
     private android.widget.TextView launchCover;
@@ -114,6 +116,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void setTimes(int morning, int midday, int evening) {
             Reminders.times(MainActivity.this, morning, midday, evening);
         }
+        /** Which daily moment to mention, and how many days reminders should stay quiet. */
+        @JavascriptInterface public void setReturn(int moment, int restDays) {
+            Reminders.returning(MainActivity.this, moment, restDays);
+        }
         @JavascriptInterface public int routine() {
             android.appwidget.AppWidgetManager widgets = android.appwidget.AppWidgetManager.getInstance(MainActivity.this);
             int state = Reminders.choices(MainActivity.this);
@@ -151,46 +157,44 @@ public class MainActivity extends Activity {
                 stopVibration();
                 return true;
             }
-            try {
-                Vibrator v = vibrator();
-                if (v == null || !v.hasVibrator()) return false;
-                Touch touch = Touch.of(name, v.hasAmplitudeControl());
-                if (touch == null) return false;
-                boolean tap = name.startsWith("tap");
-                VibrationEffect effect = tap && Build.VERSION.SDK_INT >= 29
-                    ? VibrationEffect.createPredefined(name.endsWith("-soft") ? VibrationEffect.EFFECT_TICK
-                        : name.endsWith("-strong") ? VibrationEffect.EFFECT_HEAVY_CLICK : VibrationEffect.EFFECT_CLICK)
-                    : VibrationEffect.createWaveform(touch.timings, touch.levels, -1);
-                play(v, effect, tap);
-                return true;
-            } catch (RuntimeException ignored) {
-                // A disabled optional capability must not stop the session.
-                return false;
-            }
+            return Buzz.play(MainActivity.this, name);
+        }
+        /** Hands the running session to the service. An empty script means the session has ended. */
+        @JavascriptInterface public boolean carry(String title, String cues, int elapsed, int length, int volume, boolean running) {
+            if (title == null || title.length() > 80 || cues == null || cues.length() > 4000000
+                    || elapsed < 0 || length < 0 || volume < 0 || volume > 100) return false;
+            Script script = cues.isEmpty() ? null : Script.parse(cues);
+            if (script == null && !cues.isEmpty()) return false;
+            return onMain(false, () -> {
+                if (isDestroyed()) return false;
+                if (script == null) {
+                    SessionService.drop(MainActivity.this);
+                    return true;
+                }
+                return SessionService.carry(MainActivity.this, title, script, elapsed, length, volume / 100f, running);
+            });
+        }
+        /** "running", "paused", "done" or "none", then the elapsed milliseconds. */
+        @JavascriptInterface public String carried() {
+            return onMain("none 0", SessionService::report);
         }
     }
-    @SuppressWarnings("deprecation")
-    private Vibrator vibrator() {
-        if (Build.VERSION.SDK_INT >= 31) {
-            VibratorManager manager = getSystemService(VibratorManager.class);
-            return manager == null ? null : manager.getDefaultVibrator();
+    /** Bridge calls arrive on another thread. The page waits a moment for the answer. */
+    private <T> T onMain(T otherwise, java.util.concurrent.Callable<T> work) {
+        java.util.concurrent.FutureTask<T> task = new java.util.concurrent.FutureTask<>(work);
+        runOnUiThread(task);
+        try {
+            return task.get(2, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+            return otherwise;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return otherwise;
         }
-        return getSystemService(Vibrator.class);
-    }
-    /** Taps follow the phone's touch feedback setting. Breath cues are part of the session, so they do not. */
-    @SuppressWarnings("deprecation")
-    private static void play(Vibrator v, VibrationEffect effect, boolean tap) {
-        if (Build.VERSION.SDK_INT >= 33)
-            v.vibrate(effect, VibrationAttributes.createForUsage(
-                tap ? VibrationAttributes.USAGE_TOUCH : VibrationAttributes.USAGE_MEDIA));
-        else
-            v.vibrate(effect, new android.media.AudioAttributes.Builder().setUsage(tap
-                ? android.media.AudioAttributes.USAGE_ASSISTANCE_SONIFICATION
-                : android.media.AudioAttributes.USAGE_MEDIA).build());
     }
     private void stopVibration() {
         try {
-            Vibrator v = vibrator();
+            Vibrator v = Buzz.vibrator(this);
             if (v != null) v.cancel();
         } catch (RuntimeException ignored) {
             // Nothing to stop.
@@ -219,6 +223,9 @@ public class MainActivity extends Activity {
         }
         setContentView(frame);
         showBarIcons();
+        SessionService.listen(() -> {
+            if (w != null) w.evaluateJavascript("window.syncSession && window.syncSession()", null);
+        });
         attachPlayer(getIntent());
     }
 
@@ -309,6 +316,7 @@ public class MainActivity extends Activity {
             @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
                 if (view != w) return true;
                 dismissCover();
+                SessionService.drop(MainActivity.this);
                 w = null;
                 frame.removeView(view);
                 view.destroy();
@@ -329,11 +337,11 @@ public class MainActivity extends Activity {
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 if (request.isForMainFrame() && request.hasGesture()
-                        && "https://pranatma.com/privacy/".equals(request.getUrl().toString())) {
+                        && request.getUrl().toString().matches(OUTSIDE)) {
                     try {
                         startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl()));
                     } catch (android.content.ActivityNotFoundException | SecurityException ignored) {
-                        android.widget.Toast.makeText(MainActivity.this, "Open pranatma.com/privacy/ in your browser",
+                        android.widget.Toast.makeText(MainActivity.this, "Open " + request.getUrl().getHost() + " in your browser",
                                 android.widget.Toast.LENGTH_LONG).show();
                     }
                 }
@@ -430,8 +438,10 @@ public class MainActivity extends Activity {
         frame.removeCallbacks(startTimeout);
         stopVibration();
         stopMinute();
+        SessionService.away(this, true);
         if (w != null) {
-            w.evaluateJavascript("window.pausePractice && window.pausePractice()", null);
+            // The page stops its own cues here. The service carries a running session on.
+            w.evaluateJavascript("window.pausePractice && window.pausePractice(true)", null);
             w.onPause();
         }
         super.onPause();
@@ -439,10 +449,17 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         foreground = true;
+        SessionService.away(this, false);
         if (w == null) return;
         w.onResume();
         if (launchCover != null) watchStart(w);
         w.evaluateJavascript("window.refreshWidget && window.refreshWidget()", null);
+        w.evaluateJavascript("window.syncSession && window.syncSession(true)", null);
+    }
+    @Override protected void onDestroy() {
+        SessionService.listen(null);
+        SessionService.drop(this);
+        super.onDestroy();
     }
     // API 26–32 need the old callback. API 33+ uses the registered dispatcher above.
     @android.annotation.SuppressLint("GestureBackNavigation")
@@ -488,6 +505,7 @@ public class MainActivity extends Activity {
         } catch (RuntimeException unreadable) { return null; }
         for (String name : SECTIONS) if (name.equals(value)) return name;
         for (String name : Reminders.ROUTES) if (name.equals(value)) return name;
+        for (String name : Reminders.BEGIN) if (name.equals(value)) return name;
         return null;
     }
 
@@ -502,6 +520,7 @@ public class MainActivity extends Activity {
         int p = preset(i);
         String name = section(i);
         if ("minute".equals(name) || "lights-low".equals(name)) name = "practice=" + name;
+        else if (name != null && name.startsWith("begin-")) name = name.replace('-', '=');
         String fragment = name != null ? "#" + name : (p >= 0 && p < 6 ? "#preset=" + p : "");
         w.loadUrl("file:///android_asset/index.html?t=" + System.nanoTime() + (recovering ? "&recovery=1" : "") + fragment);
     }

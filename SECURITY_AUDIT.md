@@ -2,7 +2,7 @@
 
 30 December 2026 · version 2.1.2 (17) · Android app, web player, website, signup Worker and CI
 
-No critical or high finding. The app has no `INTERNET` permission, asks for three permissions, and showed no way for one user's data to reach another person. This was a source review with automated tests, organised by OWASP MASVS v2 area. No physical phone, live website or deployed Worker was tested.
+No critical or high finding. The app has no `INTERNET` permission, asked for three permissions at the time (screen-off practice later added three for its media service), and showed no way for one user's data to reach another person. This was a source review with automated tests, organised by OWASP MASVS v2 area. No physical phone, live website or deployed Worker was tested.
 
 ## Fixed
 

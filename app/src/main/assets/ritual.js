@@ -8,6 +8,14 @@ function softTap(turn = false) {
   if (settings.haptic && !document.hidden && (window.Android?.soundAllowed?.() ?? true))
     PranatmaFactory.pulse(window, turn ? 'turn' : 'tap', 'soft')
 }
+const CHIMES = {
+  start: [[110,0,.24,1.8,.16],[110.7,0,.28,1.75,.08],[220,0,.23,1.4,.05],[659.26,.4,.075,1.4,.095],[989,.4,.08,1.2,.04],[1819,.4,.07,.8,.015]],
+  rise: [220,330,440,659.26,880].map((hz,i)=>[hz,i*.47,.32,2.65-i*.47,.055]),
+  bell: [[293.66,0,.02,2.6,.09],[295.1,0,.03,2.4,.05],[810.5,0,.015,1.5,.022]],
+  award: [[293.66,.3,.02,3,.08],[440,.46,.02,2.8,.06],[587.33,.62,.02,2.6,.055],[880,.8,.03,2.3,.035],[1174.66,1,.04,2,.018]],
+  tap: [[880,0,.014,.46,.055],[1320,0,.012,.32,.018]],
+  turn: [[523.25,0,.02,.75,.04],[784,0,.03,.68,.035]],
+}
 let signature
 function hush() {
   if (!signature) return
@@ -26,15 +34,8 @@ function shimmer(name) {
     const bus = signature = context.createGain()
     bus.gain.value = settings.volume / 100
     bus.connect(context.destination)
-    const tones = {
-      start: [[110,0,.24,1.8,.16],[110.7,0,.28,1.75,.08],[220,0,.23,1.4,.05],[659.26,.4,.075,1.4,.095],[989,.4,.08,1.2,.04],[1819,.4,.07,.8,.015]],
-      rise: [220,330,440,659.26,880].map((hz,i)=>[hz,i*.47,.32,2.65-i*.47,.055]),
-      bell: [[293.66,0,.02,2.6,.09],[295.1,0,.03,2.4,.05],[810.5,0,.015,1.5,.022]],
-      tap: [[880,0,.014,.46,.055],[1320,0,.012,.32,.018]],
-      turn: [[523.25,0,.02,.75,.04],[784,0,.03,.68,.035]],
-    }
     const now = context.currentTime
-    for (const [hz,delay,attack,length,level] of tones[name]) {
+    for (const [hz,delay,attack,length,level] of CHIMES[name]) {
       const voice = context.createOscillator()
       const g = context.createGain()
       voice.frequency.value = hz

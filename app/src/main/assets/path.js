@@ -2,7 +2,7 @@
 const wellnessNotice = 'This app is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. Always consult a healthcare professional for medical advice, diagnosis, or treatment.'
 const policyLink = '<a class="policy-link" href="https://pranatma.com/privacy/" rel="noreferrer">Privacy policy</a>'
 const trail = (() => {
-  const { characters, art, lesson, quick, standalone, modes, stage, localDay, compilePractice, timing, usualPace } =
+  const { characters, art, lesson, quick, standalone, modes, stage, localDay, compilePractice, timing, usualPace, videoFor, handVideos, rhythmIn, cycleOf, restDays, REST_MAX } =
     PranatmaFactory
   const catalogue = [...quick, ...standalone]
   const lookup = (id) => catalogue.find((item) => item.id === id)
@@ -42,7 +42,7 @@ const trail = (() => {
   // Rebuild from the current catalogue and comfort settings. Never run saved cues.
   function revisit(record) {
     if (originOf(record) === 'My Path' && record.day && title(record) && !record.practice)
-      return () => preview({ ...lesson(record.character, record.day), replay: true })
+      return () => preview({ ...lesson(record.character, record.day, cycleOf(pathChoice)), replay: true })
     const item = lookup(record.practice)
     if (item && originOf(record) === 'Explore') return () => preview(item)
     if (item && originOf(record) === 'My Path') return () => preview({ ...item, weekly: true })
@@ -55,34 +55,49 @@ const trail = (() => {
       updateStudio()
     }
   }
-  function jewel(c, n) {
+  // The rhythm of this cycle, or the first one when a person has gone back to it.
+  const today = (c) => (settings.gentle ? c : rhythmIn(c, cycleOf(pathChoice))).counts
+  // A kind close for a session that stops early. Nothing is taken away.
+  function settle(lesson) {
+    announce(lesson ? 'Rest here. Your place is kept.' : 'Enough for now. Come back whenever you like.')
+    if (lesson) document.querySelector('.jewel')?.classList.add('resting')
+  }
+  function jewel(c, n, done) {
     const tier = n >= 15 ? 2 : n >= 8 ? 1 : 0
     const stars = Array.from({ length: 21 }, (_, i) => {
       const angle = (i / 21) * 2 * Math.PI - Math.PI / 2
       const x = 180 + 159 * Math.cos(angle),
         y = 180 + 159 * Math.sin(angle)
-      return `<g transform="translate(${x} ${y})" class="${i < n ? i === n-1 ? 'earned latest' : 'earned' : ''}">${i < n ? '<path d="M0-7Q1-1 6 0Q1 1 0 7Q-1 1-6 0Q-1-1 0-7"/>' : '<circle r="2.2"/>'}</g>`
+      return `<g transform="translate(${x} ${y})" class="${i < n ? i === n-1 ? 'earned latest' : 'earned' : ''}">${i < n ? '<path d="M0-7Q1-1 6 0Q1 1 0 7Q-1 1-6 0Q-1-1 0-7"/>' : '<circle r="2.2"/>'}${i === (done ? n - 1 : n) ? '<circle r="9" class="closing" pathLength="100"/>' : ''}</g>`
     }).join('')
-    return `<button id="portraitProfile" aria-label="Profile and settings" ${session ? 'disabled' : ''} class="jewel tier-${tier}" style="--stone:${c?.color || '#ffd391'}">${image(c?.id || 'ember')}<svg aria-hidden="true" viewBox="0 0 360 360">
+    return `<button id="portraitProfile" aria-label="Profile and settings" ${session ? 'disabled' : ''} class="jewel tier-${tier} ${done ? 'closed' : ''}" style="--stone:${c?.color || '#ffd391'}">${image(c?.id || 'ember')}<svg aria-hidden="true" viewBox="0 0 360 360">
     <circle cx="180" cy="180" r="159" class="orbit" />
     <circle cx="180" cy="180" r="159" class="orbit filled" pathLength="21" stroke-dasharray="${n} 21" transform="rotate(-90 180 180)"/>
     ${tier ? Array.from({ length: 42 }, (_, i) => `<path class="ray" transform="rotate(${(i * 360) / 42} 180 180)" d="M180 33Q${tier === 1 ? 185 : 195} ${tier === 1 ? 21 : 15} 180 ${tier === 1 ? 14 : 3}Q${tier === 1 ? 175 : 165} 15 180 33Z"/>`).join('') : ''}
+    ${Array.from({ length: Math.min(3, pathChoice.completed.length) }, (_, i) => `<circle cx="180" cy="180" r="${166 + i * 4}" class="orbit cycle"/>`).join('')}
     ${stars}</svg></button>`
+  }
+  function longer(c, cycle) {
+    const [before, after] = [cycle, cycle + 1].map((n) => rhythmIn(c, n).counts.join(' · '))
+    return before === after
+      ? `You keep the rhythm you’ve grown into, ${after}. Nothing gets harder from here.`
+      : `Each breath grows a little longer, from ${before} to ${after}. There are still no holds. Your first rhythm stays one tap away.`
   }
   let shownDay, shownHour
   function home() {
     const c = character(),
       n = pathChoice.lessons.length,
-      today = localDay(),
-      done = pathChoice.advanced.includes(today)
-    shownDay = today
+      date = localDay(),
+      done = pathChoice.advanced.includes(date),
+      cycle = cycleOf(pathChoice),
+      resting = c && restDays(pathChoice, date)
+    shownDay = date
     const day = Math.min(21, Math.max(1, n + (done ? 0 : 1)))
-    const entry = c ? describe(lesson(c.id, day)) : standalone[0]
+    const entry = c ? describe(lesson(c.id, day, cycle)) : standalone[0]
     const minutes = c ? pathChoice.minutes : 1
     const completed = n === 21
-    const week = ['lights-low', 'sama-vritti', 'minute', 'long-exhale', 'anulom-vilom', 'before-speaking', 'quiet-noise']
     const weekday = new Date().getDay()
-    const next = describe(lookup(week[weekday]))
+    const next = weekly()
     const intentions = [
       'Set aside the week. Let your eyes rest.',
       'Start with an easy, even breath.',
@@ -94,44 +109,48 @@ const trail = (() => {
     ]
     $('showMap').hidden = !c
     selectPage($('showToday'))
+    const back = resting && new Date(pathChoice.rest + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'long' })
     const label = c
-      ? completed
+      ? resting
+        ? 'Resting until ' + back
+        : completed
         ? 'Constellation · 21 of 21 · Weekly guide'
-        : (done ? 'Day ' + day + ' complete' : 'Day ' + day + ' of 21') + ' · ' + stage(n)
+        : (cycle > 1 ? 'Cycle ' + cycle + ' · ' : '') + (done ? 'Day ' + day + ' complete' : 'Day ' + day + ' of 21') + (cycle > 1 ? '' : ' · ' + stage(n))
       : 'Prāṇātma · Breath Studio'
     const hour = new Date().getHours()
     shownHour = hour
-    const moment = lookup(hour >= 20 || hour < 5 ? 'lights-low' : hour < 12 ? 'minute' : hour < 17 ? 'three-oclock' : 'quiet-noise')
     $('today').innerHTML = `<div class="path-front">
-   <div class="path-image"><div class="eyebrow">${label}</div>${jewel(c, n)}
-   <button id="changeDirection" class="change">${c ? c.name : 'Find my character'} ${icon('down')}</button></div>
-   <div class="path-intro"><div class="strand">${c ? c.practice + (pathChoice.paced ? ' <b class="ratio">' + c.counts.join(' · ') + '</b>' : '') : 'Rediscover the art of breathing'}${c && pathChoice.anchor ? ' · ' + pathChoice.anchor : ''}</div>
+   <div class="path-image"><div class="eyebrow">${label}</div>${jewel(c, n, done)}
+   <button id="changeDirection" class="change">${c ? c.name + (pathChoice.paced ? ' <b class="ratio">' + today(c).join(' · ') + '</b>' : '') : 'Find my character'} ${icon('down')}</button></div>
+   <div class="path-intro">
     <h1>${completed ? next.title : entry.title}</h1>
-    <p>${completed ? intentions[weekday] + ' A new practice tomorrow.' : done ? 'You’ve practised today. Repeat this session whenever you like.' : entry.prompt}</p>
-    <div class="begin-row">${session ? '<button class="primary wide" id="returnSession">Return to practice</button>' : completed ? '<button class="primary wide" id="continueWeek">Begin · ' + next.minutes + ' min</button>' : `<button class="primary wide" id="planDay">${icon('play')}${done ? 'Practise again' : 'Begin'} · ${minutes} min</button>`}
-    ${c && !session ? '<button id="schedule" class="round" aria-label="Time and daily ritual" title="Time and daily ritual">' + icon('clock') + '</button>' : ''}</div>
-    <div class="path-links">${completed && !session ? '<button id="repeatPath">Repeat the path</button>' : '<button id="breatheHere">Breathe now</button>'}<button id="allPractices">Explore all practices</button></div>
+    <p>${resting ? 'Your path, shields and place are safe. Come back early whenever you like.' : completed ? intentions[weekday] + ' A new practice tomorrow.' : done ? 'You’ve practised today. Repeat this session whenever you like.' : entry.prompt}</p>
+    <div class="begin-row">${session ? '<button class="primary wide" id="returnSession">Return to practice</button>' : completed ? '<button class="primary wide begin" id="continueWeek">Begin · ' + next.minutes + ' min</button>' : `<button class="primary wide begin" id="planDay">${icon('play')}${done ? 'Practise again' : 'Begin'} · ${minutes} min</button>`}</div>
+    <div class="path-links">${completed && !session ? '<button id="repeatPath">Repeat the path</button>' : resting && !session ? '<button id="endRest">I’m back</button>' : '<button id="breatheHere">Breathe now</button>'}${c && !session ? '<button id="schedule">Time &amp; ritual</button>' : ''}</div>
+    <button id="allPractices"><span>Techniques<small>${standalone.length - 1} ways to breathe</small></span>${icon('arrow')}</button>
    </div></div>`
     if (!session) {
-      const shortcut = document.createElement('button')
-      shortcut.id = 'momentNow'
-      shortcut.innerHTML = image(moment.symbol) + '<span>' + moment.title + '</span><small>' + moment.minutes + ' min</small>' + icon('play')
-      shortcut.onclick = () => preview(moment)
-      $('today').querySelector('.path-intro').append(shortcut)
       const strip = document.createElement('div')
       strip.className = 'strip'
       strip.id = 'favourites'
       strip.setAttribute('role', 'group')
       strip.setAttribute('aria-label', 'Favourite rhythms')
       savedStrip(strip, savedRhythms.filter((r) => r.pinned))
-      if (!strip.hidden) $('today').querySelector('.path-intro').append(strip)
+      if (!strip.hidden) $('allPractices').before(strip)
     }
     $('portraitProfile').onclick = () => $('identity').click()
-    if ($('continueWeek')) $('continueWeek').onclick = () => preview({ ...next, weekly: true })
+    if ($('continueWeek')) $('continueWeek').onclick = () => preview(next)
+    if ($('endRest')) $('endRest').onclick = () => {
+      storePath({ rest: null })
+      home()
+    }
     if ($('breatheHere')) $('breatheHere').onclick = () => {
       if (!blocked()) start(null, true)
     }
-    $('allPractices').onclick = () => changeTab('explore')
+    $('allPractices').onclick = () => {
+      changeTab('explore')
+      selectPage($('showTechniques'))
+    }
     $('changeDirection').onclick = () => {
       if (!blocked()) c ? journey.pick() : journey.open()
     }
@@ -141,10 +160,13 @@ const trail = (() => {
     if ($('repeatPath'))
       $('repeatPath').onclick = () => {
         $('details').innerHTML =
-          '<p>Your practice history and active days will stay here. The constellation starts again with day one.</p><button class="primary wide" id="confirmRepeat">Start a new path</button>'
-        modal('details', 'Repeat the path?')
+          `<p>${longer(c, cycle)}</p><p>Your history, shields and practice days stay. Shields you earn again gain a crown.</p><button class="primary wide begin" id="confirmRepeat">Start cycle ${cycle + 1}</button>`
+        modal('details', 'Begin another 21 days?')
         $('confirmRepeat').onclick = () => {
-          storePath(PranatmaFactory.repeatPath(pathChoice))
+          settings.gentle = false
+          save('preferences', settings)
+          storePath(PranatmaFactory.repeatPath(pathChoice, localDay()))
+          showColours()
           sheet.close()
           home()
         }
@@ -159,7 +181,7 @@ const trail = (() => {
       `<h2>Last seven days</h2><div class="week">${dates.join('')}</div><p>${pathChoice.active.length} practice day${pathChoice.active.length === 1 ? '' : 's'} · Take time off whenever you need.</p>`
     $('calendar').innerHTML = `${
       c
-        ? `<h1>Your 21 practices</h1><p>${n} complete · ${c.name}</p>${[0, 1, 2]
+        ? `<h1>Your 21 practices</h1><p>${cycle > 1 ? 'Cycle ' + cycle + ' · ' : ''}${n} complete · ${c.name}</p>${[0, 1, 2]
             .map(
               (w) =>
                 `<details name="weeks" class="chapter" ${Math.floor((day - 1) / 7) === w ? 'open' : ''}><summary>${['Spark', 'Flame', 'Radiant'][w]} · ${pathChoice.quiet && c.id === 'sentinel' && w === 1 ? 'Listen gently' : c.weeks[w]}</summary>${Array.from(
@@ -189,7 +211,7 @@ const trail = (() => {
     for (const b of $('calendar').querySelectorAll('[data-day]'))
       b.onclick = () => {
         const i = Number(b.dataset.day),
-          item = describe(lesson(c.id, i))
+          item = describe(lesson(c.id, i, cycle))
         if (i === day && !completed) return preview(item)
         $('details').innerHTML =
           `<p>${item.prompt}</p><p class="note">Day ${i} · ${i <= n ? 'Completed' : 'Coming up'}. You can use every technique in Explore.</p><button id="fromMap" class="primary wide">Explore all practices</button>`
@@ -202,11 +224,25 @@ const trail = (() => {
   }
   function preferences() {
     $('details').innerHTML =
-      `<p>How much time would you like for your daily practice?</p><div class="options" id="ritualTime">${[1, 5, 12, 20].map((m) => `<button class="chip" aria-pressed="${pathChoice.minutes === m}" data-time="${m}">${m} min</button>`).join('')}</div>
-  <p>Choose a time to return. No notifications.</p><div class="options" id="ritual">${['Morning', 'Evening', 'Anytime'].map((k) => `<button class="chip" data-anchor="${k}" aria-pressed="${(pathChoice.anchor || 'anytime') === k.toLowerCase()}">${k}</button>`).join('')}</div>
+      `<p>How much time would you like for your daily practice?</p><div class="tray" id="ritualTime" role="group" aria-label="Minutes a day">${[1, 5, 12, 20].map((m) => `<button aria-pressed="${pathChoice.minutes === m}" data-time="${m}">${m} min</button>`).join('')}</div>
+  <p>When does a pause fit best?</p><div class="tray two" id="ritual" role="group" aria-label="Moment for practice">${[['tea', 'After morning tea'], ['desk', 'At my desk'], ['sleep', 'Before sleep'], ['Morning', 'Morning'], ['Evening', 'Evening'], ['Anytime', 'Anytime']].map(([k, text]) => `<button data-anchor="${k}" aria-pressed="${(pathChoice.anchor || 'anytime') === k.toLowerCase()}">${text}</button>`).join('')}</div>
+  <label class="row"><span>Travel pause<small id="restDaysTime"></small></span><input type="range" id="restDays" aria-label="Travel pause in days" min="0" max="${REST_MAX}" step="1" value="${restDays(pathChoice, localDay())}"></label>
+  <p class="note">Missed days never cost you anything.${window.Android?.setReturn ? ' A pause also quiets reminders.' : ''}</p>
   <button id="saveRitual" class="primary wide">Save ritual</button>`
+    const backOn = () => {
+      const d = new Date()
+      d.setDate(d.getDate() + Number($('restDays').value))
+      return d
+    }
+    $('restDays').oninput = () => {
+      const n = Number($('restDays').value)
+      content('restDaysTime', n ? n + (n === 1 ? ' day' : ' days') + ' · back on ' + backOn().toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : 'Off')
+    }
+    dial($('restDays'), 7)
+    $('restDays').oninput()
     modal('details', 'Daily ritual')
-    for (const el of $('details').querySelectorAll('.chip'))
+    syncDials()
+    for (const el of $('details').querySelectorAll('.tray button'))
       el.onclick = () => {
         for (const b of el.parentElement.children) b.setAttribute('aria-pressed', b === el)
       }
@@ -214,6 +250,7 @@ const trail = (() => {
       storePath({
         minutes: Number($('ritualTime').querySelector('[aria-pressed=true]').dataset.time),
         anchor: $('ritual').querySelector('[aria-pressed=true]').dataset.anchor.toLowerCase(),
+        rest: Number($('restDays').value) ? localDay(backOn()) : null,
       })
       sheet.close()
       home()
@@ -230,13 +267,16 @@ const trail = (() => {
     udara: ['Heart and belly', 'Rest one hand on the chest and one on the belly. Let the lower hand move first.'],
     chakra: ['Dharmachakra Mudrā', 'Join the thumb and first finger of each hand. Let the two circles meet in front of the chest.'],
   }
+  // Videos open outside the app, which never connects by itself.
+  const watch = (name, id) =>
+    id ? `<a class="watch" href="https://www.youtube.com/watch?v=${id}" rel="noopener noreferrer" aria-label="Watch ${name} on YouTube. Opens outside the app." title="Watch on YouTube">${icon('youtube')}</a>` : ''
   const photo = (id) => `mudra-${id}.webp`
   // The paired photo comes first. Each breath opens from the hands that go with it.
   const seat = (first) =>
     '<div class="hands" role="group" aria-label="Hand positions">' +
     Object.entries(mudras)
       .sort(([a], [b]) => Number(b === first) - Number(a === first))
-      .map(([id, [name, how]]) => `<figure class="mudra"><img src="${photo(id)}" width="640" height="480" loading="lazy" decoding="async" alt="${name} shown by a person"><figcaption><strong>${name}</strong><span>${how}</span></figcaption><div>${standalone.filter((item) => item.mudra === id).map((item) => `<button class="chip" data-breath="${item.id}">${item.title}</button>`).join('')}</div></figure>`)
+      .map(([id, [name, how]]) => `<figure class="mudra"><img src="${photo(id)}" width="640" height="480" loading="lazy" decoding="async" alt="${name} shown by a person"><figcaption><strong>${name}</strong>${watch(name, handVideos[id])}<span>${how}</span></figcaption><div>${standalone.filter((item) => item.mudra === id).map((item) => `<button class="chip" data-breath="${item.id}">${item.title}</button>`).join('')}</div></figure>`)
       .join('') +
     '</div><p class="note">Sit on a chair or cushion with your hips a little higher than your knees. Hand positions are optional. Except for the nostril breaths, the pairings are our suggestion.</p>'
   const openBreath = (e) => {
@@ -244,16 +284,22 @@ const trail = (() => {
     if (button) preview(lookup(button.dataset.breath))
   }
   let category = 'All'
-  function explore(group = 'moments') {
+  // The break that suits the hour comes first.
+  const byHour = () => {
+    const hour = new Date().getHours()
+    const now = hour >= 20 || hour < 5 ? 'lights-low' : hour < 12 ? '' : hour < 17 ? 'three-oclock' : 'quiet-noise'
+    return [...quick].sort((a, b) => Number(b.id === now) - Number(a.id === now))
+  }
+  function explore(group = 'techniques') {
     const row = (item) =>
       `<button class="library-item" data-entry="${item.id}">${image(item.symbol)}<span>${item.title}<small>${item.id === 'bhramari' && pathChoice.quiet ? 'Quiet exhale' : item.prompt.split('.')[0]}</small></span>${item.tags ? '' : `<span class="duration">${item.minutes} min</span>`}${icon('arrow')}</button>`
     $('explore').innerHTML =
       `<div class="content library"><div class="lib-title"><div><div class="strand">Choose for this moment</div><h1>Explore</h1></div><button id="tuneNow" class="chip">${icon('tune')}Rhythm</button></div>
    <div class="segments" id="libraryPages" role="group" aria-label="Practice groups">
-<button id="showMoments" data-page="moments">Quick breaks</button>
-<button id="showTechniques" data-page="techniques">Techniques</button></div>
+<button id="showTechniques" data-page="techniques">Techniques</button>
+<button id="showMoments" data-page="moments">Quick breaks</button></div>
 <div id="moments"><button id="minuteCard" data-entry="minute"><span><strong>One quiet minute</strong><small>At your own pace</small><span class="start-link">${icon('play')} Breathe now</span></span>${image('ember')}</button>
-   ${quick.map(row).join('')}</div><div id="techniques" hidden><div class="strip" id="categories" role="group" aria-label="Technique categories">${['All', ...tags, 'Saved'].map((t) => `<button class="chip" data-category="${t}">${t}</button>`).join('')}</div>${standalone.slice(1).map(row).join('')}<div id="mySaved"></div></div>
+   ${byHour().map(row).join('')}</div><div id="techniques" hidden><div class="strip" id="categories" role="group" aria-label="Technique categories">${['All', ...tags, 'Saved'].map((t) => `<button class="chip" data-category="${t}">${t}</button>`).join('')}</div>${standalone.slice(1).map(row).join('')}<div id="mySaved"></div></div>
    <div class="path-links"><button id="guides">Practice guide</button><button id="readPrivacy">Privacy &amp; safety</button></div>
    </div>`
     for (const item of favouritesFirst(savedRhythms)) {
@@ -333,11 +379,11 @@ const trail = (() => {
         : variant === 'hum'
           ? 'Add a soft hum · Skip with a nose or ear infection'
           : modes[variant]
-    options.pace = usualPace(item)
-    $('details').innerHTML = `<p class="intent">${item.prompt}</p>
-   ${item.paces?.length > 1 ? `<div class="options" id="paces" role="group" aria-label="Counts">${item.paces.map((p, i) => `<button class="chip" data-pace="${i}">${(settings.holdFree ? [p[0], p[2]] : p).filter(Boolean).join(' · ')}</button>`).join('')}</div>` : ''}
+    options.pace = paceOf(item)
+    $('details').innerHTML = `<div class="intent"><p>${item.prompt}</p>${watch(item.title, videoFor(item))}</div>
+   ${item.paces?.length > 1 ? `<div class="tray" id="paces" role="group" aria-label="Counts">${item.paces.map((p, i) => `<button data-pace="${i}">${(settings.holdFree ? [p[0], p[2]] : p).filter(Boolean).join(' · ')}</button>`).join('')}</div>` : ''}
    ${item.replay ? '<p class="note">Replay · This counts as practice and leaves your next lesson in place.</p>' : ''}
-   ${item.day ? `<div class="options">${[1, 5, 12, 20].map((n) => `<button id="minute${n}" data-minutes="${n}" class="chip">${n} min</button>`).join('')}</div>` : ''}
+   ${item.day ? `<div class="tray" id="minutes" role="group" aria-label="Minutes">${[1, 5, 12, 20].map((n) => `<button id="minute${n}" data-minutes="${n}">${n} min</button>`).join('')}</div>` : ''}
    ${item.tags ? '<label class="row" id="lengthRow"><span>Length<small id="lengthTime"></small></span><input type="range" id="length" aria-label="Length in minutes" min="1" max="30" step="1"></label>' : ''}
    <div id="outline" aria-live="polite"></div>
    ${!options.paced && (choice || item.mode !== 'natural') && !(options.quiet && voiced(item.mode)) ? check('useCounts', 'Try counts for this session') : ''}
@@ -349,7 +395,7 @@ const trail = (() => {
    ${item.more ? `<details class="tweaks"><summary>${item.more[0]}</summary><p class="note">${item.more[1]}</p></details>` : ''}
    <details class="tweaks" id="seat"><summary>${item.mudra ? `<img src="${photo(item.mudra)}" alt="">Hands · ${mudras[item.mudra][0]}` : 'Mudra &amp; seat'}</summary>${seat(item.mudra)}</details>
    <p class="note">Sit tall and easy. Traditionally practised before a meal.</p>
-   <button id="beginPlan" class="primary wide"></button><details class="precautions"><summary>Practice precautions ⓘ</summary><p class="note">${caution}</p></details>`
+   <button id="beginPlan" class="primary wide begin"></button><details class="precautions"><summary>Practice precautions ⓘ</summary><p class="note">${caution}</p></details>`
     $('seat').onclick = openBreath
     dial($('settle'), 5)
     dial($('closing'), 5)
@@ -407,6 +453,11 @@ const trail = (() => {
     for (const b of $('details').querySelectorAll('[data-pace]'))
       b.onclick = () => {
         options.pace = Number(b.dataset.pace)
+        if (item.day) {
+          settings.gentle = options.pace === 1
+          save('preferences', settings)
+          home()
+        }
         update()
       }
     if ($('length'))
@@ -441,19 +492,37 @@ const trail = (() => {
     modal('details', item.title)
     $('beginPlan').onclick = () => {
       sheet.close()
-      if (session) return
-      changeTab('sanctuary')
-      plan = compilePractice(item, options)
-      plan.restart = () => ({ ...compilePractice(item, { ...options, skipOpening: true }), restart: plan.restart })
-      start(null, false, item)
-      $('toggle').focus()
-      if (plan.dim) $('night').click()
+      begin(item, options)
     }
+  }
+  function begin(item, options) {
+    if (session) return
+    changeTab('sanctuary')
+    plan = compilePractice(item, options)
+    plan.restart = () => ({ ...compilePractice(item, { ...options, skipOpening: true }), restart: plan.restart })
+    start(null, false, item)
+    $('toggle').focus()
+    if (plan.dim) $('night').click()
+  }
+  const paceOf = (item) => item.day && settings.gentle && item.paces?.length > 1 ? 1 : usualPace(item)
+  function weekly() {
+    const week = ['lights-low', 'sama-vritti', 'minute', 'long-exhale', 'anulom-vilom', 'before-speaking', 'quiet-noise']
+    return { ...describe(lookup(week[new Date().getDay()])), weekly: true }
+  }
+  // A tap on "Begin" in a reminder. It uses the person's usual choices, so it never adds a hold.
+  function beginNow(what) {
+    if (session || blocked()) return
+    const c = character(),
+      n = pathChoice.lessons.length,
+      done = pathChoice.advanced.includes(localDay())
+    const item = what !== 'today' || !c ? describe(lookup('minute')) : n === 21 ? weekly()
+      : describe(lesson(c.id, Math.min(21, Math.max(1, n + (done ? 0 : 1))), cycleOf(pathChoice)))
+    begin(item, { ...preferencesFor(item), pace: paceOf(item) })
   }
   function finish(entry, prior, seconds) {
     const n = pathChoice.lessons.length
     const report = n === 21 && prior === 20
-      ? 'Day 21 complete. Open Today for a new seven-day rotation. Your lessons and notes stay in History.'
+      ? 'Day 21 complete. Open Today for a new seven-day rotation, or begin another 21 days with a slightly longer breath. Your lessons and notes stay in History.'
       : entry.replay
       ? 'Replay complete. Your next lesson is still waiting.'
       : entry.day
@@ -467,7 +536,7 @@ const trail = (() => {
     offerShare($('details'))
     modal('details', 'Practice complete')
     $('done').onclick = () => {
-      if (n > prior) shelf.reveal(n === 21 ? 0 : n)
+      if (n > prior) shelf.reveal(n === 21 ? 0 : n, true)
       else sheet.close()
     }
   }
@@ -476,8 +545,10 @@ const trail = (() => {
   async function postcard(day) {
     const c = character()
     const ember = new Image()
-    ember.src = day !== undefined ? shelf.art(day) : art(c?.id || 'ember', c?.color || '#ffbf68')
-    await Promise.all([ember.decode(), document.fonts.load('500 86px Lora', 'Prāṇātma'),
+    ember.src = day !== undefined ? shelf.art(day, shelf.crown(day)) : art(c?.id || 'ember', c?.color || '#ffbf68')
+    const crest = new Image()
+    crest.src = art(c?.id || 'ember', c?.color || '#ffbf68')
+    await Promise.all([ember.decode(), crest.decode(), document.fonts.load('500 86px Lora', 'Prāṇātma'),
       document.fonts.load('500 42px DM', 'Prāṇātma')])
     const paper = document.createElement('canvas')
     paper.width = 1080
@@ -515,7 +586,10 @@ const trail = (() => {
       ctx.fill()
     }
     if (day === undefined) ctx.drawImage(ember, 160, 316, 760, 760)
-    else ctx.drawImage(ember, 214, 350, 652, 652)
+    else {
+      ctx.drawImage(ember, 214, 350, 652, 652)
+      ctx.drawImage(crest, 762, 812, 190, 190)
+    }
     ctx.save()
     ctx.translate(540, 167)
     ctx.strokeStyle = '#ffd18d'
@@ -536,7 +610,8 @@ const trail = (() => {
     line('Prāṇātma', 294, '500 86px Lora')
     if (day !== undefined) {
       line(shelf.name(day), 1080, '500 66px Lora')
-      line(day ? 'DAY ' + day + '   /   21' : '21 DAYS COMPLETE', 1165, '500 40px DM', '#ffd18d')
+      const cycle = shelf.crown(day) ? 'CYCLE ' + (shelf.crown(day) + 1) + '   ·   ' : ''
+      line(cycle + (day ? 'DAY ' + day + '   /   21' : '21 DAYS COMPLETE'), 1165, '500 40px DM', '#ffd18d')
       line(day ? 'I made time' : 'I came back', 1400, '500 100px Lora')
       line(day ? 'for a breath.' : 'for 21 days.', 1524, '500 100px Lora')
       line('Join me for a quiet minute.', 1700, '46px DM')
@@ -619,7 +694,7 @@ const trail = (() => {
   }
   function privacy() {
     $('details').innerHTML =
-      '<p>Your practice is private to this installation. No account, analytics or cloud sync.</p><details><summary>What stays here</summary><p>Your character, comfort settings, rhythm and practice dates stay in local storage. Each completion can include its source, technique, time, duration, planned rhythm, optional feeling and private reflection. Quiz answers and timed exhale samples are discarded. No camera or microphone is used.</p></details><details><summary>Retention and deletion</summary><p>History has no automatic expiry. Anyone with access to this unlocked profile can read it. Storage limits, clearing browser data or uninstalling can cause loss. Settings → Reset local data erases this installation’s records. There is no server backup.</p></details><details><summary>Sharing and connections</summary><p>Reminders run locally at the times you choose. Android may request notification permission. Reset turns reminders off. The player blocks network loads. Web hosts may log requests and IP addresses. Invitation images show your character and path day. Your notes, answers and feelings stay here. Exported copies may remain with other apps after reset.</p></details><h2>Practice safely</h2><p>' + wellnessNotice + ' Characters are creative prompts.</p><p>' +
+      '<p>Your practice is private to this installation. No account, analytics or cloud sync.</p><details><summary>What stays here</summary><p>Your character, comfort settings, rhythm and practice dates stay in local storage. Each completion can include its source, technique, time, duration, planned rhythm, optional feeling and private reflection. Quiz answers and timed exhale samples are discarded. No camera or microphone is used.</p></details><details><summary>Retention and deletion</summary><p>History has no automatic expiry. Anyone with access to this unlocked profile can read it. Storage limits, clearing browser data or uninstalling can cause loss. Settings → Reset local data erases this installation’s records. There is no server backup.</p></details><details><summary>Sharing and connections</summary><p>Reminders run locally at the times you choose. Android may request notification permission. Reset turns reminders off. A running practice stays in Android’s notification with its name until you end it. The player blocks network loads. A YouTube button opens that video in YouTube or your browser, under their own terms. Web hosts may log requests and IP addresses. Invitation images show your character and path day. Your notes, answers and feelings stay here. Exported copies may remain with other apps after reset.</p></details><h2>Practice safely</h2><p>' + wellnessNotice + ' Characters are creative prompts.</p><p>' +
       caution +
       '</p><h2>Contact</h2><p>kognitivlabs@gmail.com</p>' + policyLink
     modal('details', 'Privacy & safety')
@@ -679,5 +754,5 @@ const trail = (() => {
     changeTab('explore')
     preview(lookup(id))
   }
-  return { init, home, explore, blocked, openBreak, title, revisit, finish, offerShare, shareAward: share }
+  return { settle, init, home, explore, blocked, openBreak, beginNow, title, revisit, finish, offerShare, shareAward: share }
 })()

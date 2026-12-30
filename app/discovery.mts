@@ -8,6 +8,8 @@ export const characters = [
     counts: [3, 6],
     // Holds appear only when a person asks for the deeper version.
     deeper: [3, 2, 6, 0],
+    // The second and third cycle. Later cycles keep the third.
+    later: [{ counts: [3.5, 7], deeper: [3, 3, 6, 0] }, { counts: [4, 8], deeper: [4, 4, 8, 0] }],
     color: '#80cfff',
     line: 'Your next idea arrives before the last one rests.',
     weeks: ['Soften the jaw', 'Ease the exhale', 'Try the moon breath'],
@@ -20,6 +22,7 @@ export const characters = [
     practice: 'Morning Light',
     counts: [4, 4],
     deeper: [4, 2, 4, 0],
+    later: [{ counts: [4.5, 4.5], deeper: [4, 3, 4, 0] }, { counts: [5, 5], deeper: [5, 4, 5, 0] }],
     color: '#ffb15d',
     line: 'You find momentum one small beginning at a time.',
     weeks: ['Sit tall', 'Find an even pace', 'Let cues fade'],
@@ -32,6 +35,7 @@ export const characters = [
     practice: 'One Thread',
     counts: [3, 3],
     deeper: [4, 4, 4, 4],
+    later: [{ counts: [3.5, 3.5], deeper: [5, 5, 5, 5] }, { counts: [4, 4], deeper: [6, 6, 6, 6] }],
     color: '#c2a1ff',
     line: 'Your attention has many places it wants to go.',
     weeks: ['Follow one light', 'Count pairs', 'Alternate sides'],
@@ -44,6 +48,7 @@ export const characters = [
     practice: 'Gentle Resonance',
     counts: [4, 6],
     deeper: [3, 3, 6, 0],
+    later: [{ counts: [4.5, 6.5], deeper: [4, 4, 8, 0] }, { counts: [5, 7.5], deeper: [4, 5, 8, 0] }],
     color: '#ffa4b6',
     line: 'You notice what others carry.',
     weeks: ['Relax shoulders', 'Explore a hum', 'Rest in quiet'],
@@ -56,6 +61,7 @@ export const characters = [
     practice: 'Steady Arc',
     counts: [5.5, 5.5],
     deeper: [4, 4, 4, 0],
+    later: [{ counts: [6, 6], deeper: [5, 5, 5, 0] }, { counts: [6.5, 6.5], deeper: [6, 6, 6, 0] }],
     color: '#f5cd84',
     line: 'You like a clear structure. Today the skill is ease.',
     weeks: ['Find balance', 'Let cues fade', 'Observe freely'],
@@ -68,11 +74,17 @@ export const characters = [
     practice: 'Daily Rhythm',
     counts: [5, 7],
     deeper: [4, 7, 8, 0],
+    later: [{ counts: [5.5, 7.5], deeper: [4, 7, 8, 0] }, { counts: [6, 8], deeper: [4, 7, 8, 0] }],
     color: '#6fe2bd',
     line: 'You make room for a quiet ritual that lasts.',
     weeks: ['Notice movement', 'Pick a time', 'Settle at dusk'],
   },
 ] as const
+type Rhythm = { counts: readonly [number, number]; deeper: readonly number[] }
+export function rhythmIn(c: (typeof characters)[number], cycle: number): Rhythm {
+  return cycle > 1 ? c.later[Math.min(cycle, 3) - 2]! : c
+}
+export const moments = ['tea', 'desk', 'sleep']
 
 export function suggest(answers: number[], manual: number, quiet: boolean) {
   const [first = -1, goal = -1, duration = -1, pace = -1] = answers
@@ -97,7 +109,7 @@ export function restorePath(value: unknown) {
     minutes: typeof v.minutes === 'number' && [1, 5, 12, 20].includes(v.minutes) ? v.minutes : 1,
     paced: v.paced === true,
     quiet: v.quiet === true,
-    anchor: v.anchor === 'morning' || v.anchor === 'evening' ? v.anchor : null,
+    anchor: ['morning', 'evening', ...moments].find((name) => name === v.anchor) ?? null,
     spark: typeof v.spark === 'string' && /^\d{4}-\d\d-\d\d$/.test(v.spark) ? v.spark : null,
   }
 }

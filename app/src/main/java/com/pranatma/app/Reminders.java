@@ -7,6 +7,7 @@ import android.graphics.BitmapFactory;
 import android.os.SystemClock;
 import java.io.IOException;
 import java.io.InputStream;
+import java.time.LocalDate;
 import java.time.ZonedDateTime;
 
 public final class Reminders extends BroadcastReceiver {
@@ -17,6 +18,8 @@ public final class Reminders extends BroadcastReceiver {
     private static final int NOTICE = 10;
     static final String CHANNEL = "daily";
     static final String[] ROUTES = {"path", "minute", "lights-low"};
+    /** These start a practice at once, because the person tapped a button that says so. */
+    static final String[] BEGIN = {"begin-today", "begin-minute"};
     static final String[] LABELS = {"My Path", "One quiet minute", "Lights Low"};
     static final String[] MESSAGES = {
         "Before the day gathers speed, feel your feet on the floor.",
@@ -25,6 +28,7 @@ public final class Reminders extends BroadcastReceiver {
     };
     private static final String[] SCENES = {"morning", "midday", "evening"};
     private static final String[] TITLES = {"A moment before the day", "One quiet minute", "Lights Low"};
+    private static final String[] RETURNS = {"Ready for your pause after tea?", "Ready for a pause at your desk?", "Ready for your pause before sleep?"};
     private static final int[] DEFAULTS = {480, 780, 1200};
 
     static Bitmap picture(Context context, int slot, boolean compact) {
@@ -41,6 +45,12 @@ public final class Reminders extends BroadcastReceiver {
         return PendingIntent.getActivity(context, 30 + slot, open, FLAGS);
     }
 
+    private static Notification.Action begin(Context context, int which, String label) {
+        Intent open = new Intent(context, MainActivity.class).putExtra("section", BEGIN[which])
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        return new Notification.Action.Builder(null, label, PendingIntent.getActivity(context, 40 + which, open, FLAGS)).build();
+    }
+
     private static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences(CHANNEL, 0);
     }
@@ -54,6 +64,13 @@ public final class Reminders extends BroadcastReceiver {
         if (morning < 0 || morning >= 720 || midday < 720 || midday >= 1080 ||
                 evening < 1080 || evening >= 1440) return;
         prefs(c).edit().putInt("time0", morning).putInt("time1", midday).putInt("time2", evening).apply();
+    }
+
+    /** Moments 1 to 3 are tea, desk and bedtime. They match the morning, midday and evening slots. */
+    static void returning(Context c, int moment, int days) {
+        if (moment < 0 || moment > 3 || days < 0 || days > 14) return;
+        prefs(c).edit().putInt("moment", moment)
+                .putLong("rest", days == 0 ? 0 : LocalDate.now().toEpochDay() + days).apply();
     }
 
     static int choices(Context context) {
@@ -131,14 +148,16 @@ public final class Reminders extends BroadcastReceiver {
             long late = now.toInstant().toEpochMilli() - due.toInstant().toEpochMilli();
             if (late < 0 || late > 60 * 60000L) return;
         }
+        if (LocalDate.now().toEpochDay() < prefs(context).getLong("rest", 0)) return;
         if (!manager.areNotificationsEnabled()) return;
         PendingIntent tap = open(context, i);
         Notification.Builder note = new Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_pause_lotus).setColor(0xFFD99B52)
-                .setContentTitle(TITLES[i]).setContentText(MESSAGES[i])
+                .setContentTitle(prefs(context).getInt("moment", 0) == i + 1 ? RETURNS[i] : TITLES[i]).setContentText(MESSAGES[i])
                 .setContentIntent(tap).setAutoCancel(true).setOnlyAlertOnce(true)
                 .setTimeoutAfter(3600000).setVisibility(Notification.VISIBILITY_PRIVATE)
-                .addAction(new Notification.Action.Builder(null, i == 0 ? "Open My Path" : i == 1 ? "Open 1 min" : "Open 4 min", tap).build());
+                .addAction(begin(context, 0, "Begin today"))
+                .addAction(begin(context, 1, "One minute"));
         Bitmap scene = picture(context, i, false);
         if (scene != null) {
             Notification.BigPictureStyle style = new Notification.BigPictureStyle().bigPicture(scene).setSummaryText(MESSAGES[i]);

@@ -3,10 +3,10 @@ export { SessionClock } from '@factory/core'
 export { bindLifecycle, pulse } from '@factory/device'
 export { Bloom } from './bloom'
 export { Orb } from './orb'
-export { characters, suggest, restorePath, Ember } from './discovery.mjs'
+export { characters, suggest, restorePath, Ember, rhythmIn, moments } from './discovery.mjs'
 export { art } from './portraits.mjs'
-export { restoreProgress, stage, recordDay, localDay, repeatPath } from './progress.mts'
-export { lesson, quick, standalone, compilePractice, modes, timing, usualPace } from './library.mts'
+export { restoreProgress, stage, recordDay, localDay, repeatPath, cycleOf, earned, restDays, REST_MAX } from './progress.mts'
+export { lesson, quick, standalone, compilePractice, modes, timing, usualPace, videoFor, handVideos } from './library.mts'
 
 // Point this at the Google Play listing once it is public. See HANDOFF.md.
 export const APP_SHARE_URL = 'https://pranatma.com/'

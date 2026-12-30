@@ -25,7 +25,11 @@ const shelf = (() => {
     ['Golden Bloom', 'You completed every lesson. This final shield is yours.'],
   ]
   const cup = 'The Constellation Cup'
-  const count = () => Math.min(21, Math.max(pathChoice.lessons.length, pathChoice.advanced.length))
+  const { earned } = PranatmaFactory
+  const days = shields.map((_, i) => i + 1)
+  const count = () => days.filter((day) => earned(pathChoice, day)).length
+  // Laurel, then gems, then a halo, for each time a shield is earned again.
+  const crown = (day) => Math.min(3, Math.max(0, earned(pathChoice, day) - 1))
   const motifs = [
     'M64 116H136 M75 115A25 25 0 0 1 125 115 M100 68V79 M69 81L77 89 M131 81L123 89 M82 129H118',
     'M60 85Q80 72 100 85T140 85 M60 101Q80 88 100 101T140 101 M65 117Q83 104 100 117T135 117',
@@ -35,12 +39,19 @@ const shelf = (() => {
     'M100 59L109 91 140 100 109 109 100 141 91 109 60 100 91 91Z M75 75L85 85 M115 115L125 125 M75 125L85 115 M115 85L125 75',
     'M100 125Q68 99 100 65Q132 99 100 125Z M100 125Q63 127 61 89Q87 89 100 125Q113 89 139 89Q137 127 100 125 M80 133H120',
   ]
-  function art(day) {
-    const tier = Math.floor((day-1)/7)
+  function art(day, level = 0, ghost = false) {
+    const tier = day ? Math.floor((day-1)/7) : 2
+    const metal = [['#a35a2c','#ffd9b0','#c77b43','#f0b27c','#8d4a22'],['#6f98a3','#f3fdff','#8fb5bd','#d5eef2','#587e88'],['#ba7130','#fff4bc','#da9542','#ffdf94','#a96427']][tier]
     const color = ['#74371d','#24556a','#503674'][tier]
     const outline = ['M100 12Q135 35 177 32V96Q177 157 100 198Q23 157 23 96V32Q65 35 100 12Z',
       'M100 10L183 57 162 149 100 198 38 149 17 57Z',
       'M100 6Q118 41 164 23L182 71Q175 161 100 202Q25 161 18 71L36 23Q82 41 100 6Z'][tier]
+    if (ghost) return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="-6 0 212 212"><g fill="${color}" fill-opacity=".3" stroke="${metal[2]}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="${outline}"/><path fill="none" d="${motifs[(day-1)%7]}"/></g></svg>`)
+    const leaves = Array.from({length:6},(_,i)=>{const a=(200+i*22)*Math.PI/180,x=100+112*Math.cos(a),y=100-112*Math.sin(a);return `<path d="M0-11Q8 0 0 11Q-8 0 0-11Z" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(340-i*22+18).toFixed(0)})"/>`}).join('')
+    const laurel = `<g class="laurel" fill="url(#gold)"><g>${leaves}</g><g transform="matrix(-1 0 0 1 200 0)">${leaves}</g></g>`
+    const gems = [[-26,12],[0,2],[26,12]].map(([x,y])=>`<path d="M${100+x} ${y-13}l8 8-8 12-8-12Z" fill="${['#9fe8ff','#ffd1f0','#9fe8ff'][x/26+1]}" stroke="url(#gold)" stroke-width="2"/>`).join('')
+    const halo = `<circle cx="100" cy="100" r="121" fill="none" stroke="url(#gold)" stroke-width="2"/><circle cx="100" cy="100" r="126" fill="none" stroke="url(#gold)" stroke-width="4" stroke-dasharray="2 14" stroke-linecap="round"/>`
+    const extra = (level > 2 ? halo : '') + (level > 0 ? laurel : '') + (level > 1 ? gems : '')
     const rings = Array.from({length:21},(_,i)=>`<circle cx="100" cy="47" r="${i<day?2:1}" transform="rotate(${360*i/21} 100 100)" fill="${i<day?'#ffe0a4':'#99734a'}"/>`).join('')
     const body = day ? `<path d="${outline}" fill="url(#stone)" stroke="url(#gold)" stroke-width="5"/>
       <path d="${outline}" transform="translate(9 9) scale(.91)" fill="none" stroke="#eeb872"/>
@@ -53,32 +64,46 @@ const shelf = (() => {
       <circle cx="100" cy="86" r="33" fill="#191729" stroke="#ffe4a3" stroke-width="3"/>
       <path d="${motifs[6]}" transform="translate(38 24) scale(.62)" stroke="#ffda8d" fill="none" stroke-width="5"/>
       <path d="M100 1L104 15 118 19 104 23 100 36 96 23 82 19 96 15Z" fill="#ffe9a7"/>`
-    return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900" viewBox="-6 0 212 212">
-      <defs><linearGradient id="gold"><stop stop-color="#ba7130"/><stop offset=".25" stop-color="#fff4bc"/><stop offset=".56" stop-color="#da9542"/><stop offset=".8" stop-color="#ffdf94"/><stop offset="1" stop-color="#a96427"/></linearGradient>
-      <radialGradient id="stone"><stop stop-color="${color}"/><stop offset=".8" stop-color="${color}"/><stop offset="1" stop-color="#0d1322"/></radialGradient></defs>${body}</svg>`)
+    return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900" viewBox="${level ? '-30 -30 260 260' : '-6 0 212 212'}">
+      <defs><linearGradient id="gold">${metal.map((tone,i)=>`<stop offset="${[0,.25,.56,.8,1][i]}" stop-color="${tone}"/>`).join('')}</linearGradient>
+      <radialGradient id="stone"><stop stop-color="${color}"/><stop offset=".8" stop-color="${color}"/><stop offset="1" stop-color="#0d1322"/></radialGradient></defs>${extra}${body}</svg>`)
   }
   const name = day => day ? shields[day-1][0] : cup
   function show() {
-    const n=count()
-    $('details').innerHTML=`<p class="note">${n} of 21 shields · Each new path day adds one.</p>
-      ${n===21?'<button class="wide chip" id="trophy"><img width="42" alt="" src="'+art(0)+'">'+cup+'</button>':''}
-      <div class="shelf">${shields.map(([title],i)=>`<button data-shield="${i+1}" ${i<n?'':'disabled'} aria-label="Day ${i+1} · ${i<n?title:'Locked'}">${i<n?'<img alt="" src="'+art(i+1)+'">':'<span>◇</span>'}Day ${i+1}</button>`).join('')}</div>`
+    const n=count(), now=pathChoice.lessons.length, cycle=pathChoice.completed.length+1
+    const away=(day)=>day-n===1?'Next practice':day-n+' practices away'
+    $('details').innerHTML=`<p class="note">${cycle>1?'Cycle '+cycle+' · '+now+' of 21 · Shields you earn again gain a crown.':n+' of 21 shields · Each new path day adds one.'}</p>
+      ${earned(pathChoice,0)?'<button class="wide chip" id="trophy"><img width="42" alt="" src="'+art(0,crown(0))+'">'+cup+'</button>':''}
+      <div class="shelf">${shields.map(([title],i)=>{const day=i+1,own=day<=n;return `<button data-shield="${day}" ${own?'':'disabled'} aria-label="Day ${day} · ${title}${own?'':' · '+away(day)}"><img alt="" loading="lazy" src="${own?art(day,crown(day)):art(day,0,true)}"><span>${own?'Day '+day:title}</span>${own?'':'<small>'+away(day)+'</small>'}</button>`}).join('')}</div>`
     modal('details','My shelf')
     if ($('trophy')) $('trophy').onclick=()=>reveal(0)
     for(const b of $('details').querySelectorAll('[data-shield]:enabled')) b.onclick=()=>reveal(Number(b.dataset.shield))
   }
-  function reveal(day) {
-    if (count() < (day || 21)) return
+  // A new award swells, arrives, then settles into words. Looking again later skips the ceremony.
+  function reveal(day, fresh = false) {
+    if (!earned(pathChoice, day)) return
     const message=day ? shields[day-1][1] : 'You kept returning, even when the days looked different. Twenty-one practices, each one your own. You did it.'
-    $('details').innerHTML=`<div class="award">
-      <img src="${art(day)}" alt="" class="${day?'shield':'cup'}">
-      <h2>${name(day)}</h2><p>${message}</p>
+    const level=crown(day), picture=art(day,level)
+    const rank=level?`<p class="rank">Cycle ${level+1} · ${['Laurel','Gems','Halo'][level-1]} crown</p>`:''
+    $('details').innerHTML=`<div class="award ${fresh?'ceremony':''}">
+      <div class="relic ${day?'shield':'cup'}">${fresh?'<b class="petals" aria-hidden="true">'+'<i></i>'.repeat(8)+'</b>':''}<img src="${picture}" alt="">${fresh?'<b class="gleam" aria-hidden="true"></b>':''}</div>
+      <div class="words"><h2>${name(day)}</h2>${rank}<p>${message}</p>
       <button class="primary wide" id="shareAward">Share ${day?'shield':'trophy'}</button>
-      <button class="wide" id="viewShelf">${day?'My shelf':'See all 21 shields'}</button></div>`
+      <button class="wide" id="viewShelf">${day?'My shelf':'See all 21 shields'}</button></div></div>`
+    if (fresh) {
+      const mask='url("'+picture+'") center/contain no-repeat'
+      const gleam=$('details').querySelector('.gleam')
+      gleam.style.webkitMask=mask
+      gleam.style.mask=mask
+    }
     modal('details',day?'Day '+day+' · Shield earned':'21 days complete')
     $('shareAward').onclick=()=>trail.shareAward(day)
     $('viewShelf').onclick=show
     $('shareAward').focus({preventScroll:true})
+    if (!fresh) return
+    shimmer('award')
+    // The touch lands with the shield, after the quiet moment.
+    setTimeout(()=>{ if (sheet.open && !session && !pathChoice.quiet) { feel('complete'); feeling=false } }, reduced()?0:300)
   }
-  return {art,name,show,count,reveal}
+  return {art,name,show,count,crown,reveal}
 })()

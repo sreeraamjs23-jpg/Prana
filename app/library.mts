@@ -1,4 +1,4 @@
-import { characters } from './discovery.mts'
+import { characters, rhythmIn } from './discovery.mts'
 const days = [
   'Meet your breath',
   'Find your seat',
@@ -191,9 +191,12 @@ const variations: Record<string, Mode> = {
   architect: 'natural',
   vessel: 'natural',
 }
-export function lesson(id: string, day: number): Entry {
+export function lesson(id: string, day: number, cycle = 1): Entry {
   const c = characters.find((item) => item.id === id)
   if (!c || !Number.isInteger(day) || day < 1 || day > 21) throw new RangeError('Unknown invitation')
+  const now = rhythmIn(c, cycle)
+  // The first rhythm stays one tap away in every later cycle.
+  const paces = (cycle > 1 ? [now, c] : [c]).map(({ counts: [a, b] }) => [a, 0, b, 0])
   return {
     id: 'day-' + day,
     day,
@@ -201,7 +204,7 @@ export function lesson(id: string, day: number): Entry {
     title: days[day - 1]!,
     prompt: notes[c.id][day - 1]!,
     minutes: 5,
-    ...(day === 18 ? { mode: 'natural' as const } : { mode: 'equal' as const, paces: [[c.counts[0], 0, c.counts[1], 0]], deeper: c.deeper }),
+    ...(day === 18 ? { mode: 'natural' as const } : { mode: 'equal' as const, paces, deeper: now.deeper }),
     ...(day >= 9 && day !== 18 ? { variation: variations[id]! } : {}),
     symbol: c.id,
     silent: day === 20,
@@ -406,7 +409,7 @@ export const modes = Object.fromEntries(
   (Object.keys(counts) as Mode[]).map((mode) => [mode, describeRhythm(mode, counts[mode])]),
 ) as Record<Mode, string>
 // The usual pace comes first when nobody has chosen another.
-export const usualPace = (item: Entry) =>
+export const usualPace = (item: Entry) => item.day ? 0 :
   Math.max(0, (item.paces ?? []).findIndex((p) => p.join() === counts[item.mode].join()))
 // Pairs of nostrils for each breath in a cycle.
 const nostrils: Partial<Record<Mode, string[][]>> = {
@@ -524,4 +527,50 @@ export function compilePractice(item: Entry, options: Options) {
     ...(mode === 'sound' ? { voice: chant } : {}),
     dim: item.id === 'lights-low',
   }
+}
+
+// The most viewed free lesson found for each practice on 30 December 2026, passing over titles that
+// promise cures. The app only opens them on request, in YouTube or a browser.
+const lessons = {
+  'sama-vritti': '8ZfD7T1_Kp0',
+  'anulom-vilom': 'H7g1BMalpdw',
+  bhramari: 'WyRz90jMf1w',
+  'long-exhale': '5iGkLaJHogk',
+  resonance: 'dGJkzyKHKUE',
+  box: 'tEmt1Znux58',
+  'wind-down': 'YRPh_GaiL8s',
+  'deep-breath': 'efeuMR8VsnU',
+  'chandra-bhedi': 'VVTSPDATzlk',
+  'surya-bhedi': 'uzqO8OkwSZ4',
+  ujjayi: 'btf6MEepS3c',
+  shitali: 'Kqa3l49jij8',
+  shitkari: 'CxMjfBYvVCk',
+  nada: 'nBFyrKYI6TU',
+  triangle: 'CJJIEkcS1oE',
+  'one-one-two': '9-A7zWwTWfQ',
+} as const
+export const handVideos = {
+  vishnu: 'j5maz1Kgo-s',
+  yoni: 'GX-isLAnUxY',
+  chin: 'Tg-J8gNGHzU',
+  jnana: 'EIyN8zDLHWw',
+  kali: 'uSejMl2dD0s',
+  anjali: 'gmWrbhKbB60',
+  hridaya: '2-WMJpoi8Qo',
+  udara: '7Ep5mKuRmAA',
+  chakra: 'tfWKL_DCG28',
+}
+const byMode: Partial<Record<Mode, keyof typeof lessons>> = {
+  sides: 'anulom-vilom', lunar: 'chandra-bhedi', solar: 'surya-bhedi', hum: 'bhramari', sound: 'nada',
+  resonance: 'resonance', box: 'box', windDown: 'wind-down', triangle: 'triangle', ratio: 'one-one-two', soft: 'long-exhale',
+}
+// Lessons and short breaks borrow the video of the technique they use. Natural breathing needs none.
+export function videoFor(item: Entry): string {
+  const own = Object.entries(lessons).find(([id]) => id === item.id)
+  if (own) return own[1]
+  const named = byMode[item.mode]
+  if (named) return lessons[named]
+  const [inhale, , exhale] = item.paces?.[0] || []
+  if (!inhale || !exhale) return ''
+  return lessons[exhale > inhale ? 'long-exhale' : inhale === 5.5 ? 'resonance' : 'sama-vritti']
 }
