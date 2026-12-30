@@ -3008,8 +3008,8 @@ test('the background follows a session: it starts, opens and settles, and stops 
     const out = []
     el('planDay').click()
     await wait(900)
-    // The loop is made in small pieces, so a slow machine may need longer.
-    for (let i = 0; i < 80 && !window.deck.loops; i++) await wait(100)
+    // The tanpura and this character's hearth are made in small pieces, so a slow machine may need longer.
+    for (let i = 0; i < 80 && window.deck.loops < 2; i++) await wait(100)
     // Every day of a path opens with its own line.
     out.push([bed.playing(), window.deck.loops, window.deck.clips.slice(0, 2)])
     window.deck.gains.length = 0
@@ -3029,7 +3029,7 @@ test('the background follows a session: it starts, opens and settles, and stops 
     el('adjust').click()
     return out
   })
-  assert.deepEqual(r, [[true, 1, ['sounds/bowl.opus', 'voice/spark_2.opus']], [true, true], [false, 1], true, false, true])
+  assert.deepEqual(r, [[true, 2, ['sounds/bowl.opus', 'voice/spark_2.opus']], [true, true], [false, 2], true, false, true])
 })
 test('sound choices are three calm layers, survive a restart and never play in quiet practice', async (t) => {
   const p = await returning(t, undefined, deck)
