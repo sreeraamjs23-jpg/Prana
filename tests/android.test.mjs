@@ -279,3 +279,12 @@ test('reminders offer today’s practice and one minute as buttons that begin at
   assert.match(src, /BEGIN = \{"begin-today", "begin-minute"\}/)
   assert.match(src, /addAction\(begin\(context, 0, "Begin today"\)\)\s+\.addAction\(begin\(context, 1, "One minute"\)\)/)
 })
+
+test('one lotus carries the launch from Android into the app without a cut', () => {
+  const manifest = read('app/src/main/AndroidManifest.xml'), activity = read('app/src/main/java/com/pranatma/app/MainActivity.java')
+  assert.match(manifest, /android:theme="@style\/Launch"/)
+  assert.match(read('app/src/main/res/values-v31/styles.xml'), /windowSplashScreenBackground">@color\/night[\s\S]+windowSplashScreenAnimatedIcon">@drawable\/ic_fg/)
+  assert.match(read('app/src/main/res/drawable/launch.xml'), /@color\/night[\s\S]+288dp[\s\S]+@drawable\/ic_fg/)
+  assert.match(activity, /setBackgroundResource\(R\.drawable\.launch\)/)
+  assert.match(activity, /window\.unveil && window\.unveil\(\)/)
+})

@@ -24,7 +24,7 @@
 
 - Finish a lesson and check in. Verify one shield, a private note and an optional award preview. Confirm Day 21 gives both the last shield and the cup. Repeat the path, check the shelf and verify that Reset clears it.
 
-- Check the entry chime in normal, silent, vibrate-only and muted modes. Tap the opening and check the app appears at once. Check Find my rhythm, Choose my character and Skip, Back, large text, a cutout and rotation.
+- Check the entry chime in normal, silent, vibrate-only and muted modes. Watch a cold start: the system lotus must melt into the opening without a flash, a jump or a cut, then flow into the page after about 3.5 seconds. Tap the opening and check the app appears at once. Check Find my rhythm, a guide on the ring, Choose a character and Just breathe, Back, large text, a cutout and rotation.
 - Pin and resize Quick Breath. Check morning, midday and evening images and all four shortcuts. Set a time, expand a notification, use its practice action, then defer another once. Delivery is approximate. Toggle reminders off and confirm no repeat after restart.
 - From Explore check the five-second countdown, Start now, Box and 4-7-8. Verify holds visually without attempting them. Tap Own pace during a hold and ensure all count and haptic cues stop. Tap Step Down during a hold and confirm the count softens, then restarts with an inhale. Save, favourite, edit and delete a Studio rhythm with the keyboard open. Check reduced motion and the eyes-closed option separately.
 - On the reveal, use Match my breath with a thumb, then again by tapping. Check the counts feel close to your own breath and nothing selects or opens a menu while you hold.

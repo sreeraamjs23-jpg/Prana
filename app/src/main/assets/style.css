@@ -2562,7 +2562,7 @@ nav,
 }
 body.immersive nav {display:none}
 
-/* Launch and attunement share the same five-petal mark. */
+/* The opening. Only opacity and position move here; ritual.js draws the lotus. */
 #arrival {
   position: fixed;
   inset: 0;
@@ -2578,42 +2578,18 @@ body.immersive nav {display:none}
   background: #07090f;
   color: #ffdfa0;
 }
-#arrival[open] {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  animation: dissolve .8s both;
-}
-#arrival::backdrop {background: transparent}
-#arrival strong {
-  margin-top: -1.1em;
-  font: 500 clamp(28px,9vmin,52px) Lora,serif;
-  letter-spacing: .03em;
-  animation: ignite .4s .08s both;
-}
-#arrival .seal {
-  display: block;
-  width: min(76vw,60dvh,360px);
-  height: auto;
-  margin-inline: auto;
-  overflow: visible;
-  stroke: #efc782;
-  fill: none;
-  stroke-width: 1.25;
-  background: radial-gradient(closest-side,#ffc26a40, #ab661718 60%, transparent);
-  animation: ignite .45s both;
-}
-.seal .halo, .seal .threads, .seal .star { transform-origin: 120px 120px }
-.seal .threads { opacity: .4; stroke-width: .55; animation: revolve 28s linear infinite }
-.seal .halo {animation: expand .7s both}
-.seal .petals path { transform-origin: 120px 156px; animation: unfurl .5s both }
-.seal .star { fill: #ffe9b0; animation: glimmer .55s both }
-@keyframes dissolve { 0%,82% {opacity:1} 100% {opacity:0} }
+#arrival[open] {display:flex;flex-direction:column;align-items:center;justify-content:center}
+#arrival::backdrop {background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+#arrival canvas {width:min(88vw,62dvh,400px);aspect-ratio:1;flex:none;will-change:transform}
+#arrival strong {display:flex;margin-top:-2.1em;font:500 clamp(30px,9vmin,52px)/1.3 Lora,serif;letter-spacing:.03em}
+#arrival strong span {opacity:0}
+#arrival.begun strong span {animation:surface .9s calc(1.25s + var(--i) * 60ms) cubic-bezier(.2,.8,.25,1) both}
+#arrival.leaving {opacity:0;transition:opacity .75s ease-in-out}
+#arrival.leaving canvas {transition:transform .75s cubic-bezier(.45,0,.2,1)}
+#arrival.leaving strong {transform:translateY(18px);transition:transform .75s ease-in}
+.reduce #arrival strong span {opacity:1}
+@keyframes surface {from {opacity:0;transform:translateY(.55em) scaleY(1.25)} to {opacity:1;transform:none}}
 @keyframes ignite {from {opacity:0; transform:scale(.85)} to {opacity:1; transform:scale(1)}}
-@keyframes expand {from {opacity:0;transform:scale(.23)} 30% {opacity:.72} to {opacity:0;transform:scale(1.34)}}
-@keyframes unfurl { from {transform:scaleX(.08) rotate(45deg);opacity:0} }
-@keyframes glimmer { from {transform:rotate(-90deg) scale(.25);opacity:0} }
 @keyframes revolve {to {transform:rotate(360deg)}}
 #discovery .attune { justify-content:center; align-items:center; flex-direction:column; gap:4dvh }
 
@@ -3030,6 +3006,36 @@ button.tile {align-items:flex-start;background:var(--lift);box-shadow:var(--rais
 #discovery .questions .answer-list button {min-height:52px;padding:8px 12px;gap:10px;font-size:15px;line-height:1.2}
 #discovery .questions h2 {font-size:20px}
 #discovery .trust {margin:4px auto 0;font-size:13px;line-height:1.5}
+/* Welcome: six guides rise out of the breath and lean in with it. */
+#discovery .welcome .guides {--span:min(88vw,43dvh,380px);--reach:calc(var(--span) * .39);position:relative;align-self:center;flex:none;display:grid;place-items:center;width:var(--span);height:var(--span)}
+#discovery .welcome .guides #ember {grid-area:1/1;width:58%;pointer-events:none}
+.ring {grid-area:1/1;position:relative;width:0;height:0;animation:lean 6s ease-in-out infinite}
+.ring::before {content:'';position:absolute;inset:calc(var(--reach) * -1);border:1px solid var(--ac);border-radius:50%;opacity:.22}
+#discovery .ring button {--size:calc(var(--span) * .215);position:absolute;left:calc(var(--size) / -2);top:calc(var(--size) / -2);width:var(--size);height:var(--size);min-width:48px;min-height:48px;padding:0;border-radius:50%;transform:translate(calc(var(--reach) * var(--x)),calc(var(--reach) * var(--y)));animation:emerge 1.1s calc(var(--i) * 80ms) cubic-bezier(.2,1.25,.35,1) both}
+.ring button::before {content:'';position:absolute;inset:-34%;border-radius:50%;background:radial-gradient(closest-side,var(--glow),transparent);opacity:0;transition:opacity 1.6s}
+.ring img {position:relative;display:block;width:100%;height:100%;transition:transform 1.6s cubic-bezier(.3,.1,.2,1)}
+.ring .forward::before {opacity:.75}
+.ring .forward img {transform:scale(1.2)}
+.opening .ring, .opening .ring button {animation-play-state:paused!important}
+#discovery #who {margin:0 auto;min-height:1.5em;font-size:16px;color:var(--text)}
+#discovery .welcome > div:first-child p {max-width:30ch}
+#discovery .welcome .routes {border:0;margin-top:2px}
+#who b {font:500 18px Lora,serif;color:var(--ac)}
+@media (max-height:620px) and (orientation:portrait) {
+  #discovery .welcome .guides {--span:min(84vw,37dvh)}
+  #discovery .welcome #who {font-size:14px}
+}
+@media (orientation:landscape) and (max-height:540px) {
+  #discovery .scene.greet {grid-template-columns:44% 1fr;align-content:center;padding:0}
+  #discovery .scene.greet .guides {--span:min(42vw,72dvh);grid-area:1/1/3/2;justify-self:center}
+  #discovery .scene.greet h1 {font-size:clamp(23px,3.5vw,30px)}
+  #discovery .scene.greet .trust {font-size:11px;margin-top:0}
+  #discovery .scene.greet > div:first-child {grid-area:1/2;align-self:end}
+  #discovery .scene.greet .journey-actions {grid-area:2/2;align-self:start}
+  #discovery .welcome #who {display:none}
+}
+@keyframes emerge {from {transform:scale(.2);opacity:0}}
+@keyframes lean {0%,100% {transform:scale(.97)} 50% {transform:scale(1.03)}}
 #discovery .journey-actions .chip {margin-top:8px}
 #discovery .attune {overflow:hidden}
 #discovery .attune img {width:min(56vw,30dvh);animation:bloomIn .6s cubic-bezier(.2,.8,.3,1) both}

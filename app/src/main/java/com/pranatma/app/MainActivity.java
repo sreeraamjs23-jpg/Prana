@@ -26,7 +26,7 @@ public class MainActivity extends Activity {
     private static final String OUTSIDE = "https://pranatma\\.com/privacy/|https://www\\.youtube\\.com/watch\\?v=[A-Za-z0-9_-]{11}";
     private static final long START_TIMEOUT_MS = 8000;
     private CountDownTimer minute;
-    private android.widget.TextView launchCover;
+    private android.view.View launchCover;
     private final Runnable startTimeout = () -> {
         if (launchCover == null || w == null || !foreground || isFinishing() || isDestroyed()) return;
         WebView stalled = w;
@@ -385,16 +385,11 @@ public class MainActivity extends Activity {
             }
         });
         frame.addView(w);
-        launchCover = new android.widget.TextView(this);
-        android.widget.TextView title = launchCover;
-        title.setText(R.string.widget_title);
-        title.setGravity(android.view.Gravity.CENTER);
-        title.setTextSize(28);
-        title.setTextColor(0xffffdfa0);
-        title.setTypeface(android.graphics.Typeface.SERIF);
-        title.setBackgroundColor(0xff07090f);
-        title.setClickable(true);
-        frame.addView(title);
+        // The same lotus, in the same place, as the picture Android shows before the app exists.
+        launchCover = new android.view.View(this);
+        launchCover.setBackgroundResource(R.drawable.launch);
+        launchCover.setClickable(true);
+        frame.addView(launchCover);
         dayBars = false;
         showBarIcons();
         if (foreground) watchStart(w);
@@ -420,10 +415,21 @@ public class MainActivity extends Activity {
             sendInsets();
             view.postVisualStateCallback(1, new WebView.VisualStateCallback() {
                 @Override public void onComplete(long requestId) {
-                    if (view == w && !isDestroyed()) dismissCover();
+                    if (view == w && !isDestroyed()) unveil();
                 }
             });
         });
+    }
+    // The still lotus melts away as the page's own opening begins, so there is no cut between them.
+    private void unveil() {
+        android.view.View cover = launchCover;
+        if (cover == null) return;
+        frame.removeCallbacks(startTimeout);
+        launchCover = null;
+        showBarIcons();
+        w.evaluateJavascript("window.unveil && window.unveil()", null);
+        cover.setClickable(false);
+        cover.animate().alpha(0f).setDuration(450).withEndAction(() -> frame.removeView(cover));
     }
     private void dismissCover() {
         frame.removeCallbacks(startTimeout);

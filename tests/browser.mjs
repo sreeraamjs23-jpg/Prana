@@ -478,7 +478,29 @@ test('discovery matches two breaths by hand or tap, asks again after a slip and 
   assert.match(result[3], /Grows to 3 · 6 in a week/)
   assert.deepEqual(result.slice(4, 6), ['2', true])
   assert.match(result[6], /"start\\":\[2,3.5\]/)
-  assert.doesNotMatch(result[6], /1700|3300|1\.7|answers|Tense/)
+  assert.doesNotMatch(result[6], /1700|3300|1\.7|answers|stressed/)
+})
+test('welcome guides open their own character, and the choices read as plain sentences', async (t) => {
+  const p = await open(t, { fresh: true })
+  const r = await p.evaluate(() => {
+    const all = (s) => [...document.querySelectorAll(s)]
+    const guides = all('.ring button').map((b) => b.getAttribute('aria-label'))
+    document.getElementById('find').click()
+    const words = all('.answer-list span').map((e) => e.textContent)
+    document.querySelector('[data-answer="2"]').click()
+    document.querySelector('[data-goal="0"]').click()
+    window.frame(0)
+    window.frame(700)
+    const reason = document.querySelector('.invitation p').textContent
+    document.getElementById('backStep').click()
+    document.getElementById('backStep').click()
+    all('.ring button')[3].click()
+    return [guides.length, guides[0], words, reason, document.getElementById('journeyTitle').textContent, localStorage.hasSelectedCharacter]
+  })
+  assert.deepEqual(r.slice(0, 2), [6, 'Agni. Relax before sleep'])
+  assert.deepEqual(r[2], ['I feel stressed', 'I feel tired', 'My mind won’t stop', 'Everything feels heavy', 'Relax before sleep', 'Feel fresh', 'Focus better', 'Feel calm', 'Feel strong and steady', 'Make breathing a habit'])
+  assert.match(r[3], /^Your mind won’t stop, and you want to relax before sleep\./)
+  assert.deepEqual(r.slice(4), ['Śānti', undefined])
 })
 test('discovery lets someone skip straight to breathing without a profile', async (t) => {
   const p = await open(t, { fresh: true })
@@ -493,7 +515,7 @@ test('discovery lets someone skip straight to breathing without a profile', asyn
     return [trust, first, document.getElementById('discovery').open, JSON.parse(localStorage.path).character,
       JSON.parse(localStorage.sessions).length, document.querySelectorAll('#today .begin').length]
   })
-  assert.match(result[0], /No account needed.*Stop anytime/)
+  assert.match(result[0], /No account.*Stop anytime/)
   assert.deepEqual(result.slice(1), ['Inhale', false, null, 1, 1])
 })
 test('discovery enforces confirmation on deep links, Back and reload, including direct picks',async t => {
@@ -515,17 +537,23 @@ test('discovery enforces confirmation on deep links, Back and reload, including 
   await p.reload()
   assert.ok(await p.locator('#find').isVisible())
 })
-test('the opening is short and any touch ends it at once',async t => {
+test('the opening lasts a few seconds, flows into the page, and any touch ends it at once',async t => {
   const p=await open(t,{fresh:true,splash:true,android:true})
   const state=await p.evaluate(()=>{
     const scene=document.getElementById('arrival')
-    const petals=scene.querySelectorAll('.petals path').length
+    const name=scene.querySelector('strong').getAttribute('aria-label')
     scene.dispatchEvent(new PointerEvent('pointerdown',{isPrimary:true}))
-    return [petals,!!document.getElementById('arrival'),window.pulses.length,document.getElementById('discovery').open]
+    return [name,!!document.getElementById('arrival'),window.pulses.length,document.getElementById('discovery').open]
   })
-  assert.deepEqual(state,[5,false,1,true])
+  assert.deepEqual(state,['Prāṇātma',false,1,true])
   await p.reload()
-  await p.waitForSelector('#arrival',{state:'detached',timeout:1500})
+  // The launch picture lifts, the clock starts, and two seconds later it is still there.
+  await p.evaluate(()=>window.unveil())
+  await p.waitForTimeout(2000)
+  assert.equal(await p.locator('#arrival').count(),1)
+  await p.waitForSelector('#arrival.leaving',{timeout:3000})
+  await p.waitForSelector('#arrival',{state:'detached',timeout:3000})
+  assert.equal(await p.evaluate(()=>document.body.classList.contains('opening')),false)
 })
 test('discovery gives a reason, three real cycles, a single Spark and one check-in', async (t) => {
   const p = await open(t, { fresh: true })
@@ -559,7 +587,7 @@ test('discovery gives a reason, three real cycles, a single Spark and one check-
     }
   })
   assert.match(result.card, /Agni/)
-  assert.match(result.card, /You feel tired and want to switch off/)
+  assert.match(result.card, /You feel tired, and you want to relax before sleep/)
   assert.match(result.card, /Sit tall/)
   assert.match(result.card, /27 sec/)
   assert.deepEqual(result.steps, [
@@ -1527,7 +1555,7 @@ test('first use shows both choices becoming a character, then waits for a person
     click('keepCharacter')
     return [stages,before,localStorage.hasSelectedCharacter]
   })
-  assert.deepEqual(result,[['TenseWake up gently',false,true,'Sūrya'],undefined,'true'])
+  assert.deepEqual(result,[['I feel stressedFeel fresh',false,true,'Sūrya'],undefined,'true'])
 })
 
 test('gold classics show settle, both hold phases, own pace and no session navigation',async t=>{
@@ -1886,7 +1914,7 @@ test('offline startup remains interactive when all subsidiary asset requests fai
     : route.abort())
   await page.goto('https://pranatma.invalid/index.html')
   assert.equal(await page.evaluate(() => window.pranatmaReady), true)
-  await page.locator('#arrival').waitFor({ state: 'detached', timeout: 4000 })
+  await page.locator('#arrival').waitFor({ state: 'detached', timeout: 9000 })
   await page.locator('#browse').click({ timeout: 2000 })
   await page.locator('[data-character]').first().click()
   await page.locator('#keepCharacter').click()
@@ -2187,7 +2215,7 @@ test('system bar icons follow what is on screen, once per change', async (t) => 
     window.Android = { pulse() {}, setThemeChrome: (light) => { window.chrome_.push(light) } }
   })
   await p.reload()
-  await p.locator('#arrival').waitFor({ state: 'detached', timeout: 4000 })
+  await p.locator('#arrival').waitFor({ state: 'detached', timeout: 9000 })
   // The opening mark is always dark.
   assert.deepEqual(await p.evaluate(() => window.chrome_), [false, true])
   const r = await p.evaluate(() => {

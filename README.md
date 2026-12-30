@@ -23,7 +23,7 @@ Use a current browser or up-to-date Android System WebView. The app bundles both
 
 ## Character Discovery
 
-Choose **Find my rhythm** for two quick taps on one screen, **Choose my character** to browse all six, or **Skip, breathe now** for a guided minute. On the reveal, **Match my breath** follows two of your own breaths and starts the counts near them. They grow into the character’s full rhythm within a week. **Take 3 breaths** begins. To change it later, tap the brand or your portrait.
+Choose **Find my rhythm** for two quick taps on one screen, tap any of the six guides or **Choose a character** to browse them, or **Just breathe** for a guided minute. On the reveal, **Match my breath** follows two of your own breaths and starts the counts near them. They grow into the character’s full rhythm within a week. **Take 3 breaths** begins. To change it later, tap the brand or your portrait.
 
 The ember records only the time between touch and release or two taps. Cancelling, leaving the screen or switching apps discards it. Your intention selects the suggested character, with the first prompt as a fallback. You can override it. The app saves no individual answers or ember samples. Your preferred daily time is saved for My Path.
 

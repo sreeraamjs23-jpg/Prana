@@ -16,7 +16,7 @@ Home offers one-tap Begin, a practice for the hour and Explore. Show the next in
 
 ## First use
 
-An 800 ms lotus and sound that any touch ends leads to one screen: **Find my rhythm**, **Choose my character** or **Skip, breathe now**, with a trust line. Respect reduced motion, app mute and Android silent mode. Two taps on one sheet, a feeling and a goal, meet in a 650 ms reveal. The feeling adds a practice hint. The goal selects the portrait. Match my breath takes two breaths and only ever shortens the counts.
+A 3.5 s lotus any touch ends leads to one screen: six guides, **Find my rhythm**, **Choose a character** or **Just breathe**. Respect reduced motion, app mute and Android silent mode. Two taps on one sheet, a feeling and a goal, meet in a 650 ms reveal. The feeling adds a practice hint. The goal selects the portrait. Match my breath takes two breaths and only ever shortens the counts.
 
 Confirm on the reveal screen with Enter app or Take 3 breaths. Never save answers or breath timings. Offer pace and comfort settings, the weekly plan and a different portrait. Keep the safety link visible. A trial offers one optional feeling, a private note and a choice of pace. Asking to place the widget and enabling reminders both require consent. A returning user can change character without losing history.
 

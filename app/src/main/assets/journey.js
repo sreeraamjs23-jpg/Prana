@@ -3,9 +3,11 @@
 const journey = (() => {
   const { art, matched, grown, characters, suggest } = PranatmaFactory
   const dialog = document.getElementById('discovery')
-  const feelings = ['Tense', 'Tired', 'Scattered', 'Weighed down']
-  const goals = ['Switch off', 'Wake up gently', 'Stay with one thing', 'Feel lighter', 'Build a steady practice', 'Keep a daily ritual']
-  const hints = ['Drop the tension', 'Sit tall', 'Follow one thread', 'Put it down for a while']
+  // Whole sentences, in the words a person would say aloud.
+  const feelings = ['I feel stressed', 'I feel tired', 'My mind won’t stop', 'Everything feels heavy']
+  const felt = ['You feel stressed', 'You feel tired', 'Your mind won’t stop', 'Everything feels heavy']
+  const goals = ['Relax before sleep', 'Feel fresh', 'Focus better', 'Feel calm', 'Feel strong and steady', 'Make breathing a habit']
+  const hints = ['Drop your shoulders', 'Sit tall', 'Just follow the light', 'Put it down for a while']
   let answers = [],
     manual = -1,
     quiet = false,
@@ -202,20 +204,34 @@ const journey = (() => {
     modal('details', 'Find your way')
   }
   function welcomePage() {
+    $('journeyBody').className = 'scene welcome greet'
     $('journeyBody').innerHTML = `
-    <div><h1 id="journeyTitle">Find your rhythm</h1>
-    <p>Two quick taps, then three breaths together.</p></div>
-    <div id="ember" aria-hidden="true"><img src="${art('ember', '#ffbf68')}" alt=""></div>
-    <div class="journey-actions">${button('find', 'Find my rhythm ' + arrow, 'primary wide')}
-     ${button('browse', 'Choose my character', 'chip wide')}
-     ${button('breatheNow', 'Skip, breathe now', 'link')}
-     <p class="trust">No account needed · Free to breathe<br>Stays on your device · Stop anytime</p>
+    <div><h1 id="journeyTitle">Come, take a slow breath</h1>
+    <p>Tell us how you feel. We’ll find the breath that suits you.</p></div>
+    <div class="guides"><div class="ring" role="group" aria-label="Six characters">${characters.map((c, i) => `<button data-character="${i}" aria-label="${c.name}. ${goals[i]}" style="--i:${i};--x:${Math.sin(i * Math.PI / 3).toFixed(3)};--y:${(-Math.cos(i * Math.PI / 3)).toFixed(3)};--glow:${c.color}">${photo(c)}</button>`).join('')}</div>
+    <div id="ember" aria-hidden="true"><img src="${art('ember', '#ffbf68')}" alt=""></div></div>
+    <p id="who" aria-hidden="true">Six guides. One will feel like you.</p>
+    <div class="journey-actions">${button('find', 'Find my rhythm ' + arrow, 'primary wide begin')}
+     <div class="routes">${button('browse', 'Choose a character')}${button('breatheNow', 'Just breathe')}</div>
+     <p class="trust">No account · Stays on your phone · Stop anytime</p>
      <button id="safetyInfo" class="fine">Wellness practice, not medical advice · Safety info ⓘ</button>
     </div>`
     $('safetyInfo').onclick = () => {
       $('details').innerHTML = '<p>' + wellnessNotice + '</p><p>' + caution + '</p>' + policyLink
       modal('details', 'Practice safely')
     }
+    // One guide steps forward with each breath of light. The animation itself keeps the time.
+    const guides = [...dialog.querySelectorAll('.ring button')]
+    let turn = -1
+    const forward = () => {
+      guides[turn]?.classList.remove('forward')
+      turn = (turn + 1) % guides.length
+      guides[turn].classList.add('forward')
+      $('who').innerHTML = `<b>${characters[turn].name}</b> · ${goals[turn]}`
+    }
+    guides[guides.length - 1].onanimationend = (e) => turn < 0 && e.animationName === 'emerge' && forward()
+    $('ember').firstElementChild.onanimationiteration = () => turn >= 0 && forward()
+    for (const el of guides) el.onclick = () => meet(Number(el.dataset.character))
     $('find').onclick = () => {
       answers = []
       manual = -1
@@ -232,12 +248,12 @@ const journey = (() => {
     }
   }
   function asking() {
-    const glyphs = [['wind', 'down', 'wave', 'lotus'], ['moon', 'sun', 'home', 'lotus', 'stats', 'repeat']]
+    const glyphs = [['wave', 'moon', 'wind', 'down'], ['moon', 'sun', 'home', 'lotus', 'stats', 'repeat']]
     const group = (i, choices) => `<div class="answer-list" role="group" aria-labelledby="ask${i}">${choices.map((line, j) => `<button data-${i ? 'goal' : 'answer'}="${j}" aria-pressed="false">${icon(glyphs[i][j])}<span>${line}</span></button>`).join('')}</div>`
     $('journeyBody').innerHTML = `
-     <div><h1 id="journeyTitle">Two quick taps</h1><p>So your first breath matches how you feel right now.</p></div>
-     <div><h2 id="ask0">How do you feel?</h2>${group(0, feelings)}</div>
-     <div><h2 id="ask1">What would you like?</h2>${group(1, goals)}</div>`
+     <div><h1 id="journeyTitle">How are you today?</h1><p>Tap one from each. We’ll choose your first breath.</p></div>
+     <div><h2 id="ask0">Right now</h2>${group(0, feelings)}</div>
+     <div><h2 id="ask1">I want to</h2>${group(1, goals)}</div>`
     const mark = () => {
       for (const [i, name] of ['answer', 'goal'].entries())
         for (const el of dialog.querySelectorAll(`[data-${name}]`)) el.setAttribute('aria-pressed', answers[i] === Number(el.dataset[name]))
@@ -276,18 +292,19 @@ const journey = (() => {
         show('reveal', false)
       }
   }
+  function meet(index) {
+    manual = index
+    selection = suggest(answers, manual, quiet)
+    Object.assign(selection, { minutes: pathChoice.character ? pathChoice.minutes : 5, paced: pathChoice.character ? pathChoice.paced : true })
+    show('reveal')
+  }
   function gallery() {
     $('journeyBody').innerHTML =
       `<div><div class="kicker">Six characters</div><h1 id="journeyTitle">Choose a direction</h1><p>Pick the one that feels like you today. You can always change.</p></div>
   <div class="collection">${characters.map((c, i) => `<button data-character="${i}">${photo(c)}<strong>${c.name}</strong><small>${c.title}</small><small><b class="ratio">${c.counts.join(' · ')}</b> ${goals[i]}</small></button>`).join('')}</div>
   <div>${button('retake', 'Start discovery again', 'link')}</div>`
     for (const el of dialog.querySelectorAll('[data-character]'))
-      el.onclick = () => {
-        manual = Number(el.dataset.character)
-        selection = suggest(answers, manual, quiet)
-        Object.assign(selection, { minutes: pathChoice.character ? pathChoice.minutes : 5, paced: pathChoice.character ? pathChoice.paced : true })
-        show('reveal')
-      }
+      el.onclick = () => meet(Number(el.dataset.character))
     $('retake').onclick = () => {
       clear()
       show('welcome')
@@ -301,7 +318,7 @@ const journey = (() => {
         : c.weeks
     const reason =
       selection.source === 'goal'
-        ? `You feel ${feelings[answers[0]].toLowerCase()} and want to ${goals[answers[1]].toLowerCase()}.`
+        ? `${felt[answers[0]]}, and you want to ${goals[answers[1]].toLowerCase()}.`
         : selection.source === 'manual'
           ? 'You chose this character.'
           : ''

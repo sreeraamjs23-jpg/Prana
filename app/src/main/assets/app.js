@@ -135,7 +135,7 @@ function followDay() {
 let barIcons
 function matchBars() {
   if (!guideReady) return
-  const light = settings.light && $('dim').hidden && !document.querySelector('#arrival[open]')
+  const light = settings.light && $('dim').hidden && !document.querySelector('#arrival[open]:not(.leaving)')
   if (light === barIcons) return
   barIcons = light
   window.Android?.setThemeChrome?.(light)
