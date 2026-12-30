@@ -68,7 +68,7 @@ Holds are always your choice. Rhythms with holds start at four cycles and stop a
 
 ## Android
 
-The Quick Breath widget changes its artwork and shortcut by local time. Tap the landscape to open My Path, One quiet minute or Lights Low. Four rhythm shortcuts remain available. Resize vertically to see the extra cue. The widget receives no profile data. Choose a morning, midday or evening time for optional silent reminders. Android may delay them. Expand a reminder to defer it once. No network, exact alarm or storage permission is used.
+The Quick Breath widget has three sizes: a small strip, a standard card and a tall one. It shows your character in a ring of 21 days. Tap the character for one slow breath on the home screen, four seconds in and six out. The gold button begins today’s practice, and Equal, Long out, Box and Calm 1m are one tap away. It follows the app’s light or dark theme and holds no notes, feelings or sessions. Choose a morning, midday or evening time for optional silent reminders. Android may delay them. Expand a reminder to defer it once. No network, exact alarm or storage permission is used.
 
 Use a POSIX shell with JDK 21, Android SDK platform 36, build-tools 36.0.0, platform-tools and unzip. Set JAVA_HOME and ANDROID_HOME. Use a current Chromium browser in /usr/bin, set CHROMIUM_PATH to your browser executable, or install Playwright Chromium as in the checked-in workflow. After `npm ci`, run the full local and CI pipeline with the following command.
 
@@ -83,7 +83,7 @@ The debug package at `app/build/outputs/apk/debug/app-debug.apk` is labelled Pr�
 ## Development
 
 - `packages/core/clock.ts` owns monotonic elapsed time in milliseconds. `packages/device/browser.ts` isolates native and web callbacks. The app workspace exposes them through `app/factory.ts`. The breathing plan in `app/src/main/assets/rhythm.js` uses seconds.
-- Widget IDs 0 and 1 and unsupported saved rhythms open an explanation and choices. IDs 2 through 5 select alternate nostrils, resonance, equal breath and long exhale respectively. All require Begin. Old session names remain in history.
+- Widget IDs 0 and 1 and unsupported saved rhythms open an explanation and choices. IDs 2 through 6 select alternate nostrils, resonance, equal breath, long exhale and box breath respectively. All require Begin. Old session names remain in history.
 - Browser tests simulate the Android bridge under offline Chromium. They cannot verify hardware haptics, real WebView compatibility or frame pacing.
 
 - `guide.js` draws the orb texture on setup and theme changes. Bloom builds six folds using app/folds.mts and app/bloom.ts. The wave and both orbs sample the same breath curve. `app.js` drives sessions from absolute elapsed time. It skips missed cues after a frame delay.

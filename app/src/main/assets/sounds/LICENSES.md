@@ -9,4 +9,8 @@ Drones, nature sounds and chimes are drawn by the app and belong to Prāṇātma
 
 Changes: made from Freesound's public MP3 preview, cut to 8 seconds, faded, levelled and saved as mono Opus.
 
+## Spoken voice
+
+The 50 lines in `voice/` are our own words (`docs/VOICE_SCRIPT.md`), spoken by a computer-made voice: ElevenLabs Eleven v4, Voice Library voice "Sia – Calm Yoga & Meditation Guide", generated on 30 December 2026 on a paid Starter plan. ElevenLabs allows commercial use of content made on a paid plan: https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform
+
 CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/

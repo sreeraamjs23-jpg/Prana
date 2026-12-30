@@ -19,7 +19,7 @@ test('Android build uses generated web assets, same CLI and CI project', () => {
 
 test('Android bridge exposes bounded pulse and routine methods and blocks external navigation', () => {
   const src = read('app/src/main/java/com/pranatma/app/MainActivity.java')
-  assert.equal(src.match(/@JavascriptInterface/g)?.length, 13)
+  assert.equal(src.match(/@JavascriptInterface/g)?.length, 14)
   assert.match(src, /void saveHistory[\s\S]*?length\(\) > 6000000/)
   assert.match(src, /private void writeHistory[\s\S]*?"content"\.equals\(target\.getScheme\(\)\)/)
   assert.match(src, /Intent.ACTION_SEND[\s\S]*Intent.EXTRA_STREAM[\s\S]*Intent.EXTRA_TEXT/)
@@ -61,17 +61,17 @@ test('new and legacy Back handlers coexist, WebView state stays out of Android b
 })
 test('updated widget uses new IDs for replaced presets and recognises old intents', () => {
   const src = read('app/src/main/java/com/pranatma/app/BreathWidget.java')
-  assert.match(src, /PRESETS = \{4, 5, 2, 3\}/)
+  assert.match(src, /PRESETS = \{4, 5, 6, 2, 3\}/)
   assert.match(src, /putExtra\("preset", PRESETS\[i\]\)/)
-  assert.match(read('app/src/main/java/com/pranatma/app/MainActivity.java'), /p >= 0 && p < 6/)
-  assert.doesNotMatch(read('app/src/main/res/values/strings.xml'), /Box|7.8 Relax/)
+  assert.match(read('app/src/main/java/com/pranatma/app/MainActivity.java'), /p >= 0 && p < 7/)
+  assert.doesNotMatch(read('app/src/main/res/values/strings.xml'), /7.8 Relax/)
 })
 
 test('Android re-entry preserves the running WebView, forwarding only bounded widget IDs', () => {
   const src = read('app/src/main/java/com/pranatma/app/MainActivity.java')
   const resume = src.slice(src.indexOf('void onNewIntent'))
   assert.doesNotMatch(resume, /\bload\(|loadUrl/)
-  assert.match(resume, /p >= 0 && p < 6/)
+  assert.match(resume, /p >= 0 && p < 7/)
   assert.match(resume, /window\.openPreset/)
 })
 test('pocket launcher uses explicit destinations and handles fresh and running shortcuts', () => {
@@ -287,4 +287,46 @@ test('one lotus carries the launch from Android into the app without a cut', () 
   assert.match(read('app/src/main/res/drawable/launch.xml'), /@color\/night[\s\S]+288dp[\s\S]+@drawable\/ic_fg/)
   assert.match(activity, /setBackgroundResource\(R\.drawable\.launch\)/)
   assert.match(activity, /window\.unveil && window\.unveil\(\)/)
+})
+
+test('the widget keeps only a checked character, day and counts, and every value is bounded', () => {
+  const widget = read('app/src/main/java/com/pranatma/app/BreathWidget.java')
+  assert.match(widget, /getSharedPreferences\("widget_state", Context\.MODE_PRIVATE\)/)
+  assert.match(widget, /if \(!WidgetState\.valid\([^)]*\)\) return;\s+SharedPreferences\.Editor edit = prefs\(c\)\.edit\(\)\.clear\(\)/)
+  assert.deepEqual([...widget.matchAll(/put(?:String|Int)\("(\w+)"/g)].map((m) => m[1]).sort(), ['accent', 'active', 'cycle', 'day', 'look', 'name', 'title'])
+  assert.match(widget, /FLAGS = PendingIntent\.FLAG_IMMUTABLE \| PendingIntent\.FLAG_UPDATE_CURRENT/)
+  for (const call of widget.match(/PendingIntent\.get\w+\([\s\S]*?\);/g)) assert.match(call, /FLAGS/)
+  const dir = mkdtempSync(join(tmpdir(), 'widget-'))
+  try {
+    writeFileSync(join(dir, 'Print.java'), `package com.pranatma.app;
+public class Print {
+  static boolean ok(String n, String t, int d, int of, int c, int a, String hex, int look) { return WidgetState.valid(n, t, d, of, c, a, hex, look); }
+  public static void main(String[] a) {
+    String x = "#80cfff";
+    boolean[] r = { ok("Agni", "Let the day go quiet", 4, 21, 1, 12, x, 0), ok("Śānti", "Reset, with a sigh", 21, 21, 999, 0, x, 2), ok("", "", 1, 21, 1, 0, x, 1), false,
+      ok("Priya", "Fine", 4, 21, 1, 12, x, 0), ok(null, "Fine", 4, 21, 1, 12, x, 0), ok("Agni", null, 4, 21, 1, 12, x, 0), ok("Agni", "a@b.com", 4, 21, 1, 12, x, 0),
+      ok("Agni", "<b>", 4, 21, 1, 12, x, 0), ok("Agni", "x".repeat(49), 4, 21, 1, 12, x, 0), ok("Agni", "Fine", 0, 21, 1, 12, x, 0), ok("Agni", "Fine", 22, 21, 1, 12, x, 0),
+      ok("Agni", "Fine", 4, 22, 1, 12, x, 0), ok("Agni", "Fine", 4, 21, 0, 12, x, 0), ok("Agni", "Fine", 4, 21, 1, -1, x, 0), ok("Agni", "Fine", 4, 21, 1, 12, "red", 0),
+      ok("Agni", "Fine", 4, 21, 1, 12, "#80cfff;", 0), ok("Agni", "Fine", 4, 21, 1, 12, x, 3) };
+    StringBuilder out = new StringBuilder();
+    for (boolean v : r) out.append(v ? 1 : 0);
+    int[][] s = {{110, 48}, {250, 60}, {250, 118}, {320, 239}, {320, 240}, {0, 0}};
+    for (int[] z : s) out.append(' ').append(WidgetState.kind(z[0], z[1]));
+    System.out.println(out + " " + WidgetState.light(0, 12) + WidgetState.light(0, 20) + WidgetState.light(1, 20) + WidgetState.light(2, 12) + " " + String.join(",", WidgetState.NAMES));
+  }
+}`)
+    execFileSync('javac', ['-encoding', 'UTF-8', '-d', dir, resolve('app/src/main/java/com/pranatma/app/WidgetState.java'), join(dir, 'Print.java')])
+    const out = execFileSync('java', ['-Dstdout.encoding=UTF-8', '-Dfile.encoding=UTF-8', '-cp', dir, 'com.pranatma.app.Print'], { encoding: 'utf8' }).trim()
+    assert.equal(out, '111000000000000000 0 0 1 1 2 1 truefalsetruefalse ' + characters.map((c) => c.name).join())
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+test('one breath on the widget is four seconds in, six out, has no hold and always comes back to rest', () => {
+  const steps = [...read('app/src/main/res/anim/breath_orb.xml').matchAll(/fromXScale="([\d.]+)" android:toXScale="([\d.]+)"[\s\S]*?startOffset="(\d+)" android:duration="(\d+)"/g)].map((m) => m.slice(1).map(Number))
+  assert.deepEqual(steps.slice(1, 3).map((s) => s.slice(2)), [[500, 4000], [4500, 6000]])
+  assert.ok(Math.abs(steps.reduce((n, s) => n * s[1], 1) - 1) < 0.001)
+  const widget = read('app/src/main/java/com/pranatma/app/BreathWidget.java')
+  assert.match(widget, /ANIMATOR_DURATION_SCALE/)
+  assert.doesNotMatch(widget, /setExact|WakeLock|startActivity|Vibrat/)
 })

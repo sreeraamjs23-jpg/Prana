@@ -45,10 +45,14 @@ public final class Reminders extends BroadcastReceiver {
         return PendingIntent.getActivity(context, 30 + slot, open, FLAGS);
     }
 
-    private static Notification.Action begin(Context context, int which, String label) {
+    static PendingIntent beginning(Context context, int which) {
         Intent open = new Intent(context, MainActivity.class).putExtra("section", BEGIN[which])
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        return new Notification.Action.Builder(null, label, PendingIntent.getActivity(context, 40 + which, open, FLAGS)).build();
+        return PendingIntent.getActivity(context, 40 + which, open, FLAGS);
+    }
+
+    private static Notification.Action begin(Context context, int which, String label) {
+        return new Notification.Action.Builder(null, label, beginning(context, which)).build();
     }
 
     private static SharedPreferences prefs(Context c) {

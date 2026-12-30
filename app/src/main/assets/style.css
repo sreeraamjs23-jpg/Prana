@@ -2541,7 +2541,6 @@ nav,
 #dailySetup { max-width: min(94vw, 440px); max-height: 92dvh; overflow: auto; padding: 24px; }
 #dailySetup h1 { font-size: 29px; }
 #dailySetup small { display: block; color: var(--muted); }
-.widgetSample { line-height: 2; padding: 16px; border-radius: 16px; color: var(--ac); background: var(--tint); }
 .journal summary { color: var(--ac); }
 .journal textarea { display: block; width: 100%; margin-top: 8px; padding: 12px; color: var(--text); font: 16px DM, sans-serif; background: var(--tint); border: 1px solid var(--edge); border-radius: 12px; }
 #history small { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -2756,20 +2755,14 @@ body.immersive {--nav:0px}
   #discovery .reveal .invitation p {position:absolute;left:0;width:47%;bottom:8%;text-align:center}
   #discovery .reveal .portrait-block img {width:33dvh}
 }
-.widgetSample {
-  color:#f2c584;background:#090f19;border:1px solid #d8ac7066;
-  border-radius:24px;padding:8px;line-height:1.25;
-}
+.widgetSample {color:#f2c584;background:linear-gradient(#090f1966,#090f19cc),url(dusk.webp) center/cover;border-radius:24px;padding:10px;line-height:1.25}
 .widgetSample > div {display:flex;align-items:center;gap:4px}
 .widgetSample > div:first-child span {flex:1;font-size:11px;letter-spacing:.09em;padding-left:9px}
 .widgetSample strong {display:block;color:#fff2d8;font:400 clamp(15px,4.4vw,20px) Lora,serif;letter-spacing:0;margin-top:4px}
-.widgetSample img {width:40%;height:75px;object-fit:cover;border-radius:16px}
-.widgetSample > div + div {margin-top:6px}
-.widgetSample > div + div span {
-  display:grid;place-items:center;height:48px;flex:1;
-  font-size:clamp(10px,3vw,14px);text-align:center;
-  color:#f6dfbd;background:#141d2a;border-radius:14px;border:1px solid #f4bc7133;
-}
+.widgetSample img {width:64px;height:64px;animation:lean 6s ease-in-out infinite}
+.widgetSample > div + div {margin-top:8px}
+.widgetSample > div + div span {display:grid;place-items:center;height:48px;flex:1;font-size:clamp(10px,3vw,13px);text-align:center;color:#f6dfbd;background:linear-gradient(#1e2c40f0,#131d2cf0);border-radius:16px}
+.reduce .widgetSample img {animation:none}
 #dailySetup .slot,#dailySetup .slot label {display:flex;align-items:center;gap:8px}
 #dailySetup .slot {border-top:1px solid var(--edge);min-height:60px}
 #dailySetup .slot label {flex:1;min-height:48px}

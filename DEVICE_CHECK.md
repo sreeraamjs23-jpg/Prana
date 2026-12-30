@@ -13,7 +13,7 @@
 
 1. Use a new test profile. Verify com.pranatma.app and the lotus icon. Start offline, complete a trial and a Studio practice. Choose Wave and an evening anchor.
 2. Close the app and reopen it. Confirm the character, anchor, Wave and history. Long press the launcher icon after first launch. Try My Path, Studio and Explore. During practice, each must leave your current practice paused and intact.
-3. Open Journey and tap Revisit. Studio opens a draft. A replay of a prior lesson must not advance the next day. Check the widget’s four entry points and confirm none starts breathing automatically.
+3. Open Journey and tap Revisit. Studio opens a draft. A replay of a prior lesson must not advance the next day. Add the widget at 2x1, 4x2 and 4x3, in light and dark. Tap the character: it must take one breath without opening the app, then rest, and must not replay after a rotation a minute later. Equal, Long out and Box must wait for Begin. The gold button and Calm 1m begin at once.
 
 4. Open Safety info on the welcome page and under Settings → Practice. Check the Privacy policy link opens only the public policy in a separate browser. Verify Back restores Prāṇātma. Offline, check that Privacy & safety remains readable.
 

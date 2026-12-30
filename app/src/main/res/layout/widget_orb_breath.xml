@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A layout animation plays once, on its own, when the launcher adds these views. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:layoutAnimation="@anim/breath_orb_once">
+    <ImageView android:id="@+id/orb" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:scaleType="fitCenter" android:importantForAccessibility="no" android:contentDescription="@null"/>
+</FrameLayout>

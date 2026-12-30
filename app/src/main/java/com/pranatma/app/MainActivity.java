@@ -138,6 +138,11 @@ public class MainActivity extends Activity {
                 showBarIcons();
             });
         }
+        /** The home screen card. WidgetState refuses anything outside its short list and bounds. */
+        @JavascriptInterface public void updateWidgetState(String characterName, String practiceTitle, int day, int totalDays,
+                int cycle, int activeDays, String accentHex, int look) {
+            BreathWidget.save(getApplicationContext(), characterName, practiceTitle, day, totalDays, cycle, activeDays, accentHex, look);
+        }
         @JavascriptInterface public void clearCards() {
             CardProvider.sweep(MainActivity.this, true);
         }
@@ -563,7 +568,7 @@ public class MainActivity extends Activity {
         String name = section(i);
         if ("minute".equals(name) || "lights-low".equals(name)) name = "practice=" + name;
         else if (name != null && name.startsWith("begin-")) name = name.replace('-', '=');
-        String fragment = name != null ? "#" + name : (p >= 0 && p < 6 ? "#preset=" + p : "");
+        String fragment = name != null ? "#" + name : (p >= 0 && p < 7 ? "#preset=" + p : "");
         w.loadUrl("file:///android_asset/index.html?t=" + System.nanoTime() + (recovering ? "&recovery=1" : "") + fragment);
     }
     @Override protected void onNewIntent(Intent i) {
@@ -575,7 +580,7 @@ public class MainActivity extends Activity {
         String name = section(i);
         if (name != null) {
             w.evaluateJavascript("window.openSection && window.openSection('" + name + "')", null);
-        } else if (p >= 0 && p < 6) {
+        } else if (p >= 0 && p < 7) {
             w.evaluateJavascript("window.openPreset && window.openPreset(" + p + ")", null);
         }
     }

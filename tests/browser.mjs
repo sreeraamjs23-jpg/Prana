@@ -287,7 +287,8 @@ test('every supported shortcut waits for a person, old links offer alternatives'
     'Resonance',
     'Sama Vṛtti',
     'Long exhale',
-    'Long exhale',
+    'Sama Vṛtti · Box Breath',
+    'Sama Vṛtti · Box Breath',
   ].entries()) {
     await page.goto('https://pranatma.invalid/index.html?t=' + id + '#preset=' + id)
     assert.equal(await page.locator('#name').textContent(), name)
@@ -501,6 +502,40 @@ test('welcome guides open their own character, and the choices read as plain sen
   assert.deepEqual(r[2], ['I feel stressed', 'I feel tired', 'My mind won’t stop', 'Everything feels heavy', 'Relax before sleep', 'Feel fresh', 'Focus better', 'Feel calm', 'Feel strong and steady', 'Make breathing a habit'])
   assert.match(r[3], /^Your mind won’t stop, and you want to relax before sleep\./)
   assert.deepEqual(r.slice(4), ['Śānti', undefined])
+})
+test('the home screen card hears about a character, a day and a theme, never a name, note or feeling', async (t) => {
+  const p = await open(t, { fresh: true })
+  const r = await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    const cards = []
+    window.Android = { updateWidgetState: (...card) => cards.push(card), pulse() {} }
+    click('browse')
+    document.querySelector('[data-character="0"]').click()
+    click('keepCharacter')
+    click('planDay')
+    window.frame(0)
+    window.frame(400000)
+    click('done')
+    document.querySelector('[data-feel=Calmer]')?.click()
+    const theme = document.getElementById('theme')
+    theme.value = 'dark'
+    theme.dispatchEvent(new Event('input', { bubbles: true }))
+    const before = cards.length
+    window.openSection('path')
+    const same = cards.length === before
+    click('settings')
+    click('reset')
+    click('confirmReset')
+    return [cards, same]
+  })
+  const [cards, same] = r
+  assert.deepEqual(cards[0].slice(0, 1).concat(cards[0].slice(2)), ['Agni', 1, 21, 1, 0, '#80cfff', 0])
+  assert.ok(cards.some((c) => c[0] === 'Agni' && c[5] === 1), 'an active day arrives after a practice')
+  assert.ok(cards.some((c) => c[7] === 2), 'the theme arrives')
+  assert.deepEqual(cards.at(-1).slice(0, 7), ['', '', 1, 21, 1, 0, '#ffbf68'])
+  assert.equal(same, true)
+  assert.doesNotMatch(JSON.stringify(cards), /Calmer|feel/i)
+  for (const c of cards) assert.match(c[1], /^[\p{L}\p{M}\p{N} ,.’'·-]{0,48}$/u)
 })
 test('discovery lets someone skip straight to breathing without a profile', async (t) => {
   const p = await open(t, { fresh: true })
@@ -1830,7 +1865,7 @@ test('reminder setup previews the selected scene and saves three local wall cloc
     click('saveReturns')
     return [widget,scene,calls]
   })
-  assert.match(state[0],/^(morning|midday|evening)\.webp$/)
+  assert.match(state[0],/^data:image\/svg/)
   assert.deepEqual(state.slice(1),['evening.webp',[[480,780,1275],4]])
 })
 test('shield shelf rewards each course day, keeps the trophy across repeats and exports no reflection', async t=>{
@@ -2970,7 +3005,8 @@ test('the background follows a session: it starts, opens and settles, and stops 
     const out = []
     el('planDay').click()
     await wait()
-    out.push([bed.playing(), window.deck.loops, window.deck.clips])
+    // The thought before the first breath changes with the date.
+    out.push([bed.playing(), window.deck.loops, window.deck.clips.map((f) => f.replace(/calm_\d/, 'calm'))])
     window.deck.gains.length = 0
     window.frame(5100)
     const opens = window.deck.gains.includes(1)
@@ -2988,7 +3024,7 @@ test('the background follows a session: it starts, opens and settles, and stops 
     el('adjust').click()
     return out
   })
-  assert.deepEqual(r, [[true, 1, ['sounds/bowl.opus']], [true, true], [false, 1], true, false, true])
+  assert.deepEqual(r, [[true, 1, ['sounds/bowl.opus', 'voice/calm.opus']], [true, true], [false, 1], true, false, true])
 })
 test('sound choices are three calm layers, survive a restart and never play in quiet practice', async (t) => {
   const p = await returning(t, undefined, deck)
@@ -3029,7 +3065,14 @@ test('the phone receives the background, its breathing and only recordings that 
     return window.phone.calls.at(-1).cues.split('\n').map((l) => l.split('|'))
   })
   assert.equal(lines.filter(([, k]) => k === 'd').length, 1)
-  assert.deepEqual([...new Set(lines.filter(([, k]) => k === 'v').map(([, , v]) => v))], ['sounds/chants/om_single.opus,1'])
+  const clips = [...new Set(lines.filter(([, k]) => k === 'v').map(([, , v]) => v))]
+  // One thought, then the voice guides two rounds, then steps back.
+  assert.deepEqual(clips.filter((f) => f.startsWith('voice/')).map((f) => f.replace(/calm_\d/, 'calm')).sort(), ['voice/calm.opus,1', 'voice/exhale_1.opus,1', 'voice/exhale_2.opus,1', 'voice/inhale_1.opus,1', 'voice/inhale_2.opus,1'])
+  const own = await p.evaluate(() => {
+    session.entry = { ...session.entry, day: 1, character: 'vessel' }
+    return firstThought().clip
+  })
+  assert.equal(own, 'voice/open_vessel.opus', 'day one opens with the character’s own line')
   const swell = lines.filter(([, k]) => k === 'b').map(([at, , v]) => [Number(at), ...v.split(',').map(Number)])
   assert.ok(swell.length > 40)
   assert.deepEqual(swell.slice(2, 4), [[5000, 1, 3], [8000, 0.38, 6]])

@@ -135,3 +135,9 @@ public class Print { public static void main(String[] a) throws Exception {
     assert.deepEqual(out.slice(1), bad.map(() => 'true'))
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
+
+test('every line in the voice script has a recording, and no recording is a stranger', () => {
+  const lines = [...read('docs/VOICE_SCRIPT.md').matchAll(/^\| `(voice\/\w+\.opus)`/gm)].map((m) => m[1]).sort()
+  assert.deepEqual(readdirSync('app/src/main/assets/voice').map((f) => 'voice/' + f).sort(), lines)
+  assert.equal(lines.length, 50)
+})

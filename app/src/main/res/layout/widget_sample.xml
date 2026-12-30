@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical" android:padding="8dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
+            android:layout_weight="1" android:gravity="center_vertical" android:orientation="horizontal"
+            android:baselineAligned="false" android:background="@drawable/widget_press">
+            <ImageView android:layout_width="52dp" android:layout_height="52dp" android:src="@drawable/orb_spark"
+                android:importantForAccessibility="no" android:contentDescription="@null"/>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:layout_marginStart="10dp" android:orientation="vertical">
+                <TextView android:layout_width="match_parent" android:layout_height="14dp"
+                    android:gravity="center_vertical" android:letterSpacing="0.09" android:textAllCaps="true"
+                    android:maxLines="1" android:textColor="#F2C584" android:text="@string/widget_title"
+                    android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="10sp"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="serif"
+                    android:maxLines="1" android:text="@string/widget_sample" android:textColor="#FFF2D8" android:textSize="17sp"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1"
+                    android:text="@string/widget_sample_line" android:textColor="#CCD5DD" android:textSize="12sp"/>
+            </LinearLayout>
+            <ImageView android:layout_width="48dp" android:layout_height="48dp"
+                android:layout_marginEnd="4dp" android:src="@drawable/ic_go" android:padding="15dp"
+                android:background="@drawable/widget_go" android:contentDescription="@string/widget_begin"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="48dp"
+            android:layout_marginTop="0dp" android:orientation="horizontal" android:baselineAligned="false">
+            <TextView style="@style/WBtn" android:text="@string/widget_b0" android:drawableTop="@drawable/ic_equal"/>
+            <TextView style="@style/WBtn" android:text="@string/widget_b1" android:drawableTop="@drawable/ic_long"/>
+            <TextView style="@style/WBtn" android:text="@string/widget_b2" android:drawableTop="@drawable/ic_box"/>
+            <TextView style="@style/WBtn" android:text="@string/widget_b3" android:drawableTop="@drawable/ic_calm"/>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

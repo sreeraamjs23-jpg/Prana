@@ -24,6 +24,24 @@ function storePath(changes) {
   save('path', pathChoice)
   journey.badge()
   tellReturn()
+  tellWidget()
+}
+// The home screen may show a character, a day and a few counts. Nothing written or felt ever goes.
+const dayNow = () => Math.min(21, pathChoice.lessons.length + (pathChoice.lessons.includes(PranatmaFactory.localDay()) ? 0 : 1))
+let widgetTold = ''
+function tellWidget() {
+  if (!window.Android?.updateWidgetState) return
+  const c = PranatmaFactory.characters.find((item) => item.id === pathChoice.character)
+  const look = settings.theme === 'auto' ? 0 : settings.light ? 1 : 2
+  const day = dayNow()
+  const card = c
+    ? [c.name, PranatmaFactory.lesson(c.id, day).title, day, 21, PranatmaFactory.cycleOf(pathChoice), pathChoice.active.length, c.color, look]
+    : ['', '', 1, 21, 1, 0, '#ffbf68', look]
+  if (card.join() === widgetTold) return
+  widgetTold = card.join()
+  try {
+    window.Android.updateWidgetState(...card)
+  } catch { /* The home screen card stays optional. */ }
 }
 // Android only needs to know which moment to mention and how long to stay quiet.
 function tellReturn() {
@@ -338,6 +356,7 @@ function refreshSettings() {
   root.classList.toggle('light', settings.light)
   document.querySelector('meta[name=theme-color]').content = settings.light ? '#fbf5ea' : '#0b141f'
   matchBars()
+  tellWidget()
   root.classList.toggle('reduce', reduced())
   for (const id of ['eyes', 'pan', 'haptic', 'sanskrit', 'reduce', 'holdFree']) $(id).checked = settings[id]
   $('theme').value = settings.theme
@@ -405,7 +424,7 @@ $('hearSound').onclick = () => {
 }
 sheet.addEventListener('close', () => bed.quiet())
 $('soundCredits').onclick = () => {
-  $('details').innerHTML = '<p>Drones, nature sounds and chimes are drawn by the app. These recordings were given to everyone by the people who made them.</p><ul class="credits">' +
+  $('details').innerHTML = '<p>Drones, nature sounds and chimes are drawn by the app. These recordings were given to everyone by the people who made them. The spoken voice is computer-made, with ElevenLabs.</p><ul class="credits">' +
     sounds.credits.map((c) => `<li><strong>${c.title}</strong><span>${c.author} · ${c.license}</span><small>${c.url}</small></li>`).join('') + '</ul><p class="note">CC0 1.0 is a public domain dedication. Both were shortened, faded and levelled.</p>'
   sheet.close()
   modal('details', 'Audio credits')
@@ -1334,13 +1353,20 @@ function tick(now) {
 const guideNow = () => ({ voice: settings.voice, tradition: settings.tradition })
 const spokenLine = (step, index) => sounds.line(step, guideNow(), session.entry && index === plan.phases.length - 1 ? plan.duration : 0)
 // One short thought before the first breath. It is read on screen until a voice has been recorded.
-const firstThought = () => session.entry && !plan.silent && !pathChoice.quiet ? sounds.thought(guideNow(), Math.floor(Date.now() / 86400000) + session.entry.id.length) : null
+const firstThought = () => {
+  const { entry } = session
+  if (!entry || plan.silent || pathChoice.quiet) return null
+  const words = sounds.thought(guideNow(), Math.floor(Date.now() / 86400000) + entry.id.length)
+  // On the first day the character speaks for itself.
+  const own = `voice/open_${entry.character}.opus`
+  return words && entry.day === 1 && sounds.clips.includes(own) ? { text: entry.prompt, clip: own } : words
+}
 function greet() {
   const words = firstThought()
   if (!words) return
   const mine = session
-  // The bowl speaks first.
-  if (sounds.clips.includes(words.clip)) setTimeout(() => { if (session === mine && !mine.timer.paused && !away) say(words.clip) }, 1200)
+  // The bowl speaks first, and the longest line still ends before the first breath.
+  if (sounds.clips.includes(words.clip)) setTimeout(() => { if (session === mine && !mine.timer.paused && !away) say(words.clip) }, 500)
   else session.words = words.text
 }
 function spoken(step) {
@@ -1377,7 +1403,7 @@ function script() {
     if (name === 'bell' && speak(seconds, recording(files))) return
     if (loud) at(seconds, 't', (name === 'bell' ? tones : CHIMES[name]).map(([hz, delay, attack, length, volume]) => part(hz, delay, attack, length, volume, 0)).join(';'))
   }
-  if (words) speak(1.2, words.clip)
+  if (words) speak(.5, words.clip)
   for (const [i, step] of plan.phases.entries()) {
     const resting = step.kind === 4
     at(step.start, 's', free && !resting ? 'Breathe' : spoken(step))
@@ -1792,6 +1818,7 @@ function setupDaily(finish) {
   const scenes = ['morning', 'midday', 'evening']
   const cues = ['My Path', 'One quiet minute', 'Lights Low']
   const captions = ['Begin softly, before the day gets loud.', 'Leave one slow breath between two tasks.', 'Give the day four minutes to fade.']
+  const guide = PranatmaFactory.characters.find((c) => c.id === pathChoice.character)
   const format = n => String(n).padStart(2, '0')
   function schedule() {
     window.refreshWidget = null
@@ -1852,9 +1879,9 @@ function setupDaily(finish) {
     if (!finish) close()
   }
   daily.innerHTML = title('A breath within reach') +
-    '<p>Quick Breath changes with the day. Tap the landscape for a practice or choose a rhythm below it.</p>' +
-    `<div class="widgetSample" aria-label="Widget preview"><div><span>Prāṇātma<strong>${cues[current]} ›</strong></span><img src="${scenes[current]}.webp" alt=""></div>
-      <div><span>Equal</span><span>Long<br>exhale</span><span>Alternate<br>sides</span><span>Resonance</span></div></div>` +
+    '<p>Your character and your day, on your home screen. Tap the character for one slow breath without opening the app.</p>' +
+    `<div class="widgetSample" aria-label="Widget preview"><div><img src="${guide ? PranatmaFactory.art(guide.id, guide.color) : PranatmaFactory.art('ember', '#ffbf68')}" alt=""><span>Prāṇātma<strong>${guide ? 'Day ' + dayNow() + ' · ' + guide.name : cues[current]}</strong></span></div>
+      <div><span>Equal</span><span>Long out</span><span>Box</span><span>Calm 1m</span></div></div>` +
     '<p id="pinHint" role="status"></p><button class="primary wide" id="pinBreath">Add Quick Breath</button><button class="wide" id="laterWidget">Continue without widget</button>'
   daily.showModal()
   window.refreshWidget = () => {
@@ -2014,6 +2041,7 @@ $('reset').onclick = () => {
   $('confirmReset').onclick = () => {
     window.Android?.chooseRoutine?.(0)
     window.Android?.clearCards?.()
+    widgetTold = ''
     let erased = true
     try {
       for (const key of ['preferences', 'rhythm', 'sessions', 'bolt', 'th', 'path', 'introduced', 'hasSelectedCharacter', 'savedRhythms', 'letterRead'])
@@ -2047,14 +2075,14 @@ $('reset').onclick = () => {
 // An invalid saved rhythm takes precedence over shortcut requests.
 function launch(review, id) {
   const retired = review || id === 0 || id === 1
-  const practiceId = [null, null, 1, 4, 0, 3][id]
+  const practiceId = [null, null, 1, 4, 0, 3, 5][id]
   apply(
     retired ? defaults : practiceId !== null && practiceId !== undefined ? preset(practiceId) : config,
   )
   if (retired) choosePractice(true)
 }
 refreshSettings()
-const widgetId = () => Number(/^#preset=([0-5])$/.exec(location.hash)?.[1] ?? -1)
+const widgetId = () => Number(/^#preset=([0-6])$/.exec(location.hash)?.[1] ?? -1)
 launch(reviewRhythm, widgetId())
 window.openSection = (id) => {
   if (!['path', 'studio', 'explore', 'minute', 'lights-low', 'begin-today', 'begin-minute'].includes(id)) return
@@ -2070,7 +2098,7 @@ window.openSection = (id) => {
   changeTab(id === 'path' ? 'practice' : id === 'studio' ? 'sanctuary' : 'explore')
 }
 window.openPreset = (id) => {
-  if (!Number.isInteger(id) || id < 0 || id > 5) return
+  if (!Number.isInteger(id) || id < 0 || id > 6) return
   if (session) {
     pause()
     announce('End this practice before choosing another.')
