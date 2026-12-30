@@ -26,6 +26,15 @@ const trail = (() => {
     announce('Resume or end your current practice first.')
     return true
   }
+  // A quiet host for four moments: coming back, an empty shelf, a finished practice and the cup. Never while someone breathes.
+  const host = (line) => `<div class="host"><img src="guru.webp" width="64" height="64" alt=""><p>${line}</p></div>`
+  const thanks = () => host(['You made a little room for yourself.', 'Take a moment before you move on.', 'Thank you for sitting with yourself today.'][historyLog.length % 3])
+  // Three days or more since the last practice. A pause someone planned is not an absence.
+  const returning = (date) => {
+    const recent = historyLog[0] ? localDay(new Date(historyLog[0].time)) : ''
+    const last = [pathChoice.active[pathChoice.active.length - 1] || '', recent].sort().pop()
+    return last && last < date && (Date.parse(date) - Date.parse(last)) / 864e5 >= 3
+  }
   const voiced = (mode) => mode === 'hum' || mode === 'sound'
   const image = (id) =>
     `<img alt="" src="${art(id, characters.find((c) => c.id === id)?.color || '#ffbf68')}">`
@@ -133,12 +142,13 @@ const trail = (() => {
     // Reminders wait until someone has practised once and knows what they are for.
     const extra = session ? '' : window.Android?.routine && last && !read('introduced', false) ? '<button id="remind">Add a reminder</button>' : post && read('letterRead', '') !== post.key ? '<button id="letterLink">Sunday letter</button>'
       : done && last && localDay(new Date(last.time)) === date ? '<button id="shareToday">Share</button>' : ''
+    const greeting = !resting && !session && returning(date) ? host('Welcome back. One quiet breath is enough.') : ''
     $('today').innerHTML = `<div class="path-front">
    <div class="path-image"><div class="eyebrow">${label}</div>${jewel(c, n, done)}
    <button id="changeDirection" class="change">${c ? c.name + (pathChoice.paced ? ' <b class="ratio">' + today(c).join(' · ') + '</b>' : '') : 'Find my character'} ${icon('down')}</button></div>
    <div class="path-intro">
-    <h1>${completed ? next.title : entry.title}</h1>
-    <p>${resting ? 'Your path, shields and place are safe. Come back early whenever you like.' : completed ? intentions[weekday] + ' A new practice tomorrow.' : done ? 'You’ve practised today. Repeat this session whenever you like.' : entry.prompt}</p>
+    ${greeting}<h1>${completed ? next.title : entry.title}</h1>
+    ${greeting ? '' : `<p>${resting ? 'Your path, shields and place are safe. Come back early whenever you like.' : completed ? intentions[weekday] + ' A new practice tomorrow.' : done ? 'You’ve practised today. Repeat this session whenever you like.' : entry.prompt}</p>`}
     <div class="begin-row">${session ? '<button class="primary wide" id="returnSession">Return to practice</button>' : completed ? '<button class="primary wide begin" id="continueWeek">Begin · ' + next.minutes + ' min</button>' : `<button class="primary wide begin" id="planDay">${icon('play')}${done ? 'Practise again' : 'Begin'} · ${minutes} min</button>`}${session ? '' : `<button class="round" id="planOptions" aria-label="Change length and options">${icon('tune')}</button>`}</div>
     <div class="path-links">${completed && !session ? '<button id="repeatPath">Repeat the path</button>' : resting && !session ? '<button id="endRest">I’m back</button>' : habit ? `<button id="usual">Your ${hourName(habit.hour)} breath</button>` : `<button id="breatheHere">${hourly().name}</button>`}${c && !session ? '<button id="schedule">Time &amp; ritual</button>' : ''}${extra}</div>
     <button id="allPractices"><span>Techniques<small>${standalone.length - 1} ways to breathe</small></span>${icon('arrow')}</button>
@@ -680,7 +690,7 @@ const trail = (() => {
         : 'A moment for yourself.'
     changeTab(entry.day || entry.weekly || !pathChoice.character ? 'practice' : 'explore')
     $('details').innerHTML =
-      `<p class="note">${report} · ${clock(seconds)}</p><button id="done" class="primary wide">Keep this pace</button>`
+      `${thanks()}<p class="note">${report} · ${clock(seconds)}</p><button id="done" class="primary wide">Keep this pace</button>`
     feedback($('details'))
     offerShare($('details'))
     modal('details', 'Practice complete')
@@ -1076,5 +1086,5 @@ const trail = (() => {
     changeTab('explore')
     preview(lookup(id))
   }
-  return { settle, init, home, explore, blocked, openBreak, beginNow, title, revisit, finish, offerShare, shareAward: (button, day) => shareOn(button, () => cards.award(day)), styleAward: (day) => style(cards.award(day)), journeyPage, exportHistory, keepSafe, openCopy }
+  return { host, thanks, settle, init, home, explore, blocked, openBreak, beginNow, title, revisit, finish, offerShare, shareAward: (button, day) => shareOn(button, () => cards.award(day)), styleAward: (day) => style(cards.award(day)), journeyPage, exportHistory, keepSafe, openCopy }
 })()

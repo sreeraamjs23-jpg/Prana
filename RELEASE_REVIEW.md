@@ -39,7 +39,7 @@ All 112 automated checks passed, including 35 logic and Android contract checks,
 
 ## Final checks · 30 December 2026
 
-253 tests, lint, types, Android lint and both builds pass. The debug APK is 3.3 MB and the release bundle 3.2 MB. The player opens on Chromium 83 and 92. No known dependency advisories. Six permissions, none for the internet.
+254 tests, lint, types, Android lint and both builds pass. The debug APK is 3.3 MB and the release bundle 3.2 MB. The player opens on Chromium 83 and 92. No known dependency advisories. Six permissions, none for the internet.
 
 Every main screen was opened at 320×568, 390×844, 844×390, 800×1280 and 1280×800, with text at 100, 150 and 200 percent. Controls stay on screen. On the smallest phone at 200 percent, the pause labels and Begin practice are still crowded. With the CPU slowed four times, median script time per frame was 3.8 ms for Bloom, 1.7 for Wave and 1.3 for Orb.
 

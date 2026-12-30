@@ -1243,7 +1243,7 @@ function finish(leaving = false) {
   if (entry) return trail.finish(entry, prior, record.length)
   if (free) {
     $('details').innerHTML =
-      '<button class="primary wide" id="done">Keep this pace</button>'
+      trail.thanks() + '<button class="primary wide" id="done">Keep this pace</button>'
     $('done').onclick = () => sheet.close()
     feedback($('details'))
     trail.offerShare($('details'))
@@ -1251,7 +1251,7 @@ function finish(leaving = false) {
     return
   }
   $('details').innerHTML =
-    '<p id="doneLine"></p><button id="done" class="primary wide">Keep this pace</button>'
+    trail.thanks() + '<p id="doneLine"></p><button id="done" class="primary wide">Keep this pace</button>'
   content('doneLine', (title || technique().name) + ' · ' +
     done.cycles +
     (done.cycles === 1 ? ' cycle · ' : ' cycles · ') +

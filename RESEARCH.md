@@ -30,6 +30,10 @@ The nine hand photos are real photographs, cropped, slightly desaturated and war
 
 Viṣṇu Mudrā belongs with the nostril practices. The other pairings are app choices and need a qualified teacher's review before release. The people shown do not endorse the app.
 
+## The Guru
+
+`guru.webp` is cropped from an AI-generated painting supplied by the founder. He is an original character, not a likeness of a real teacher, and carries no sect markings. He appears after three or more days away, on an empty shelf, when a practice ends and beside the Day 21 cup. He never appears while someone is breathing, and he makes no health or lineage claims.
+
 ## How strong is the evidence?
 
 [Fincham and colleagues, Scientific Reports (2023)](https://www.nature.com/articles/s41598-022-27247-y) pooled 12 randomised studies involving 785 adults for the primary stress outcome. They found a small-to-medium average improvement in self-reported stress, with important concerns about bias. The review evaluated varied interventions. It cannot validate this app, a specific rhythm, the sound frequencies, or a treatment claim. Prāṇātma is independent. No endorsement by a teacher, institution or research group is implied.

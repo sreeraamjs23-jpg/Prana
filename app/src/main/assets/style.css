@@ -3094,3 +3094,14 @@ button.tile {align-items:flex-start;background:var(--lift);box-shadow:var(--rais
 .row select {min-width:0;max-width:60%}
 #picker:after {content:'';position:absolute;inset:-9px 0}
 @media (max-width:480px) {#views {flex-wrap:wrap} #views button {min-width:0;padding-inline:9px}}
+.host {display:flex;align-items:center;justify-content:center;gap:14px;margin:8px auto;text-align:left}
+.host img {flex:none;width:64px;height:64px;border-radius:50%;box-shadow:0 0 0 2px var(--ac),0 4px 18px #0003;animation:appear .18s}
+.host p {margin:0;max-width:30ch}
+#today .host {gap:10px;margin:4px auto 0}
+#today .host img {width:44px;height:44px}
+#today .host p {display:block;margin:0;font-size:14px}
+@media (max-height:700px) and (orientation:portrait), (max-height:540px) and (orientation:landscape) {
+  #today .host img {width:34px;height:34px}
+  #today .host p {font-size:13px;line-height:1.25}
+  #today .host + h1 {position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+}

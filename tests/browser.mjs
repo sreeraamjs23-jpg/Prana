@@ -3001,10 +3001,12 @@ test('the background follows a session: it starts, opens and settles, and stops 
   const p = await returning(t, undefined, deck)
   const r = await p.evaluate(async () => {
     const el = (id) => document.getElementById(id)
-    const wait = () => new Promise((done) => setTimeout(done, 900))
+    const wait = (ms) => new Promise((done) => setTimeout(done, ms))
     const out = []
     el('planDay').click()
-    await wait()
+    await wait(900)
+    // The loop is made in small pieces, so a slow machine may need longer.
+    for (let i = 0; i < 80 && !window.deck.loops; i++) await wait(100)
     // The thought before the first breath changes with the date.
     out.push([bed.playing(), window.deck.loops, window.deck.clips.map((f) => f.replace(/calm_\d/, 'calm'))])
     window.deck.gains.length = 0
@@ -3283,4 +3285,29 @@ test('very large letters never push sound or settings off a small screen', async
     return [usual, seen()]
   })
   assert.deepEqual(r, [[false, true, true], [true, true, true]])
+})
+test('the host greets a return, an empty shelf, a finished practice and the cup, and never joins the breath', async (t) => {
+  const ago = (n) => new Date(Date.now() - n * 864e5).toLocaleDateString('en-CA')
+  const lines = (p) => p.evaluate(() => [...document.querySelectorAll('.host')].filter((el) => el.offsetParent).map((el) => el.textContent))
+  const back = await returning(t, { version: 3, active: [ago(4)], lessons: [ago(4)], advanced: [ago(4)] })
+  assert.deepEqual(await lines(back), ['Welcome back. One quiet breath is enough.'])
+  const recent = await returning(t, { version: 3, active: [ago(2)], lessons: [ago(2)], advanced: [ago(2)] })
+  assert.deepEqual(await lines(recent), [])
+  // Practising outside the path counts as being here.
+  await back.evaluate(() => { historyLog.unshift({ time: Date.now() - 864e5, length: 60 }); trail.home() })
+  assert.deepEqual(await lines(back), [])
+  await recent.evaluate(() => trail.beginNow('calm'))
+  assert.equal(await recent.locator('#sanctuary .host, #sanctuary img[src="guru.webp"]').count(), 0)
+  assert.deepEqual(await lines(recent), [])
+  await recent.evaluate(() => window.frame(61000))
+  assert.equal((await lines(recent)).length, 1)
+  const fresh = await returning(t, { spark: null })
+  await fresh.evaluate(() => shelf.show())
+  assert.deepEqual(await lines(fresh), ['Your first shield is one practice away.'])
+  const days = Array.from({ length: 21 }, (_, i) => ago(21 - i))
+  const done = await returning(t, { version: 3, active: days, lessons: days, advanced: days })
+  await done.evaluate(() => shelf.reveal(0))
+  assert.match((await lines(done)).join(), /You came back for all twenty-one/)
+  await done.evaluate(() => { sheet.close(); shelf.reveal(5) })
+  assert.deepEqual(await lines(done), [])
 })

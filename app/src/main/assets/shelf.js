@@ -72,7 +72,7 @@ const shelf = (() => {
   function show() {
     const n=count(), now=pathChoice.lessons.length, cycle=pathChoice.completed.length+1
     const away=(day)=>day-n===1?'Next practice':day-n+' practices away'
-    $('details').innerHTML=`<p class="note">${cycle>1?'Cycle '+cycle+' · '+now+' of 21 · Shields you earn again gain a crown.':n+' of 21 shields · Each new path day adds one.'}</p>
+    $('details').innerHTML=`${n||cycle>1?'':trail.host('Your first shield is one practice away.')}<p class="note">${cycle>1?'Cycle '+cycle+' · '+now+' of 21 · Shields you earn again gain a crown.':n+' of 21 shields · Each new path day adds one.'}</p>
       ${earned(pathChoice,0)?'<button class="wide chip" id="trophy"><img width="42" alt="" src="'+art(0,crown(0))+'">'+cup+'</button>':''}
       <div class="shelf">${shields.map(([title],i)=>{const day=i+1,own=day<=n;return `<button data-shield="${day}" ${own?'':'disabled'} aria-label="Day ${day} · ${title}${own?'':' · '+away(day)}"><img alt="" loading="lazy" src="${own?art(day,crown(day)):art(day,0,true)}"><span>${own?'Day '+day:title}</span>${own?'':'<small>'+away(day)+'</small>'}</button>`}).join('')}</div>`
     modal('details','My shelf')
@@ -87,7 +87,7 @@ const shelf = (() => {
     const rank=level?`<p class="rank">Cycle ${level+1} · ${['Laurel','Gems','Halo'][level-1]} crown</p>`:''
     $('details').innerHTML=`<div class="award ${fresh?'ceremony':''}">
       <div class="relic ${day?'shield':'cup'}">${fresh?'<b class="petals" aria-hidden="true">'+'<i></i>'.repeat(8)+'</b>':''}<img src="${picture}" alt="">${fresh?'<b class="gleam" aria-hidden="true"></b>':''}</div>
-      <div class="words"><h2>${name(day)}</h2>${rank}<p>${message}</p>
+      <div class="words"><h2>${name(day)}</h2>${rank}${day?`<p>${message}</p>`:trail.host(message)}
       <button class="primary wide" id="shareAward">Share ${day?'shield':'trophy'}</button>
       <div class="path-links"><button id="viewShelf">${day?'My shelf':'See all 21 shields'}</button><button id="styleAward">Preview or style</button></div></div></div>`
     if (fresh) {
