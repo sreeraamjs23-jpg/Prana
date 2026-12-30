@@ -1,28 +1,10 @@
 'use strict'
 // Discovery owns transient answers. Only an explicit choice commits a profile.
 const journey = (() => {
-  const { art, Ember, characters, suggest } = PranatmaFactory
-  const marker = new Ember()
+  const { art, matched, grown, characters, suggest } = PranatmaFactory
   const dialog = document.getElementById('discovery')
-  const prompts = [
-    [
-      'When the day goes sideways, what do you notice first?',
-      ['My jaw tightens', 'I slow down', 'I jump between tasks', 'I carry everyone’s mood'],
-    ],
-    [
-      'What would you like from this practice?',
-      [
-        'Switch off',
-        'Wake up gently',
-        'Stay with one thing',
-        'Feel less weighed down',
-        'Build a steady practice',
-        'Keep a daily ritual',
-      ],
-    ],
-    ['How much room do you have today?', ['A moment', '5 minutes', '12 minutes', '20 minutes']],
-    ['What would feel comfortable today?', ['Follow easy counts', 'Use my own pace', 'I’m unsure']],
-  ]
+  const feelings = ['Tense', 'Tired', 'Scattered', 'Weighed down']
+  const goals = ['Switch off', 'Wake up gently', 'Stay with one thing', 'Feel lighter', 'Build a steady practice', 'Keep a daily ritual']
   const hints = ['Relax your jaw', 'Sit tall', 'Follow one thread', 'Soften your shoulders']
   let answers = [],
     manual = -1,
@@ -30,6 +12,7 @@ const journey = (() => {
     stack = [],
     screen = '',
     marking = null,
+    taps = [],
     selection
   const photo = (c) => `<img src="${art(c.id, c.color)}" alt="">`
   const button = (id, text, cls = '') => `<button id="${id}" class="${cls}">${text}</button>`
@@ -73,8 +56,6 @@ const journey = (() => {
   }
   function leave(next) {
     if (!pathChoice.character) return
-    if (window.Android?.routine && !read('introduced', false))
-      return setupDaily(() => depart(next))
     depart(next)
   }
   function depart(next) {
@@ -87,20 +68,19 @@ const journey = (() => {
     if (typeof next === 'function') next()
   }
   let transition = 0
+  // The two choices meet and become the character. It takes as long as it takes to see.
   function attune() {
+    if (reduced()) return show('reveal')
     const token = ++transition
     const start = performance.now()
     show('attune')
     shimmer('rise')
     function frame(now) {
       if (screen !== 'attune' || token !== transition || !dialog.open) return
-      const elapsed = now - start
-      if (elapsed >= 2600) {
+      if (now - start >= 650) {
         if (!document.hidden) softTap(true)
-        show('reveal', false)
-        return
+        return show('reveal', false)
       }
-      content('journeyTitle', ['Listening to your rhythm...', 'Attuning your breath...', 'Revealing your archetype...'][Math.floor(elapsed / 900)])
       requestAnimationFrame(frame)
     }
     requestAnimationFrame(frame)
@@ -147,46 +127,73 @@ const journey = (() => {
     }
     if ($('closeDiscovery')) $('closeDiscovery').onclick = leave
     if (next === 'attune') {
-      $('journeyBody').innerHTML = emblem() + '<h1 id="journeyTitle" aria-live="polite">Listening to your rhythm...</h1>'
+      const c = characters.find((item) => item.id === selection.character)
+      $('journeyBody').innerHTML = `<div class="blend" aria-hidden="true"><span>${feelings[answers[0]]}</span><span>${goals[answers[1]]}</span></div>${photo(c)}<h1 id="journeyTitle">${c.name}</h1><strong class="ratio">${c.counts.join(' · ')}</strong>`
     }
     else if (intro) welcomePage()
     else if (next === 'gallery') gallery()
     else if (next === 'reveal') reveal()
     else if (next === 'complete') closing()
-    else question(Number(next.slice(-1)))
+    else if (next === 'match') matching()
+    else if (next === 'comfort') comfort()
+    else asking()
     if (!dialog.open) dialog.showModal()
     dialog.scrollTop = 0
     $('journeyTitle').tabIndex = -1
     $('journeyTitle').focus({ preventScroll: true })
   }
   function interrupt() {
-    marker.cancel()
     marking = null
-    if ($('ember')) {
-      $('ember').classList.remove('kindled')
-      $('mark').textContent = 'Tap to start instead'
-      $('emberReport').textContent =
-        'Touch and hold as you breathe out. Lift when your breath ends. There’s no target.'
-    }
+    taps = []
+    if ($('mark')) coach()
   }
-  function begin(kind) {
-    if (marking !== null) return
+  const steps = ['Hold as you breathe in', 'Let go as you breathe out', 'Hold as you breathe in again', 'Let go, and you’re done']
+  function coach(text) {
+    const n = taps.length
+    $('ember').classList.toggle('kindled', n % 2 === 1)
+    content('emberReport', text || steps[n])
+    content('mark', ['Or tap as you breathe in', 'Tap as you breathe out', 'Tap as you breathe in', 'Tap to finish'][n])
+  }
+  // Press, release, press, release: two breaths in and the one out between them.
+  function beat(kind) {
+    if (marking !== null && marking !== kind) return
     marking = kind
-    marker.begin(performance.now())
+    taps.push(performance.now())
     if (settings.haptic) PranatmaFactory.pulse(window, 'step', settings.strength)
-    $('ember').classList.add('kindled')
-    $('emberReport').textContent = 'Breathe out gently. Let the next breath come on its own.'
-    $('mark').textContent = kind === 'tap' ? 'Tap to finish' : 'Release when ready'
+    if (taps.length < 4) return coach()
+    const c = characters.find((item) => item.id === selection.character)
+    const start = matched(c, taps.slice(1).map((t, i) => (t - taps[i]) / 1000))
+    marking = null
+    taps = []
+    if (!start) return coach('That was very quick. Try once more, as slowly as you like.')
+    selection = { ...selection, start: start.join() === c.counts.join() ? null : start, met: true }
+    stack.pop()
+    show('reveal', false)
   }
-  function release(kind) {
-    if (marking !== kind) return
-    const seconds = marker.finish(performance.now())
+  function lift(kind) {
+    if (marking === kind && taps.length % 2) beat(kind)
+  }
+  function matching() {
+    $('journeyBody').className = 'scene welcome match'
+    $('journeyBody').innerHTML = `
+    <div><h1 id="journeyTitle">Breathe as you are</h1><p>Two breaths are enough. Your first rhythm will start near your own pace.</p></div>
+    <button id="ember" aria-label="Hold while you breathe in, let go while you breathe out" aria-describedby="emberReport"><img src="${art('ember', '#ffbf68')}" alt="" draggable="false"></button>
+    <div><p id="emberReport" role="status"></p>${button('mark', '', 'link')}</div>
+    <p class="fine">Only your starting counts are kept. No microphone is used.</p>`
     interrupt()
-    if (settings.haptic) PranatmaFactory.pulse(window, 'step', settings.strength)
-    if (seconds !== null) {
-      $('emberReport').textContent =
-        'You marked ' + seconds.toFixed(1) + ' seconds. Let the next breath come naturally.'
-      $('mark').textContent = 'Try another breath'
+    const ember = $('ember')
+    // A finger can lift and land with a new id, so every primary touch counts as the same hand.
+    ember.onpointerdown = (e) => {
+      if (!e.isPrimary || e.button !== 0 || taps.length % 2) return
+      ember.setPointerCapture(e.pointerId)
+      beat('hand')
+    }
+    ember.onpointerup = (e) => e.isPrimary && lift('hand')
+    ember.onpointercancel = (e) => e.isPrimary && marking === 'hand' && interrupt()
+    ember.oncontextmenu = (e) => e.preventDefault()
+    $('mark').onclick = () => beat('tap')
+    ember.onclick = (e) => {
+      if (e.detail === 0) $('mark').click()
     }
   }
   function guide() {
@@ -196,93 +203,83 @@ const journey = (() => {
   }
   function welcomePage() {
     $('journeyBody').innerHTML = `
-    <div><div class="kicker">Character discovery</div><h1 id="journeyTitle">Find your rhythm</h1>
-    <p>My Path guides you for 21 days.<br>Studio is yours to customise.<br>Explore offers quick breaks.</p></div>
-    <button id="ember" aria-label="Mark a natural exhale" aria-describedby="emberReport"><img src="${art('ember', '#ffbf68')}" alt="" draggable="false"></button>
-    <div><p id="emberReport" role="status"></p>${button('mark', '', 'link')}</div>
-    <div class="journey-actions">${button('find', 'Find my character ' + arrow, 'primary wide')}
-     ${button('browse', 'Meet all six characters', 'link')}
+    <div><h1 id="journeyTitle">Find your rhythm</h1>
+    <p>Two quick taps, then three breaths together.</p></div>
+    <div id="ember" aria-hidden="true"><img src="${art('ember', '#ffbf68')}" alt=""></div>
+    <div class="journey-actions">${button('find', 'Find my rhythm ' + arrow, 'primary wide')}
+     ${button('browse', 'Choose my character', 'chip wide')}
+     ${button('breatheNow', 'Skip, breathe now', 'link')}
+     <p class="trust">No account needed · Free to breathe<br>Stays on your device · Stop anytime</p>
      <button id="safetyInfo" class="fine">Wellness practice, not medical advice · Safety info ⓘ</button>
     </div>`
     $('safetyInfo').onclick = () => {
       $('details').innerHTML = '<p>' + wellnessNotice + '</p><p>' + caution + '</p>' + policyLink
       modal('details', 'Practice safely')
     }
-    interrupt()
-    const ember = $('ember')
-    ember.onpointerdown = (e) => {
-      if (!e.isPrimary || e.button !== 0 || marking !== null) return
-      ember.setPointerCapture(e.pointerId)
-      begin(e.pointerId)
-    }
-    ember.onpointerup = (e) => release(e.pointerId)
-    ember.onpointercancel = ember.onlostpointercapture = (e) => {
-      if (marking === e.pointerId) interrupt()
-    }
-    ember.oncontextmenu = (e) => e.preventDefault()
-    $('mark').onclick = () => (marking === 'tap' ? release('tap') : begin('tap'))
-    ember.onclick = (e) => {
-      if (e.detail === 0) $('mark').click()
-    }
     $('find').onclick = () => {
       answers = []
       manual = -1
-      show('q0')
+      show('questions')
     }
     $('browse').onclick = () => {
       answers = []
       manual = -1
       show('gallery')
     }
-  }
-  function progress(i) {
-    return (
-      '<div class="steps" aria-hidden="true">' +
-      prompts.slice(0,2).map((_, n) => '<i class="' + (n <= i ? 'lit' : '') + '"></i>').join('') +
-      '</div>'
-    )
-  }
-  function question(i) {
-    const [title, choices] = prompts[i]
-    const glyphs = [
-      ['wind', 'down', 'wave', 'lotus'],
-      ['moon', 'sun', 'home', 'lotus', 'stats', 'repeat'],
-      ['wind', 'clock', 'clock', 'clock'],
-      ['wave', 'lotus', 'info'],
-    ]
-    $('journeyBody').innerHTML = `
-     <div>${progress(i)}<div class="kicker">${i === 3 ? 'Comfort' : 'Choice ' + (i+1) + ' of 2'}</div><h1 id="journeyTitle">${title}</h1>
-     ${i === 2 ? '<p>Choose a time for your daily practice. Your first try is just three breaths.</p>' : ''}</div>
-     <div class="answer-list">
-     ${choices.map((line, j) => `<button data-answer="${j}" aria-pressed="${answers[i] === j}">${icon(glyphs[i][j])}<span>${line}</span>${arrow}</button>`).join('')}
-     ${i === 3 ? '<label class="row"><span>Quiet practice<small>No sound or humming</small></span><input type="checkbox" id="quietChoice"></label><p class="safety">' + safe + ' Choose your own pace if unsure.</p>' : ''}</div>
-     `
-    if (i === 3) {
-      $('quietChoice').checked = quiet
-      $('quietChoice').onchange = () => {
-        quiet = $('quietChoice').checked
-      }
+    $('breatheNow').onclick = () => {
+      depart()
+      trail.beginNow('calm')
     }
-    function answer(j) {
+  }
+  function asking() {
+    const glyphs = [['wind', 'down', 'wave', 'lotus'], ['moon', 'sun', 'home', 'lotus', 'stats', 'repeat']]
+    const group = (i, choices) => `<div class="answer-list" role="group" aria-labelledby="ask${i}">${choices.map((line, j) => `<button data-${i ? 'goal' : 'answer'}="${j}" aria-pressed="false">${icon(glyphs[i][j])}<span>${line}</span></button>`).join('')}</div>`
+    $('journeyBody').innerHTML = `
+     <div><h1 id="journeyTitle">Two quick taps</h1><p>So your first breath matches how you feel right now.</p></div>
+     <div><h2 id="ask0">How do you feel?</h2>${group(0, feelings)}</div>
+     <div><h2 id="ask1">What would you like?</h2>${group(1, goals)}</div>`
+    const mark = () => {
+      for (const [i, name] of ['answer', 'goal'].entries())
+        for (const el of dialog.querySelectorAll(`[data-${name}]`)) el.setAttribute('aria-pressed', answers[i] === Number(el.dataset[name]))
+    }
+    const choose = (i, j) => {
       answers[i] = j
-      if (i === 0) return show('q1')
-      if (i === 3) {
-        selection = { ...selection, paced: j === 0, quiet }
-        stack.pop()
-        return show('reveal', false)
-      }
+      mark()
+      if (answers[0] === undefined || answers[1] === undefined) return
       manual = -1
-      selection = suggest([answers[0], j, 1, 0], manual, quiet)
+      selection = suggest([answers[0], answers[1], 1, 0], manual, quiet)
       attune()
     }
-    for (const el of dialog.querySelectorAll('[data-answer]'))
-      el.onclick = () => answer(Number(el.dataset.answer))
-
+    for (const el of dialog.querySelectorAll('[data-answer]')) el.onclick = () => choose(0, Number(el.dataset.answer))
+    for (const el of dialog.querySelectorAll('[data-goal]')) el.onclick = () => choose(1, Number(el.dataset.goal))
+    mark()
+  }
+  function comfort() {
+    const row = (id, name, detail) => `<label class="row"><span>${name}<small>${detail}</small></span><input type="checkbox" id="${id}"></label>`
+    $('journeyBody').innerHTML = `
+     <div><h1 id="journeyTitle">What feels comfortable?</h1><p class="safety">${safe} Choose your own pace if unsure.</p></div>
+     <div class="answer-list">
+     ${['Follow easy counts', 'Use my own pace'].map((line, j) => `<button data-pace="${j}" aria-pressed="${selection.paced === !j}">${icon(['wave', 'lotus'][j])}<span>${line}</span>${arrow}</button>`).join('')}
+     ${row('quietChoice', 'Quiet practice', 'No sound or humming')}${row('gentleChoice', 'Hold-free gentle mode', 'No breath holds anywhere in the app')}</div>`
+    $('quietChoice').checked = quiet
+    $('quietChoice').onchange = () => { quiet = $('quietChoice').checked }
+    $('gentleChoice').checked = settings.holdFree
+    $('gentleChoice').onchange = () => {
+      settings.holdFree = $('gentleChoice').checked
+      save('preferences', settings)
+      refreshSettings()
+    }
+    for (const el of dialog.querySelectorAll('[data-pace]'))
+      el.onclick = () => {
+        selection = { ...selection, paced: el.dataset.pace === '0', quiet }
+        stack.pop()
+        show('reveal', false)
+      }
   }
   function gallery() {
     $('journeyBody').innerHTML =
       `<div><div class="kicker">Six characters</div><h1 id="journeyTitle">Choose a direction</h1><p>Pick what you need today. You can always change.</p></div>
-  <div class="collection">${characters.map((c, i) => `<button data-character="${i}">${photo(c)}<strong>${c.name}</strong><small>${c.title}</small><small><b class="ratio">${c.counts.join(' · ')}</b> ${prompts[1][1][i]}</small></button>`).join('')}</div>
+  <div class="collection">${characters.map((c, i) => `<button data-character="${i}">${photo(c)}<strong>${c.name}</strong><small>${c.title}</small><small><b class="ratio">${c.counts.join(' · ')}</b> ${goals[i]}</small></button>`).join('')}</div>
   <div>${button('retake', 'Start discovery again', 'link')}</div>`
     for (const el of dialog.querySelectorAll('[data-character]'))
       el.onclick = () => {
@@ -304,25 +301,26 @@ const journey = (() => {
         : c.weeks
     const reason =
       selection.source === 'goal'
-        ? 'You chose “' + prompts[1][1][answers[1]] + '”.'
-        : selection.source === 'feeling'
-          ? 'You noticed “' + prompts[0][1][answers[0]] + '”.'
-          : selection.source === 'manual'
-            ? 'You chose this character.'
-            : ''
+        ? `You feel ${feelings[answers[0]].toLowerCase()} and want to ${goals[answers[1]].toLowerCase()}.`
+        : selection.source === 'manual'
+          ? 'You chose this character.'
+          : ''
     const hint = hints[selection.prompt] || ''
-    const [a, b] = c.counts
+    // Someone further along their first cycle has already grown past the start.
+    const [a, b] = pathChoice.completed.length ? c.counts : grown(c, selection.start, pathChoice.character === c.id ? pathChoice.lessons.length + 1 : 1)
+    const eased = a !== c.counts[0] || b !== c.counts[1]
     const timing = selection.paced
       ? `${a}s in · ${b}s out · ${(a + b) * 3} sec`
       : 'Your own pace · Finish when ready'
+    const fit = !selection.paced ? '' : eased ? `Near your own pace. Grows to ${c.counts.join(' · ')} in a week.` : selection.met ? 'Your own breath already fits this rhythm.' : ''
     $('journeyBody').style.setProperty('--tone', c.color)
     $('journeyBody').innerHTML = `
     <div class="portrait-block"><div class="kicker">${c.title}</div>${photo(c)}
     <h1 id="journeyTitle">${c.name}</h1><p>${c.line}</p></div>
-    <div class="invitation"><h2>${c.practice}</h2><p>${reason} ${hint ? hint + '.' : ''}</p><strong>${timing}</strong>
-    ${button('changeComfort', 'Pace & sound', 'link')}
-    <div class="journey-actions">${button('trial', 'Try three breaths ' + arrow, 'primary wide begin')}
-    <div class="routes">${button('keepCharacter', 'Keep character')}${button('another', 'Choose another')}</div></div>
+    <div class="invitation"><h2>${c.practice}</h2><p>${fit || reason + ' ' + (hint ? hint + '.' : '')}</p><strong>${timing}</strong>
+    <div class="routes">${selection.paced ? button('matchBreath', 'Match my breath') : ''}${button('changeComfort', 'Pace & comfort')}</div>
+    <div class="journey-actions">${button('trial', 'Take 3 breaths ' + arrow, 'primary wide begin')}
+    <div class="routes">${button('keepCharacter', 'Enter app')}${button('another', 'Choose another')}</div></div>
     <button class="link" id="previewWeeks">Preview your 21 days</button>
     </div>`
     $('previewWeeks').onclick = () => {
@@ -334,19 +332,21 @@ const journey = (() => {
     }
     $('changeComfort').onclick = () => {
       quiet = selection.quiet
-      show('q3')
+      show('comfort')
     }
+    if ($('matchBreath')) $('matchBreath').onclick = () => show('match')
     $('another').onclick = () => show('gallery')
+    const keep = () => storePath({ start: null, ...selection })
     $('keepCharacter').onclick = () => {
-      storePath(selection)
+      keep()
       save('hasSelectedCharacter', true)
       leave()
     }
     $('trial').onclick = () => {
-      storePath(selection)
+      keep()
       save('hasSelectedCharacter', true)
       depart()
-      start(c)
+      start({ ...c, counts: [a, b] })
       $('toggle').focus()
     }
   }
@@ -417,7 +417,7 @@ const journey = (() => {
     }
     window.addEventListener('hashchange', route)
     dialog.addEventListener('click', (event) => {
-      if (!event.target.closest('[data-answer],[data-character],#find,#browse,#another,#keepCharacter')) return
+      if (!event.target.closest('[data-answer],[data-goal],[data-pace],[data-character],#find,#browse,#another,#keepCharacter')) return
       softTap()
       shimmer('tap')
     }, true)

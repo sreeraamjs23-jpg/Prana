@@ -1424,21 +1424,6 @@ input[type='range'],
   color: #fff5e6;
   text-shadow: 0 1px 5px #051222;
 }
-#discovery .steps {
-  display: flex;
-  gap: 6px;
-  max-width: 154px;
-  margin: 0 auto 24px;
-}
-.steps i {
-  height: 3px;
-  border-radius: 6px;
-  background: #dbe9f538;
-  flex: 1;
-}
-.steps .lit {
-  background: #ffc879;
-}
 .answer-list {
   display: grid;
   gap: 10px;
@@ -1740,16 +1725,11 @@ input[type='range'],
 }
 .light #discovery .answer-list button {
   background: #fffcf1b8;
-  border-color: #60331844;
 }
 .light #discovery .answer-list button[aria-pressed='true'] {
-  border-color: var(--ac);
+  background: var(--thumb);
   color: var(--ac);
 }
-.light .steps i {
-  background: #56341644;
-}
-.light .steps .lit,
 .light #discovery .routes button + button:before {
   background: var(--ac);
 }
@@ -2603,16 +2583,16 @@ body.immersive nav {display:none}
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  animation: dissolve 2s both;
+  animation: dissolve .8s both;
 }
 #arrival::backdrop {background: transparent}
 #arrival strong {
   margin-top: -1.1em;
   font: 500 clamp(28px,9vmin,52px) Lora,serif;
   letter-spacing: .03em;
-  animation: ignite 1s .24s both;
+  animation: ignite .4s .08s both;
 }
-#arrival .seal, #discovery .seal {
+#arrival .seal {
   display: block;
   width: min(76vw,60dvh,360px);
   height: auto;
@@ -2622,24 +2602,13 @@ body.immersive nav {display:none}
   fill: none;
   stroke-width: 1.25;
   background: radial-gradient(closest-side,#ffc26a40, #ab661718 60%, transparent);
-  animation: ignite 1.35s both;
+  animation: ignite .45s both;
 }
 .seal .halo, .seal .threads, .seal .star { transform-origin: 120px 120px }
 .seal .threads { opacity: .4; stroke-width: .55; animation: revolve 28s linear infinite }
-.seal .halo {animation: expand 1.54s .43s both}
-.seal .petals path { transform-origin: 120px 156px; animation: unfurl 1.32s both }
-.seal .star { fill: #ffe9b0; animation: glimmer 1.5s both }
-#arrival i {
-  position: absolute;
-  pointer-events: none;
-  width: 164px;
-  height: 164px;
-  margin: -82px;
-  border-radius: 50%;
-  border: 1px solid #ffdd9f;
-  box-shadow: inset 0 0 32px #ffc56066;
-  animation: expand .8s both;
-}
+.seal .halo {animation: expand .7s both}
+.seal .petals path { transform-origin: 120px 156px; animation: unfurl .5s both }
+.seal .star { fill: #ffe9b0; animation: glimmer .55s both }
 @keyframes dissolve { 0%,82% {opacity:1} 100% {opacity:0} }
 @keyframes ignite {from {opacity:0; transform:scale(.85)} to {opacity:1; transform:scale(1)}}
 @keyframes expand {from {opacity:0;transform:scale(.23)} 30% {opacity:.72} to {opacity:0;transform:scale(1.34)}}
@@ -2647,10 +2616,7 @@ body.immersive nav {display:none}
 @keyframes glimmer { from {transform:rotate(-90deg) scale(.25);opacity:0} }
 @keyframes revolve {to {transform:rotate(360deg)}}
 #discovery .attune { justify-content:center; align-items:center; flex-direction:column; gap:4dvh }
-#discovery .attune h1 {font-size:clamp(21px,5.6vw,30px)}
-.attune .threads { animation-duration: 7s; opacity:.82 }
-.attune .thread { animation: gather 2.55s ease-in-out both }
-@keyframes gather { from {transform:translateY(-120px);opacity:0} 60% {opacity:1} to {transform:translateY(30px);opacity:.25} }
+
 .journey-shell::before {
   content: '';
   position: fixed;
@@ -2746,14 +2712,9 @@ body.immersive {--nav:0px}
   #discovery .journey-shell {padding-left:max(3vw,var(--safe-left));padding-right:max(3vw,var(--safe-right))}
   #discovery .scene:not(.attune,.gallery) {display:grid;width:100%;grid-template-columns: 1fr 1fr;align-items:center;gap:3vw}
   #discovery .welcome #ember {grid-column:1;grid-row:2;width:30dvh}
-  #discovery .welcome > div:nth-child(3) {grid-column:2;grid-row:1}
   #discovery .scene .journey-actions {margin:0 auto}
   #discovery .scene .portrait-block img {width:40dvh}
   #discovery .scene .answer-list {gap:4px}
-  #discovery .q1 .answer-list {display:grid;grid-template-columns:1fr 1fr}
-  #discovery .q1 {grid-template-columns: 1fr 2fr!important}
-  #discovery .q1 button svg {display:none}
-  #discovery .attune .seal {width:46dvh}
   #discovery .complete h1 {display:block}
   #discovery .scene.complete .feedback {margin:0}
 }
@@ -2770,8 +2731,9 @@ body.immersive {--nav:0px}
 @media (orientation:landscape) and (max-height:540px) {
   #discovery .welcome > div:first-child {grid-area:1/1}
   #discovery .welcome #ember {grid-area:2/1;width:36dvh}
-  #discovery .welcome > div:nth-child(3) {grid-area:1/2}
-  #discovery .welcome .journey-actions {grid-area:2/2}
+  #discovery .match > div:nth-child(3) {grid-area:1/2}
+  #discovery .match .fine {grid-area:2/2}
+  #discovery .scene.welcome .journey-actions {grid-area:1/2/3/3}
   #discovery .scene.reveal {padding:0}
   #discovery .reveal .invitation strong {margin-top:4px}
   #discovery .reveal #previewWeeks {min-height:44px}
@@ -3013,7 +2975,7 @@ nav.glide > [aria-current] {background:none;border-color:transparent}
 .menu button + button {border-top:1px solid var(--edge)}
 .menu svg {width:18px;color:var(--ac)}
 #discovery .answer-list button {border-color:transparent;box-shadow:var(--raise)}
-.answer-list button[aria-pressed='true'] {box-shadow:var(--thumb-raise)}
+#discovery .answer-list button[aria-pressed='true'] {background:var(--thumb);box-shadow:var(--thumb-raise)}
 @media (max-width:370px) {.tray button {padding-inline:3px;font-size:14px}}
 select {border:0;border-radius:16px;background-color:var(--well)}
 /* Begin is the one golden thing on the page. The light only moves a transform, and rests after a minute. */
@@ -3063,3 +3025,46 @@ button.tile {align-items:flex-start;background:var(--lift);box-shadow:var(--rais
 .letter .strand {font:500 14px DM,sans-serif;color:var(--ac)}
 #shareStatus input {width:100%;min-height:48px;font:inherit;color:inherit}
 #letterLink, #shareToday {padding-left:14px;background:linear-gradient(var(--edge),var(--edge)) 0 50%/1px 16px no-repeat}
+/* The first minute */
+#discovery .questions .answer-list {grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#discovery .questions .answer-list button {min-height:52px;padding:8px 12px;gap:10px;font-size:15px;line-height:1.2}
+#discovery .questions h2 {font-size:20px}
+#discovery .trust {margin:4px auto 0;font-size:13px;line-height:1.5}
+#discovery .journey-actions .chip {margin-top:8px}
+#discovery .attune {overflow:hidden}
+#discovery .attune img {width:min(56vw,30dvh);animation:bloomIn .6s cubic-bezier(.2,.8,.3,1) both}
+#discovery .attune .ratio {font-size:20px;color:var(--ac);animation:ignite .3s .3s both}
+.blend {display:flex;justify-content:center;gap:12px}
+.blend span {padding:10px 18px;border-radius:16px;background:var(--lift);box-shadow:var(--raise);animation:meet .6s ease-in both}
+.blend span + span {--from:60px}
+@keyframes meet {from {transform:translateX(var(--from,-60px));opacity:1} 60% {opacity:1} to {transform:translateY(40px) scale(.4);opacity:0}}
+@keyframes bloomIn {from {transform:scale(.3);opacity:0} to {transform:none;opacity:1}}
+#discovery .match #ember img {animation:none;transition:transform 3.4s cubic-bezier(.3,.1,.3,1)}
+#discovery .match #ember.kindled img {transform:scale(1.18)}
+#discovery .match #emberReport {font-size:18px}
+#discovery .match .fine {white-space:normal}
+#discovery .invitation .routes {border:0;margin:0;padding:0}
+.uncounted #number, .uncounted #summary {visibility:hidden}
+#today .begin-row {align-items:center;margin-top:10px}
+#today .begin-row .primary {margin:0}
+.begin-row .round {flex:none;width:52px;height:52px}
+#views #hideCount {padding:0 18px}
+#discovery #ember {justify-self:center}
+/* While the breath runs there is only the guide. Pausing brings the choices back. */
+.running #views button:not(#hideCount), .running #views .blob {display:none}
+.running #views {justify-content:center}
+.running #identity, .running #settings {visibility:hidden}
+@media (orientation:landscape) and (max-height:540px) {
+  #today .begin-row {margin-top:4px}
+  #discovery .scene.questions {gap:4px 3vw;align-content:center}
+  #discovery .questions > div:first-child {grid-column:1/-1}
+  #discovery .questions > div:first-child p {display:none}
+  #discovery .questions .answer-list {gap:5px;margin-top:4px}
+  #discovery .questions .answer-list button {min-height:48px;padding:4px 10px;font-size:14px}
+  #discovery .questions > div {align-self:start}
+  #discovery .questions h1 {font-size:21px}
+  #discovery .questions h2 {font-size:17px}
+  #discovery .comfort .row {padding-block:0;min-height:48px}
+  #discovery .trust {font-size:12px;line-height:1.35}
+  #discovery .invitation .routes button {font-size:14px}
+}

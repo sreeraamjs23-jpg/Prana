@@ -99,7 +99,7 @@ export function suggest(answers: number[], manual: number, quiet: boolean) {
   }
 }
 
-// Keep the suggested reason and the ember sample out of the persisted record.
+// Keep the suggested reason and the breath timings out of the persisted record.
 export function restorePath(value: unknown) {
   const raw = value as Record<string, unknown> | null
   const v = raw?.version === 1 ? raw : {}
@@ -110,20 +110,31 @@ export function restorePath(value: unknown) {
     paced: v.paced === true,
     quiet: v.quiet === true,
     anchor: ['morning', 'evening', ...moments].find((name) => name === v.anchor) ?? null,
+    start: startOf(v.character, v.start),
     spark: typeof v.spark === 'string' && /^\d{4}-\d\d-\d\d$/.test(v.spark) ? v.spark : null,
   }
 }
-export class Ember {
-  private start: number | null = null
-  begin(now: number) {
-    this.start = now
-  }
-  cancel() {
-    this.start = null
-  }
-  finish(now: number) {
-    const ms = this.start === null ? 0 : now - this.start
-    this.cancel()
-    return Number.isFinite(ms) && ms >= 300 ? Math.round(ms / 100) / 10 : null
-  }
+/** Two breaths in and one out, in seconds. Null asks for another try. */
+export function matched(c: (typeof characters)[number], [first, out, second]: number[]): [number, number] | null {
+  const parts = [first, out, second]
+  if (!parts.every((n) => Number.isFinite(n) && n! >= 0.5 && n! <= 20)) return null
+  const [a, b] = c.counts
+  // The character keeps its shape. Only its length moves, and never past its own counts.
+  const scale = Math.min(1, Math.max(0.6, ((first! + second!) / 2 + out!) / (a + b)))
+  return [Math.max(2, half(a * scale)), Math.max(2, half(b * scale))]
+}
+const half = (n: number) => Math.round(n * 2) / 2
+/** The counts for a day of the first cycle. A matched start grows into the character's own in a week. */
+export function grown(c: (typeof characters)[number], start: readonly number[] | null, day: number): readonly [number, number] {
+  const [a, b] = c.counts
+  if (!start) return c.counts
+  const k = Math.min(1, Math.max(0, day - 1) / 7)
+  return [half(start[0]! + (a - start[0]!) * k), half(start[1]! + (b - start[1]!) * k)]
+}
+// Only rounded counts below the character's own are kept, never the timings behind them.
+function startOf(id: unknown, raw: unknown): [number, number] | null {
+  const c = characters.find((item) => item.id === id)
+  if (!c || !Array.isArray(raw) || raw.length !== 2) return null
+  const fits = raw.every((n, i) => typeof n === 'number' && n >= 2 && n * 2 === Math.round(n * 2) && n <= c.counts[i]!)
+  return fits && raw.join() !== c.counts.join() ? [raw[0], raw[1]] : null
 }

@@ -12,13 +12,13 @@ Help adults take a comfortable break between study, work and sleep. Start in sec
 2. **Breath Studio.** One player for guided or custom sessions. Bloom, Wave and Orb are views of the same session. Keep timing, sound, haptics, Sanskrit, light and accessibility choices together.
 3. **Explore.** The complete V1 library, including quick sessions and standalone techniques, free for every character. No login, streak or payment is needed.
 
-Home offers today’s practice, “Breathe now” and Explore. Show the next invitation, time estimate and “Change direction”. History sits in My Path. Settings opens as a sheet. Back from the full-screen player preserves position.
+Home offers one-tap Begin, a practice for the hour and Explore. Show the next invitation, time estimate and “Change direction”. History sits in My Path. Settings opens as a sheet. Back from the full-screen player preserves position.
 
 ## First use
 
-A two-second lotus and audio signature leads to an optional ember touch. Respect reduced motion, app mute and Android silent mode. Users choose **Find my character** or **Meet all six characters**. The quiz asks about a familiar response and a goal. The first adds a practice hint. The goal selects the portrait. Use a 2.6-second transition and never imply physiological sensing.
+An 800 ms lotus and sound that any touch ends leads to one screen: **Find my rhythm**, **Choose my character** or **Skip, breathe now**, with a trust line. Respect reduced motion, app mute and Android silent mode. Two taps on one sheet, a feeling and a goal, meet in a 650 ms reveal. The feeling adds a practice hint. The goal selects the portrait. Match my breath takes two breaths and only ever shortens the counts.
 
-Confirm on the reveal screen with Keep character or Try three breaths. Never save answers or the timed exhale. Offer pace and sound settings, the weekly plan and a different portrait. Keep the safety link visible. A trial offers one optional feeling, a private note and a choice of pace. Asking to place the widget and enabling reminders both require consent. A returning user can change character without losing history.
+Confirm on the reveal screen with Enter app or Take 3 breaths. Never save answers or breath timings. Offer pace and comfort settings, the weekly plan and a different portrait. Keep the safety link visible. A trial offers one optional feeling, a private note and a choice of pace. Asking to place the widget and enabling reminders both require consent. A returning user can change character without losing history.
 
 ## Six characters · one family of original portraits
 

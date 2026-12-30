@@ -1,4 +1,4 @@
-import { characters, rhythmIn } from './discovery.mts'
+import { characters, grown, rhythmIn } from './discovery.mts'
 const days = [
   'Meet your breath',
   'Find your seat',
@@ -191,12 +191,13 @@ const variations: Record<string, Mode> = {
   architect: 'natural',
   vessel: 'natural',
 }
-export function lesson(id: string, day: number, cycle = 1): Entry {
+export function lesson(id: string, day: number, cycle = 1, start: readonly number[] | null = null): Entry {
   const c = characters.find((item) => item.id === id)
   if (!c || !Number.isInteger(day) || day < 1 || day > 21) throw new RangeError('Unknown invitation')
   const now = rhythmIn(c, cycle)
-  // The first rhythm stays one tap away in every later cycle.
-  const paces = (cycle > 1 ? [now, c] : [c]).map(({ counts: [a, b] }) => [a, 0, b, 0])
+  const first = grown(c, start, day)
+  // The first rhythm stays one tap away in every later cycle, and the full one while a matched start grows.
+  const paces = (cycle > 1 ? [now.counts, c.counts] : first.join() === c.counts.join() ? [c.counts] : [first, c.counts]).map(([a, b]) => [a, 0, b, 0])
   return {
     id: 'day-' + day,
     day,

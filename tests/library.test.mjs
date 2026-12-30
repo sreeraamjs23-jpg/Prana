@@ -224,3 +224,9 @@ test('Hold-free mode removes every hold from every technique', () => {
       assert.equal(p.duration, item.minutes * 60)
     }
 })
+test('a matched start offers its own counts first and the full rhythm beside them', async () => {
+  const { lesson } = await import('../app/library.mts')
+  assert.deepEqual(lesson('spark', 1, 1, [2, 4]).paces, [[2, 0, 4, 0], [3, 0, 6, 0]])
+  assert.deepEqual(lesson('spark', 8, 1, [2, 4]).paces, [[3, 0, 6, 0]])
+  assert.deepEqual(lesson('spark', 1, 2, [2, 4]).paces, lesson('spark', 1, 2).paces)
+})

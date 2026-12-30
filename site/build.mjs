@@ -382,7 +382,7 @@ info(
   'Prāṇātma keeps your Android practice on your device. The website timer runs in your browser without saving your sessions.',
   `<p>Effective 21 December 2026 · Android app and pranatma.com</p>
   <h2>What stays on your phone?</h2>
-  <p>Prāṇātma works offline without an account. Your character, practice preferences, custom rhythms, sound, vibration and visual settings help the app remember your choices. The quiz and optional touch timer help suggest a starting practice. Individual answers and exhale timings are discarded after discovery.</p>
+  <p>Prāṇātma works offline without an account. Your character, practice preferences, custom rhythms, sound, vibration and visual settings help the app remember your choices. The two quick questions and optional breath matching help suggest a starting practice. Individual answers and breath timings are discarded after discovery. If you match your breath, the app keeps two rounded starting counts.</p>
   <p>History stores the practice, source, date, duration, breath count, rhythm and any feelings or reflections you enter. Completed lessons and practice dates determine your 21-day progress, weekly guidance, palettes, shields and Constellation Cup. Records have no automatic expiry. Anyone who can unlock your phone may see them.</p>
   <h2>Permissions and device access</h2>
   <p>The Android app has no internet permission. It does not send us your practice or health information, access Health Connect, or request your camera, microphone, contacts or location. It uses no advertising ID, ads, analytics SDK or cloud backup. We do not sell personal data.</p>

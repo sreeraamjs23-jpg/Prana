@@ -49,6 +49,7 @@ const initialSettings = {
   sanskrit: false,
   holdFree: false,
   gentle: false,
+  hideCount: false,
   reduce: false,
   view: 'bloom',
   card: 'dusk',
@@ -60,7 +61,7 @@ const initialSettings = {
 const settings = { ...initialSettings }
 const playable = (c) => (settings.holdFree ? holdFree(c) : c)
 const rhythmPlan = (c) => buildPlan(playable(c))
-for (const key of ['eyes', 'muted', 'haptic', 'pan', 'sanskrit', 'reduce', 'bell', 'holdFree', 'gentle']) {
+for (const key of ['eyes', 'muted', 'haptic', 'pan', 'sanskrit', 'reduce', 'bell', 'holdFree', 'gentle', 'hideCount']) {
   if (typeof stored[key] === 'boolean') settings[key] = stored[key]
 }
 // Null follows the length of the session.
@@ -991,6 +992,14 @@ function updateChips() {
   $('letGo').hidden = !counted
   const step = counted && plan.phases[position(plan, session.timer.elapsed / 1000)]
   $('stepDown').hidden = !step || step.kind === 4 || !stepDown(step.pattern || plan.pattern)
+  $('hideCount').hidden = !session || session.timer.paused || session.trial || session.free || session.own || plan.mode === 'natural'
+  content('hideCount', settings.hideCount ? 'Show count' : 'Hide count')
+  document.body.classList.toggle('uncounted', !!session && settings.hideCount)
+}
+$('hideCount').onclick = () => {
+  settings.hideCount = !settings.hideCount
+  save('preferences', settings)
+  updateChips()
 }
 $('stepDown').onclick = () => {
   const now = performance.now()
@@ -1039,6 +1048,7 @@ function updateControls() {
   $('picker').disabled = !!session
   $('identity').disabled = !!session
   document.body.classList.toggle('immersive', !!session)
+  document.body.classList.toggle('running', !!running)
   updateChips()
   document.body.classList.toggle('scheduled', !!session?.entry)
   $('pathCard').disabled = !!session

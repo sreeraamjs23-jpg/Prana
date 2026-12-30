@@ -10,7 +10,7 @@ function softTap(turn = false) {
 }
 const CHIMES = {
   start: [[110,0,.24,1.8,.16],[110.7,0,.28,1.75,.08],[220,0,.23,1.4,.05],[659.26,.4,.075,1.4,.095],[989,.4,.08,1.2,.04],[1819,.4,.07,.8,.015]],
-  rise: [220,330,440,659.26,880].map((hz,i)=>[hz,i*.47,.32,2.65-i*.47,.055]),
+  rise: [220,330,440,659.26,880].map((hz,i)=>[hz,i*.12,.1,1.5-i*.12,.055]),
   bell: [[293.66,0,.02,2.6,.09],[295.1,0,.03,2.4,.05],[810.5,0,.015,1.5,.022]],
   award: [[293.66,.3,.02,3,.08],[440,.46,.02,2.8,.06],[587.33,.62,.02,2.6,.055],[880,.8,.03,2.3,.035],[1174.66,1,.04,2,.018]],
   tap: [[880,0,.014,.46,.055],[1320,0,.012,.32,.018]],
@@ -67,22 +67,21 @@ function beginRitual() {
   document.body.append(scene)
   scene.oncancel = e => e.preventDefault()
   scene.showModal()
-  const end = () => { scene.close(); scene.remove(); matchBars() }
-  scene.onpointerdown = e => {
-    if (!e.isPrimary) return
+  const end = () => {
+    if (!scene.isConnected) return
+    scene.close()
+    scene.remove()
+    matchBars()
+  }
+  // It never stands between a person and their breath. Any touch or key opens the app.
+  scene.onpointerdown = scene.onkeydown = () => {
     softTap()
-    if (context?.state !== 'running') shimmer('tap')
-    if (reduced()) return
-    const drop = document.createElement('i')
-    drop.style.left = e.clientX + 'px'
-    drop.style.top = e.clientY + 'px'
-    drop.onanimationend = () => drop.remove()
-    scene.append(drop)
+    end()
   }
   if (!reduced()) {
     shimmer('start')
-    setTimeout(() => { if (scene.open && audible()) softTap() },475)
+    setTimeout(() => { if (scene.open && audible()) softTap() },300)
   }
-  setTimeout(end, reduced() ? 420 : 2000)
+  setTimeout(end, reduced() ? 300 : 800)
 }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) hush() })

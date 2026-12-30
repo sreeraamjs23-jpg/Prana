@@ -23,7 +23,7 @@ Use a current browser or up-to-date Android System WebView. The app bundles both
 
 ## Character Discovery
 
-Choose **Find my character** to answer two questions, or browse all six portraits directly. Confirm your choice on the reveal screen to start. To change it later, tap the brand or your portrait.
+Choose **Find my rhythm** for two quick taps on one screen, **Choose my character** to browse all six, or **Skip, breathe now** for a guided minute. On the reveal, **Match my breath** follows two of your own breaths and starts the counts near them. They grow into the character’s full rhythm within a week. **Take 3 breaths** begins. To change it later, tap the brand or your portrait.
 
 The ember records only the time between touch and release or two taps. Cancelling, leaving the screen or switching apps discards it. Your intention selects the suggested character, with the first prompt as a fallback. You can override it. The app saves no individual answers or ember samples. Your preferred daily time is saved for My Path.
 
@@ -39,7 +39,7 @@ The Sanskrit words paired with each portrait are creative associations. They hav
 
 After your practice, tap Add a private reflection and save up to 400 characters in Journey. After day 21, Today rotates through seven short guides. Use Settings → Widget & daily reminders to add Quick Breath or choose local reminders around 8 am, 1 pm and 8 pm. Android controls widget placement and delivery.
 
-My Path opens on Today. Choose **21 days** to see a week at a time, or **Journey** for your totals, a 28-day calendar, your quiet pattern, a short Sunday letter and every past session. Near an hour you often practise, Today offers your usual technique in one tap. The clock next to Begin sets your daily ritual. Explore separates Quick breaks and Techniques. Swipe sideways between these views or tap their names. Swipe on the bottom bar to switch main tabs while idle. Drag down on a sheet heading to dismiss it, or use Close. Sound, vibration and display settings have their own groups.
+My Path opens on Today. Choose **21 days** to see a week at a time, or **Journey** for your totals, a 28-day calendar, your quiet pattern, a short Sunday letter and every past session. Near an hour you often practise, Today offers your usual technique in one tap. **Begin** starts at once with your usual length. The button beside it changes length and options. **Time & ritual** sets your daily moment. During a session, **Hide count** leaves only the guide. Pause to change the view or settings. Explore separates Quick breaks and Techniques. Swipe sideways between these views or tap their names. Swipe on the bottom bar to switch main tabs while idle. Drag down on a sheet heading to dismiss it, or use Close. Sound, vibration and display settings have their own groups.
 
 For a private release check, read [Release review](RELEASE_REVIEW.md) and [Pilot guide](PILOT.md). The blank observation template contains no participant data.
 

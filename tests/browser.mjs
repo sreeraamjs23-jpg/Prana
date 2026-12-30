@@ -226,7 +226,7 @@ test('peak glow fades before the canvas edge and controls fit a small rotated ph
     window.frame(4000)
     const canvas = document.getElementById('bloom')
     const edge = canvas.getContext('2d').getImageData(0, 0, canvas.width, 1).data
-    const controls = [...document.querySelectorAll('#views button,.controls button')]
+    const controls = [...document.querySelectorAll('#hideCount,.controls button')]
     return [
       Math.max(...edge.filter((_, i) => i % 4 === 3)),
       ...controls
@@ -443,32 +443,58 @@ test('touch targets, count and long side cues fit small, rotated and tablet scre
   }
 })
 
-test('discovery ember measures an intentional press and cancels on interruption', async (t) => {
+test('discovery matches two breaths by hand or tap, asks again after a slip and keeps only the counts', async (t) => {
   const p = await open(t, { fresh: true, android: true })
-  assert.equal(await p.locator('#discovery').isVisible(), true)
   const result = await p.evaluate(() => {
     const click = (id) => document.getElementById(id).click()
     const report = () => document.getElementById('emberReport').textContent
-    click('mark')
-    window.frame(60)
+    click('browse')
+    document.querySelector('[data-character]').click()
+    click('matchBreath')
+    const first = report()
+    for (const ms of [60, 60, 60]) { click('mark'); window.frame(ms) }
     click('mark')
     const slip = report()
     click('mark')
-    window.frame(3200)
+    window.frame(1500)
     window.pausePractice()
-    const cancel = report()
-    click('mark')
-    window.frame(4210)
-    click('mark')
-    const marked = report()
-    click('find')
-    window.handleBack()
-    return [slip, cancel, marked, report(), window.pulses, JSON.stringify(localStorage)]
+    const cancelled = report()
+    const ember = document.getElementById('ember')
+    ember.setPointerCapture = () => {}
+    const touch = (type) => ember.dispatchEvent(new PointerEvent(type, { isPrimary: true, button: 0, pointerId: 1 }))
+    for (const [type, ms] of [['pointerdown', 1700], ['pointerup', 3300], ['pointerdown', 1700]]) { touch(type); window.frame(ms) }
+    touch('pointerup')
+    const card = document.getElementById('discovery').textContent
+    click('trial')
+    window.frame(0)
+    const count = document.getElementById('number').textContent
+    window.frame(18000)
+    return [first, slip, cancelled, card, count, document.getElementById('discovery').open, JSON.stringify(localStorage)]
   })
-  assert.doesNotMatch(result[0] + result[1] + result[3], /seconds/)
-  assert.match(result[2], /4.2 seconds/)
-  assert.equal(result[4].length, 6)
-  assert.doesNotMatch(result[5], /4\.2|4210|answers/)
+  assert.equal(result[0], 'Hold as you breathe in')
+  assert.match(result[1], /very quick/)
+  assert.equal(result[2], result[0])
+  assert.match(result[3], /2s in · 3.5s out · 16.5 sec/)
+  assert.match(result[3], /Grows to 3 · 6 in a week/)
+  assert.deepEqual(result.slice(4, 6), ['2', true])
+  assert.match(result[6], /"start\\":\[2,3.5\]/)
+  assert.doesNotMatch(result[6], /1700|3300|1\.7|answers|Tense/)
+})
+test('discovery lets someone skip straight to breathing without a profile', async (t) => {
+  const p = await open(t, { fresh: true })
+  const result = await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    const trust = document.querySelector('.trust').textContent
+    click('breatheNow')
+    window.frame(0)
+    const first = document.getElementById('phase').textContent
+    window.frame(60000)
+    click('done')
+    return [trust, first, document.getElementById('discovery').open, JSON.parse(localStorage.path).character,
+      JSON.parse(localStorage.sessions).length, document.querySelectorAll('#today .begin').length]
+  })
+  assert.match(result[0], /No account needed.*Stop anytime/)
+  assert.deepEqual(result.slice(1), ['Inhale', false, null, 1, 1])
 })
 test('discovery enforces confirmation on deep links, Back and reload, including direct picks',async t => {
   const p = await open(t,{fresh:true,hash:'#explore'})
@@ -481,7 +507,7 @@ test('discovery enforces confirmation on deep links, Back and reload, including 
     const cards = document.querySelectorAll('[data-character]')
     cards[4].click()
     click('changeComfort')
-    document.querySelector('[data-answer="1"]').click()
+    document.querySelector('[data-pace="1"]').click()
     const name = document.getElementById('journeyTitle').textContent
     return [gate,cards.length,name,localStorage.getItem('path')]
   })
@@ -489,15 +515,17 @@ test('discovery enforces confirmation on deep links, Back and reload, including 
   await p.reload()
   assert.ok(await p.locator('#find').isVisible())
 })
-test('splash opens with a lotus and responds to touch',async t => {
+test('the opening is short and any touch ends it at once',async t => {
   const p=await open(t,{fresh:true,splash:true,android:true})
   const state=await p.evaluate(()=>{
     const scene=document.getElementById('arrival')
+    const petals=scene.querySelectorAll('.petals path').length
     scene.dispatchEvent(new PointerEvent('pointerdown',{isPrimary:true}))
-    return [scene.open,scene.querySelectorAll('.petals path').length,!!scene.querySelector('i'),window.pulses.length]
+    return [petals,!!document.getElementById('arrival'),window.pulses.length,document.getElementById('discovery').open]
   })
-  assert.deepEqual(state,[true,5,true,1])
-  await p.waitForSelector('#arrival',{state:'detached',timeout:4000})
+  assert.deepEqual(state,[5,false,1,true])
+  await p.reload()
+  await p.waitForSelector('#arrival',{state:'detached',timeout:1500})
 })
 test('discovery gives a reason, three real cycles, a single Spark and one check-in', async (t) => {
   const p = await open(t, { fresh: true })
@@ -505,8 +533,9 @@ test('discovery gives a reason, three real cycles, a single Spark and one check-
     const click = (id) => document.getElementById(id).click()
     const text = (id) => document.getElementById(id).textContent
     click('find')
-    for (const i of [1, 0]) document.querySelectorAll('[data-answer]')[i].click()
-    window.frame(2600)
+    document.querySelector('[data-answer="1"]').click()
+    document.querySelector('[data-goal="0"]').click()
+    window.frame(700)
     const card = text('discovery')
     click('trial')
     const steps = []
@@ -530,7 +559,7 @@ test('discovery gives a reason, three real cycles, a single Spark and one check-
     }
   })
   assert.match(result.card, /Agni/)
-  assert.match(result.card, /Switch off/)
+  assert.match(result.card, /You feel tired and want to switch off/)
   assert.match(result.card, /Sit tall/)
   assert.match(result.card, /27 sec/)
   assert.deepEqual(result.steps, [
@@ -563,7 +592,7 @@ test('discovery own pace ignores the timer and never grants credit for stopping 
     click('browse')
     document.querySelector('[data-character]').click()
     click('changeComfort')
-    document.querySelector('[data-answer="1"]').click()
+    document.querySelector('[data-pace="1"]').click()
     window.pulses = []
     click('trial')
     const phase = document.getElementById('phase').textContent
@@ -588,11 +617,12 @@ test('discovery quiet practice suppresses sound and humming across settings and 
   const result = await p.evaluate(() => {
     const click = (id) => document.getElementById(id).click()
     click('find')
-    for (const i of [3,3]) document.querySelectorAll('[data-answer]')[i].click()
-    window.frame(2600)
+    document.querySelector('[data-answer="3"]').click()
+    document.querySelector('[data-goal="3"]').click()
+    window.frame(700)
     click('changeComfort')
     click('quietChoice')
-    document.querySelector('[data-answer]').click()
+    document.querySelector('[data-pace]').click()
     click('keepCharacter')
     click('picker')
     document.querySelectorAll('#choices .preset')[2].click()
@@ -614,7 +644,6 @@ test('discovery offers a real Back action and restores the manual choice after a
     const click=id=>document.getElementById(id).click()
     click('find')
     document.querySelector('[data-answer]').click()
-    click('backStep')
     const focus=document.activeElement.id
     const chosen=document.querySelector('[data-answer]').getAttribute('aria-pressed')
     click('backStep')
@@ -649,8 +678,9 @@ test('discovery every intention reaches its own three-breath duration without ch
         click('retake')
       }
       click('find')
-      ;[1, i].forEach((j) => document.querySelectorAll('[data-answer]')[j].click())
-      window.frame(2600)
+      document.querySelector('[data-answer]').click()
+      document.querySelectorAll('[data-goal]')[i].click()
+      window.frame(700)
       click('trial')
       window.frame([27000, 24000, 18000, 30000, 33000, 36000][i] - 1)
       if (document.getElementById('discovery').open) throw Error('trial ended early')
@@ -720,7 +750,7 @@ test('path home migrates Spark, pauses and resumes a shortened lesson and protec
     const click = (id) => document.getElementById(id).click()
     const text = (id) => document.getElementById(id).textContent
     const before = localStorage.rhythm
-    click('planDay')
+    click('planOptions')
     click('minute1')
     click('beginPlan')
     const start = text('phase')
@@ -734,7 +764,7 @@ test('path home migrates Spark, pauses and resumes a shortened lesson and protec
     const receipt = text('details')
     click('done')
     const home = text('today')
-    click('planDay')
+    click('planOptions')
     click('minute1')
     click('beginPlan')
     window.frame(60000)
@@ -755,7 +785,7 @@ test('explore opens after discovery, no hidden content, own pace and quiet time 
     click('browse')
     document.querySelector('[data-character]').click()
     click('changeComfort')
-    document.querySelector('[data-answer="1"]').click()
+    document.querySelector('[data-pace="1"]').click()
     click('keepCharacter')
     document.querySelector('[data-tab=explore]').click()
     window.pulses = []
@@ -786,7 +816,7 @@ test('path alternatives, switching to own pace and ending early leave no complet
   })
   const result = await p.evaluate(() => {
     const click = (id) => document.getElementById(id).click()
-    click('planDay')
+    click('planOptions')
     click('variation')
     const settle = document.getElementById('settle')
     settle.value = 0
@@ -885,7 +915,7 @@ test('path invitation is local, anonymous and previewed before any export', asyn
       value: async (payload) => window.shares.push([payload.text, payload.url, payload.files[0].type]),
     })
     const click = (id) => document.getElementById(id).click()
-    click('planDay')
+    click('planOptions')
     click('minute1')
     click('beginPlan')
     window.frame(60000)
@@ -1164,7 +1194,7 @@ test('compact session plans keep safety visible and all Today buttons clear of n
       const visible = Array.from(el('today').querySelectorAll('button')).every(
         (b) => b.getBoundingClientRect().bottom <= Math.min(el('practice').getBoundingClientRect().bottom, innerWidth < innerHeight ? document.querySelector('nav').getBoundingClientRect().top : innerHeight) + 1,
       )
-      el('planDay').click()
+      el('planOptions').click()
       const out = [
         visible,
         el('settle').getClientRects().length,
@@ -1183,8 +1213,9 @@ test('compact reveal keeps the trial in reach and the weekly plan optional, with
   const r = await p.evaluate(() => {
     const el = (id) => document.getElementById(id)
     el('find').click()
-    for (const i of [0, 2]) document.querySelectorAll('[data-answer]')[i].click()
-    window.frame(2600)
+    document.querySelector('[data-answer="0"]').click()
+    document.querySelector('[data-goal="2"]').click()
+    window.frame(700)
     const out = [
       el('trial').getBoundingClientRect().bottom <= innerHeight,
       !!el('previewWeeks'),
@@ -1200,7 +1231,7 @@ test('pages refresh after a change of local day without skipping lessons', async
   const p = await returning(t)
   const result = await p.evaluate(() => {
     const el = (id) => document.getElementById(id)
-    el('planDay').click()
+    el('planOptions').click()
     el('minute1').click()
     el('beginPlan').click()
     window.frame(60000)
@@ -1277,7 +1308,7 @@ test('revision feedback links to the right path and Explore sessions without adv
   const p = await returning(t)
   const state = await p.evaluate(() => {
     const click = (id) => document.getElementById(id).click()
-    click('planDay')
+    click('planOptions')
     click('minute1')
     click('beginPlan')
     window.frame(60000)
@@ -1434,7 +1465,7 @@ test('wellness disclosure and public privacy policy appear at entry and in Setti
   }
 })
 
-test('daily setup keeps onboarding open until widget choice and saves only selected times', async (t) => {
+test('reminders and the widget wait for a first practice, then save only selected times', async (t) => {
   const p = await open(t, { fresh: true })
   const state = await p.evaluate(() => {
     const calls = []
@@ -1443,16 +1474,20 @@ test('daily setup keeps onboarding open until widget choice and saves only selec
     click('browse')
     document.querySelector('[data-character]').click()
     click('keepCharacter')
-    if (!document.getElementById('dailySetup')?.open) return false
+    const early = [!!document.getElementById('dailySetup')?.open, !!document.getElementById('remind')]
+    click('planDay')
+    window.frame(300000)
+    click('done')
+    if (document.getElementById('sheet').open) click('dismiss')
+    click('remind')
     click('pinBreath')
-    const blocked = document.getElementById('discovery').open
     click('laterWidget')
     click('return0')
     click('return2')
     click('saveReturns')
-    return [blocked, calls, document.getElementById('discovery').open]
+    return [early, calls, !!document.getElementById('remind')]
   })
-  assert.deepEqual(state, [true, [-1, 5], false])
+  assert.deepEqual(state, [[false, false], [-1, 5], false])
 })
 
 test('daily reflections survive reload as text and a finished path offers a guided week', async (t) => {
@@ -1463,7 +1498,7 @@ test('daily reflections survive reload as text and a finished path offers a guid
   assert.equal(await p.locator('#continueWeek').count(), 1)
   await p.evaluate(() => {
     const click = (id) => document.getElementById(id).click()
-    click('continueWeek')
+    click('planOptions')
     click('beginPlan')
     window.frame(600000)
   })
@@ -1475,19 +1510,24 @@ test('daily reflections survive reload as text and a finished path offers a guid
   assert.match(await p.locator('#history').innerText(), /softened <b>today<\/b>/)
   assert.equal(await p.evaluate(() => JSON.parse(localStorage.path).lessons.length), 21)
 })
-test('first use requires explicit confirmation after two choices and attunement',async t=>{
+test('first use shows both choices becoming a character, then waits for a person',async t=>{
   const p=await open(t,{fresh:true})
-  assert.equal(await p.locator('#skipDiscovery,#skipQuestion,#exploreNow,#breatheNow').count(),0)
+  assert.equal(await p.locator('#skipDiscovery,#skipQuestion,#exploreNow').count(),0)
   const result=await p.evaluate(()=>{
     const click=id=>document.getElementById(id).click()
     click('find')
-    for(const i of [0,1])document.querySelectorAll('[data-answer]')[i].click()
-    const stages=[0,900,900,800].map(delay=>{window.frame(delay);return document.getElementById('journeyTitle').textContent})
+    document.querySelector('[data-answer="0"]').click()
+    document.querySelector('[data-goal="1"]').click()
+    const blend=document.querySelector('.blend').textContent
+    window.frame(0)
+    const early=!!document.getElementById('trial')
+    window.frame(700)
+    const stages=[blend,early,!!document.getElementById('trial'),document.getElementById('journeyTitle').textContent]
     const before=localStorage.hasSelectedCharacter
     click('keepCharacter')
     return [stages,before,localStorage.hasSelectedCharacter]
   })
-  assert.deepEqual(result,[['Listening to your rhythm...','Attuning your breath...','Revealing your archetype...','Sūrya'],undefined,'true'])
+  assert.deepEqual(result,[['TenseWake up gently',false,true,'Sūrya'],undefined,'true'])
 })
 
 test('gold classics show settle, both hold phases, own pace and no session navigation',async t=>{
@@ -1526,7 +1566,7 @@ test('a session goes on while the app is out of sight and follows the controls o
   const r = await p.evaluate(() => {
     const el = (id) => document.getElementById(id)
     const out = []
-    el('planDay').click()
+    el('planOptions').click()
     el('beginPlan').click()
     const first = window.phone.calls.at(-1)
     out.push([first.title, first.length, first.running, first.cues.split('\n').slice(0, 3)])
@@ -1626,7 +1666,7 @@ test('no button is an outlined pill, and Begin carries a golden light that motio
     const glow = (id) => getComputedStyle(el(id), '::before').animationName
     scan('today')
     const today = glow('planDay')
-    el('planDay').click()
+    el('planOptions').click()
     for (const d of el('details').querySelectorAll('details')) d.open = true
     scan('lesson')
     const lesson = glow('beginPlan')
@@ -1687,13 +1727,20 @@ test('short screens fit welcome, both questions, attunement, reveal and the quic
       }
       measure()
       click('find')
-      for (const n of [0,2]) {
+      measure()
+      document.querySelector('[data-answer="0"]').click()
+    document.querySelector('[data-goal="2"]').click()
+      measure()
+      window.frame(700)
+      measure()
+      for (const [open,close] of [['matchBreath','backStep'],['changeComfort','backStep']]) {
+        click(open)
         measure()
-        document.querySelectorAll('[data-answer]')[n].click()
+        click(close)
       }
+      document.getElementById('another').click()
       measure()
-      window.frame(2600)
-      measure()
+      click('backStep')
       click('trial')
       window.frame(24000)
       measure()
@@ -1708,7 +1755,7 @@ test('one tap opens the Android share sheet and never exports notes or feelings'
     window.exports=[]
     window.Android={exportCard:(src,text,save)=>window.exports.push([src.startsWith('data:image/png;base64,'),text,save])}
     const click=id=>document.getElementById(id).click()
-    click('planDay')
+    click('planOptions')
     click('minute1')
     click('beginPlan')
     window.frame(60000)
@@ -1740,6 +1787,11 @@ test('reminder setup previews the selected scene and saves three local wall cloc
     click('browse')
     document.querySelector('[data-character]').click()
     click('keepCharacter')
+    click('planDay')
+    window.frame(300000)
+    click('done')
+    if (document.getElementById('sheet').open) click('dismiss')
+    click('remind')
     const widget=document.querySelector('.widgetSample img').getAttribute('src')
     click('laterWidget')
     click('return2')
@@ -1761,7 +1813,7 @@ test('shield shelf rewards each course day, keeps the trophy across repeats and 
     const before=document.querySelectorAll('[data-shield]:enabled').length
     click('dismiss')
     click('showToday')
-    click('planDay')
+    click('planOptions')
     click('minute1')
     click('beginPlan')
     window.frame(60000)
@@ -1895,7 +1947,7 @@ test('settling can be skipped and the closing rest can end early, both with full
   const r = await p.evaluate(() => {
     const el = (id) => document.getElementById(id)
     const state = () => [el('phase').textContent, el('skipStep').hidden ? '' : el('skipStep').textContent, el('letGo').hidden]
-    el('planDay').click()
+    el('planOptions').click()
     el('minute1').click()
     el('beginPlan').click()
     const settle = state()
@@ -1925,7 +1977,7 @@ test('settling can be skipped and the closing rest can end early, both with full
 test('chosen settle and closing times persist, reset and survive malformed storage', async (t) => {
   const p = await returning(t)
   const pick = () => p.evaluate(() => {
-    document.getElementById('planDay').click()
+    document.getElementById('planOptions').click()
     const read = ['settle', 'closing'].map((id) => document.getElementById(id).value)
     for (const [id, value] of [['settle', 12], ['closing', 20]]) {
       const input = document.getElementById(id)
@@ -1957,7 +2009,7 @@ test('a soft bell opens and closes a lesson, and never sounds in quiet practice'
       const original = shimmer
       shimmer = (name) => { seen.push(name); return original(name) }
       const el = (id) => document.getElementById(id)
-      el('planDay').click()
+      el('planOptions').click()
       el('minute1').click()
       el('beginPlan').click()
       window.frame(5000)
@@ -1984,7 +2036,7 @@ test('settling and closing controls fit small, rotated and enlarged screens', as
         el('skipStep').getBoundingClientRect().top >= el('visual').getBoundingClientRect().top &&
         el('skipStep').getBoundingClientRect().bottom <= el('summary').getBoundingClientRect().top &&
         el('summary').getBoundingClientRect().bottom <= el('toggle').getBoundingClientRect().top
-      el('planDay').click()
+      el('planOptions').click()
       document.querySelector('[data-minutes="5"]').click()
       el('beginPlan').click()
       const settle = check()
@@ -2023,7 +2075,7 @@ test('each phase, set and finish has its own touch, silent in quiet practice and
   const p = await returning(t, { character: 'giant' })
   const lesson = await p.evaluate(() => {
     window.Android = { pulse: (name) => { window.pulses.push(name) } }
-    document.getElementById('planDay').click()
+    document.getElementById('planOptions').click()
     document.getElementById('minute1').click()
     document.getElementById('beginPlan').click()
     window.frame(52000)
@@ -2114,7 +2166,7 @@ test('dusk never changes the light in the middle of a session', async (t) => {
   const r = await p.evaluate(() => {
     const el = (id) => document.getElementById(id)
     const light = () => document.documentElement.classList.contains('light')
-    el('planDay').click()
+    el('planOptions').click()
     el('beginPlan').click()
     window.frame(6000)
     window.hour = 18
@@ -2139,7 +2191,7 @@ test('system bar icons follow what is on screen, once per change', async (t) => 
   const r = await p.evaluate(() => {
     const el = (id) => document.getElementById(id)
     window.chrome_ = []
-    el('planDay').click()
+    el('planOptions').click()
     el('beginPlan').click()
     window.frame(6000)
     el('night').click()
@@ -2178,8 +2230,8 @@ test('controls stay clear of notches, gesture bars and side cutouts, while the l
       if (mark.right > menu.left && mark.bottom > menu.top) out.push('brand under the menu ' + mark.right + ' ' + menu.left)
       check('studio', ['audio', 'settings', 'toggle', 'adjust', ...tabs()])
       open('practice')
-      check('today', ['settings', 'planDay', ...tabs()])
-      el('planDay').click()
+      check('today', ['settings', 'planOptions', ...tabs()])
+      el('planOptions').click()
       check('sheet', ['dismiss'])
       el('beginPlan').click()
       check('session', ['settings', 'toggle', 'adjust', 'skipStep'])
@@ -2612,7 +2664,7 @@ test('a deeper lesson is chosen each time, warns first, and Hold-free mode remov
     const out = []
     document.querySelector('[data-tab=practice]').click()
     out.push(el('changeDirection').textContent.includes('3 · 6'))
-    el('planDay').click()
+    el('planOptions').click()
     out.push(el('deeper').checked, el('holdNote').hidden, el('outline').textContent.includes('3s in · 6s out'))
     el('deeper').click()
     out.push(el('holdNote').hidden, el('outline').textContent.includes('3 · 2 · 6'))
@@ -2625,13 +2677,13 @@ test('a deeper lesson is chosen each time, warns first, and Hold-free mode remov
     window.frame(3100)
     out.push(el('phase').textContent)
     el('adjust').click()
-    el('planDay').click()
+    el('planOptions').click()
     out.push(el('deeper').checked)
     el('dismiss').click()
     el('settings').click()
     el('holdFree').click()
     el('dismiss').click()
-    el('planDay').click()
+    el('planOptions').click()
     out.push(!!el('deeper'))
     el('dismiss').click()
     document.querySelector('[data-tab=sanctuary]').click()
@@ -2674,13 +2726,13 @@ test('a repeated path breathes a little longer, and the first rhythm stays one t
     el('confirmRepeat').click()
     const path = JSON.parse(localStorage.path)
     out.push(path.completed.map((c) => [c.cycle, c.character]), document.querySelector('.path-image .eyebrow').textContent)
-    el('planDay').click()
+    el('planOptions').click()
     out.push(el('outline').textContent.includes('3.5s in · 7s out'), el('deeper').checked)
     document.querySelector('[data-pace="1"]').click()
     out.push(el('outline').textContent.includes('3s in · 6s out'))
     el('dismiss').click()
     out.push(document.querySelector('.change .ratio').textContent)
-    el('planDay').click()
+    el('planOptions').click()
     out.push(document.querySelector('[data-pace="1"]').getAttribute('aria-pressed'))
     return out
   })
@@ -2699,7 +2751,7 @@ test('a travel pause keeps the place, quiets reminders and ends when someone ret
     el('restDays').dispatchEvent(new Event('input'))
     out.push(el('restDaysTime').textContent.startsWith('5 days'))
     el('saveRitual').click()
-    out.push(window.told.at(-1), /Resting until/.test(el('today').textContent), /shields? and place are safe/.test(el('today').textContent), !!el('planDay'))
+    out.push(window.told.at(-1), /Resting until/.test(el('today').textContent), /shields? and place are safe/.test(el('today').textContent), !!el('planOptions'))
     el('endRest').click()
     out.push(window.told.at(-1), JSON.parse(localStorage.path).rest, JSON.parse(localStorage.path).lessons.length)
     out.push(JSON.parse(localStorage.path).anchor === 'tea')
@@ -2747,7 +2799,7 @@ test('leaving a lesson early is met kindly and keeps its place', async (t) => {
   const p = await returning(t)
   const r = await p.evaluate(() => {
     const el = (id) => document.getElementById(id)
-    el('planDay').click()
+    el('planOptions').click()
     el('beginPlan').click()
     window.frame(20000)
     el('adjust').click()
@@ -2791,12 +2843,13 @@ test('a counted session saves its breaths, and letting go of the count claims no
   const p = await returning(t)
   const saved = await p.evaluate(() => {
     const click = (id) => document.getElementById(id).click()
-    click('planDay'); click('minute1'); click('beginPlan')
+    click('planOptions'); click('minute1'); click('beginPlan')
     window.frame(60000)
     click('dismiss')
-    click('breatheHere')
+    click('planDay')
     window.frame(20000)
-    click('completeFree')
+    click('letGo')
+    window.frame(300000)
     return JSON.parse(localStorage.sessions).map((r) => r.breaths)
   })
   assert.equal(saved[0], undefined)
@@ -2829,4 +2882,29 @@ test('history exports as JSON through Android and only after a clear choice', as
   assert.equal(data.sessions[0].note, 'mine')
   assert.equal(data.path.character, 'spark')
   assert.equal(data.path.receipts, undefined)
+})
+test('Begin on Today starts at once, options stay beside it, and the hour offers a practice', async (t) => {
+  const p = await returning(t, { start: [2, 4] })
+  await hour(p, 13)
+  await p.reload()
+  const r = await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    const text = (id) => document.getElementById(id).textContent
+    const today = [document.querySelector('.change .ratio').textContent, text('breatheHere')]
+    click('planOptions')
+    const paces = [...document.querySelectorAll('[data-pace]')].map((b) => b.textContent)
+    document.querySelectorAll('[data-pace]')[1].click()
+    const full = JSON.parse(localStorage.path).start
+    document.querySelectorAll('[data-pace]')[0].click()
+    const back = JSON.parse(localStorage.path).start
+    click('dismiss')
+    click('planDay')
+    window.frame(6000)
+    const running = [text('phase'), document.getElementById('sheet').open]
+    click('hideCount')
+    const hidden = [getComputedStyle(document.getElementById('number')).visibility, getComputedStyle(document.getElementById('phase')).visibility, text('hideCount')]
+    click('adjust')
+    return [today, paces, full, back, running, hidden, JSON.parse(localStorage.preferences).hideCount]
+  })
+  assert.deepEqual(r, [['2 · 4.5', 'Midday reset'], ['2 · 4.5', '3 · 6'], null, [2, 4], ['Inhale', false], ['hidden', 'visible', 'Show count'], true])
 })
