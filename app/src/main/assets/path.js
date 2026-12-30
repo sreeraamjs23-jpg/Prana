@@ -8,7 +8,7 @@ const trail = (() => {
   const lookup = (id) => catalogue.find((item) => item.id === id)
   function describe(item) {
     if (pathChoice.quiet && item.mode === 'sound')
-      return { ...item, prompt: 'Quiet practice is on. Let each breath leave softly and imagine the sound.' }
+      return { ...item, prompt: 'Quiet practice is on. Let each breath leave softly, and only imagine the sound.' }
     if (pathChoice.quiet && item.mode === 'hum')
       return {
         ...item,
@@ -16,7 +16,7 @@ const trail = (() => {
         prompt: 'Quiet practice is on. Let the breath leave softly, without humming.',
       }
     if (pathChoice.quiet && item.variation === 'hum' && item.day === 9)
-      return { ...item, prompt: 'Let your shoulders soften with a quiet exhale.' }
+      return { ...item, prompt: 'Let each breath out be long, slow and silent.' }
     return item
   }
   const character = () => characters.find((c) => c.id === pathChoice.character)
@@ -107,13 +107,13 @@ const trail = (() => {
     const weekday = new Date().getDay()
     const next = weekly()
     const intentions = [
-      'Set aside the week. Let your eyes rest.',
-      'Start with an easy, even breath.',
-      'Pause between tasks. Let the breath choose its pace.',
-      'Soften your jaw and give the exhale a little room.',
-      'Follow one side at a time, without strain.',
-      'Release the effort in your voice.',
-      'Notice a sound, then return to your breath.',
+      'Set the week down. Rest your eyes.',
+      'Start the week with one easy breath.',
+      'Leave a little space between two tasks.',
+      'Halfway there. Let one long breath go.',
+      'One side, then the other. No hurry.',
+      'Let your voice rest a little today.',
+      'Listen to the world, then to yourself.',
     ]
     $('showMap').hidden = !c
     selectPage($('showToday'))
@@ -279,9 +279,9 @@ const trail = (() => {
     chin: ['Chin Mudrā', 'Touch the thumb and first finger. Let the other fingers rest open, palm up on the knee.'],
     jnana: ['Jñāna Mudrā', 'Touch the thumb and first finger. Rest the wrist on the knee and let the other fingers open.'],
     kali: ['Kālī Mudrā', 'Interlace the fingers and point both first fingers up, pressed lightly together at the chest.'],
-    anjali: ['Añjali Mudrā', 'Bring the palms together at the heart. Keep the touch light and the shoulders low.'],
-    hridaya: ['Hands on the heart', 'Cross both hands over the chest. Feel it soften as the air leaves.'],
-    udara: ['Heart and belly', 'Rest one hand on the chest and one on the belly. Let the lower hand move first.'],
+    anjali: ['Añjali Mudrā', 'Bring the palms together at the heart. Keep the touch light, as if holding a petal.'],
+    hridaya: ['Hands on the heart', 'Cross both hands over your heart. Let their warmth stay there.'],
+    udara: ['Heart and belly', 'Rest one hand on your heart and one on your belly. Let the lower one rise first.'],
     chakra: ['Dharmachakra Mudrā', 'Join the thumb and first finger of each hand. Let the two circles meet in front of the chest.'],
   }
   // Videos open outside the app, which never connects by itself.

@@ -11,8 +11,8 @@ export const characters = [
     // The second and third cycle. Later cycles keep the third.
     later: [{ counts: [3.5, 7], deeper: [3, 3, 6, 0] }, { counts: [4, 8], deeper: [4, 4, 8, 0] }],
     color: '#80cfff',
-    line: 'Your next idea arrives before the last one rests.',
-    weeks: ['Soften the jaw', 'Ease the exhale', 'Try the moon breath'],
+    line: 'So many ideas. Come, put one down.',
+    weeks: ['Drop the day', 'Let the glow soften', 'Try the moon breath'],
   },
   {
     id: 'giant',
@@ -24,8 +24,8 @@ export const characters = [
     deeper: [4, 2, 4, 0],
     later: [{ counts: [4.5, 4.5], deeper: [4, 3, 4, 0] }, { counts: [5, 5], deeper: [5, 4, 5, 0] }],
     color: '#ffb15d',
-    line: 'You find momentum one small beginning at a time.',
-    weeks: ['Sit tall', 'Find an even pace', 'Let cues fade'],
+    line: 'One small beginning, and your whole day lifts.',
+    weeks: ['Sit tall', 'Find an even pace', 'Rise on your own'],
   },
   {
     id: 'alchemist',
@@ -37,8 +37,8 @@ export const characters = [
     deeper: [4, 4, 4, 4],
     later: [{ counts: [3.5, 3.5], deeper: [5, 5, 5, 5] }, { counts: [4, 4], deeper: [6, 6, 6, 6] }],
     color: '#c2a1ff',
-    line: 'Your attention has many places it wants to go.',
-    weeks: ['Follow one light', 'Count pairs', 'Alternate sides'],
+    line: 'Many threads pull at you. Hold just one.',
+    weeks: ['Follow one light', 'Keep one thread', 'Weave side to side'],
   },
   {
     id: 'sentinel',
@@ -50,8 +50,8 @@ export const characters = [
     deeper: [3, 3, 6, 0],
     later: [{ counts: [4.5, 6.5], deeper: [4, 4, 8, 0] }, { counts: [5, 7.5], deeper: [4, 5, 8, 0] }],
     color: '#ffa4b6',
-    line: 'You notice what others carry.',
-    weeks: ['Relax shoulders', 'Explore a hum', 'Rest in quiet'],
+    line: 'You carry so much for others. Rest it here.',
+    weeks: ['Set it all down', 'Explore a hum', 'Rest in quiet'],
   },
   {
     id: 'architect',
@@ -63,8 +63,8 @@ export const characters = [
     deeper: [4, 4, 4, 0],
     later: [{ counts: [6, 6], deeper: [5, 5, 5, 0] }, { counts: [6.5, 6.5], deeper: [6, 6, 6, 0] }],
     color: '#f5cd84',
-    line: 'You like a clear structure. Today the skill is ease.',
-    weeks: ['Find balance', 'Let cues fade', 'Observe freely'],
+    line: 'You hold everything up. Let something hold you.',
+    weeks: ['Feel held', 'Need less help', 'Breathe freely'],
   },
   {
     id: 'vessel',
@@ -76,8 +76,8 @@ export const characters = [
     deeper: [4, 7, 8, 0],
     later: [{ counts: [5.5, 7.5], deeper: [4, 7, 8, 0] }, { counts: [6, 8], deeper: [4, 7, 8, 0] }],
     color: '#6fe2bd',
-    line: 'You make room for a quiet ritual that lasts.',
-    weeks: ['Notice movement', 'Pick a time', 'Settle at dusk'],
+    line: 'You love the small rituals that make a day.',
+    weeks: ['Settle like water', 'Make it a ritual', 'Drift at dusk'],
   },
 ] as const
 type Rhythm = { counts: readonly [number, number]; deeper: readonly number[] }

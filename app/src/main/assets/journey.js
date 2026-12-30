@@ -5,7 +5,7 @@ const journey = (() => {
   const dialog = document.getElementById('discovery')
   const feelings = ['Tense', 'Tired', 'Scattered', 'Weighed down']
   const goals = ['Switch off', 'Wake up gently', 'Stay with one thing', 'Feel lighter', 'Build a steady practice', 'Keep a daily ritual']
-  const hints = ['Relax your jaw', 'Sit tall', 'Follow one thread', 'Soften your shoulders']
+  const hints = ['Drop the tension', 'Sit tall', 'Follow one thread', 'Put it down for a while']
   let answers = [],
     manual = -1,
     quiet = false,
@@ -50,7 +50,7 @@ const journey = (() => {
         ? [c.practice, pathChoice.spark ? 'Spark earned' : 'Try three breaths', anchorName()]
             .filter(Boolean)
             .join(' · ')
-        : 'A short introduction to six ways to practise') +
+        : 'Six characters, and one that feels like you') +
       '</small></span>' +
       arrow
   }
@@ -198,7 +198,7 @@ const journey = (() => {
   }
   function guide() {
     $('details').innerHTML =
-      '<h2>My Path</h2><p>Build a habit. Follow one of 21 guided practices a day. Missed days cost nothing.</p><h2>Studio</h2><p>Set your own rhythm. Choose a technique by tapping its name or use the sliders to customise your counts.</p><h2>Explore</h2><p>Take a quick break or learn a technique. Switch practices anytime.</p><p>Every completed session goes to My Path → Journey. Only daily lessons and your first trial advance the path.</p>'
+      '<h2>My Path</h2><p>One small practice a day, for 21 days. If you miss one, nothing is lost.</p><h2>Studio</h2><p>Make a rhythm of your own. Tap a name to choose a technique, or slide the counts until they feel right.</p><h2>Explore</h2><p>Take a quick break, or learn something new. Change your mind anytime.</p><p>Every completed session goes to My Path → Journey. Only daily lessons and your first trial advance the path.</p>'
     modal('details', 'Find your way')
   }
   function welcomePage() {
@@ -278,7 +278,7 @@ const journey = (() => {
   }
   function gallery() {
     $('journeyBody').innerHTML =
-      `<div><div class="kicker">Six characters</div><h1 id="journeyTitle">Choose a direction</h1><p>Pick what you need today. You can always change.</p></div>
+      `<div><div class="kicker">Six characters</div><h1 id="journeyTitle">Choose a direction</h1><p>Pick the one that feels like you today. You can always change.</p></div>
   <div class="collection">${characters.map((c, i) => `<button data-character="${i}">${photo(c)}<strong>${c.name}</strong><small>${c.title}</small><small><b class="ratio">${c.counts.join(' · ')}</b> ${goals[i]}</small></button>`).join('')}</div>
   <div>${button('retake', 'Start discovery again', 'link')}</div>`
     for (const el of dialog.querySelectorAll('[data-character]'))
@@ -297,7 +297,7 @@ const journey = (() => {
     const c = characters.find((item) => item.id === selection.character)
     const weeks =
       selection.quiet && c.id === 'sentinel'
-        ? ['Relax shoulders', 'Listen gently', 'Rest in quiet']
+        ? ['Set it all down', 'Listen gently', 'Rest in quiet']
         : c.weeks
     const reason =
       selection.source === 'goal'

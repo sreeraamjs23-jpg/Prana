@@ -137,7 +137,7 @@ test('WebView adapter pauses on focus loss and back, with a single completion af
   await page.evaluate(() => localStorage.clear())
   await page.reload()
   await page.locator('[data-tab="practice"]').dispatchEvent('click')
-  assert.match(await page.locator('#history').textContent(), /Complete a practice/)
+  assert.match(await page.locator('#history').textContent(), /quiet moments will gather/)
 })
 
 test('a malformed saved history still opens Practice and a new completion can be saved', async (t) => {
@@ -1968,7 +1968,7 @@ test('settling can be skipped and the closing rest can end early, both with full
   assert.deepEqual(r.settle, ['Settle', 'Start now', true])
   assert.deepEqual(r.started, ['Inhale', '', false])
   assert.deepEqual(r.paused, ['Paused', '', false])
-  assert.deepEqual(r.closing, ['Rest', 'Finish now', true, 'Take a normal breath.'])
+  assert.deepEqual(r.closing, ['Rest', 'Finish now', true, 'Come back slowly. Breathe as you like.'])
   assert.equal(r.log.length, 1)
   assert.equal(r.log[0].length, 56)
   assert.equal(r.lessons, 2)
@@ -2045,7 +2045,7 @@ test('settling and closing controls fit small, rotated and enlarged screens', as
       el('adjust').click()
       return [settle, ...closing]
     })
-    assert.deepEqual(fits, [true, 'Rest', true, 'Warm your palms and cup your closed eyes.'], width + 'x' + height)
+    assert.deepEqual(fits, [true, 'Rest', true, 'Cup your warm palms over your closed eyes.'], width + 'x' + height)
   }
 })
 

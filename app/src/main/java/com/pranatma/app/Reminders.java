@@ -22,9 +22,9 @@ public final class Reminders extends BroadcastReceiver {
     static final String[] BEGIN = {"begin-today", "begin-minute"};
     static final String[] LABELS = {"My Path", "One quiet minute", "Lights Low"};
     static final String[] MESSAGES = {
-        "Before the day gathers speed, feel your feet on the floor.",
-        "Let your shoulders drop. Leave one breath between tasks.",
-        "Loosen your jaw. Give the day four minutes to fade."
+        "Begin softly, before the day gets loud.",
+        "Leave one slow breath between two tasks.",
+        "Give the day four minutes to fade."
     };
     private static final String[] SCENES = {"morning", "midday", "evening"};
     private static final String[] TITLES = {"A moment before the day", "One quiet minute", "Lights Low"};

@@ -98,7 +98,7 @@ const wishes = [
   'For the week ahead, pick one door you walk through often. Take one slow breath each time.',
   'For the week ahead, let the out-breath be the easy part.',
   'For the week ahead, give your first quiet minute to the busiest day.',
-  'For the week ahead, notice where your shoulders are when you sit down.',
+  'For the week ahead, sit down slowly at least once a day.',
 ]
 /** A short note for the week that ends on the latest Sunday. It never compares one week with another. */
 export function letter(all: Sit[], active: string[], now: Date, label: Label) {

@@ -2,27 +2,27 @@
 // The course ledger survives repeats. Neither journal entries nor streaks determine awards.
 const shelf = (() => {
   const shields = [
-    ['First Light', 'You made room for a first breath.'],
-    ['Still Water', 'You returned for a second day. That choice matters.'],
-    ['Mountain', 'You gave yourself three moments of steady ground.'],
-    ['Crescent', 'You kept a little space for yourself today.'],
-    ['Seed', 'Five practices grew from one decision to begin.'],
-    ['North Star', 'You found your way back to your seat.'],
-    ['Lotus', 'Seven days of practice. You’ve built a rhythm of your own.'],
-    ['Horizon', 'You began a second chapter at your own pace.'],
-    ['Ripple', 'Nine days of noticing one breath at a time.'],
-    ['Summit', 'Ten times you chose to pause. Take that in.'],
-    ['Moonrise', 'You’ve crossed the halfway point in your own time.'],
-    ['Banyan', 'Your practice has roots now. You’ve returned twelve times.'],
-    ['Compass', 'You made time to listen again today.'],
-    ['Water Lily', 'Fourteen days of practice. You’ve earned a quiet celebration.'],
-    ['Sunburst', 'You opened the last chapter with another small choice.'],
-    ['Ocean', 'You made room for stillness on sixteen different days.'],
-    ['Himalaya', 'Seventeen days behind you. Notice how far you’ve come.'],
-    ['Eclipse', 'You stayed curious enough to return eighteen times.'],
-    ['Bodhi', 'You gave yourself nineteen chances to pay attention.'],
-    ['Polaris', 'Twenty days of showing up. That is remarkable.'],
-    ['Golden Bloom', 'You completed every lesson. This final shield is yours.'],
+    ['First Light', 'You began. That is the hardest breath.'],
+    ['Still Water', 'You came back. That means something.'],
+    ['Mountain', 'Three quiet days, steady as a hill.'],
+    ['Crescent', 'Even a small light changes a dark room.'],
+    ['Seed', 'Something small has started growing here.'],
+    ['North Star', 'You found your way back again.'],
+    ['Lotus', 'Seven days. This is starting to feel like yours.'],
+    ['Horizon', 'A new stretch of road, at your own pace.'],
+    ['Ripple', 'Nine small pauses, still spreading outward.'],
+    ['Summit', 'Ten days up. Stop and enjoy the view.'],
+    ['Moonrise', 'Past halfway, in your own sweet time.'],
+    ['Banyan', 'Twelve days. Your practice has roots now.'],
+    ['Compass', 'You know which way is calm.'],
+    ['Water Lily', 'Fourteen days. Let yourself feel proud.'],
+    ['Sunburst', 'The last stretch begins, bright and unhurried.'],
+    ['Ocean', 'Sixteen days deep, and still breathing easy.'],
+    ['Himalaya', 'Look back. See how far you have walked.'],
+    ['Eclipse', 'Even on the dim days, you came.'],
+    ['Bodhi', 'Nineteen quiet sittings under your own tree.'],
+    ['Polaris', 'One more day, and the sky is full.'],
+    ['Golden Bloom', 'Twenty-one days. All of this is yours.'],
   ]
   const cup = 'The Constellation Cup'
   const { earned } = PranatmaFactory
@@ -82,7 +82,7 @@ const shelf = (() => {
   // A new award swells, arrives, then settles into words. Looking again later skips the ceremony.
   function reveal(day, fresh = false) {
     if (!earned(pathChoice, day)) return
-    const message=day ? shields[day-1][1] : 'You kept returning, even when the days looked different. Twenty-one practices, each one your own. You did it.'
+    const message=day ? shields[day-1][1] : 'Some days were easy. Some were not. You came back for all twenty-one.'
     const level=crown(day), picture=art(day,level)
     const rank=level?`<p class="rank">Cycle ${level+1} · ${['Laurel','Gems','Halo'][level-1]} crown</p>`:''
     $('details').innerHTML=`<div class="award ${fresh?'ceremony':''}">

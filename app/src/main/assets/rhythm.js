@@ -5,7 +5,7 @@ const practices = [
     label: 'Equal breathing',
     pattern: [4, 0, 4, 0],
     guide:
-      'Sit upright with your shoulders loose. Breathe in gently through your nose, then breathe out for the same count. Let one breath flow into the next.',
+      'Sit tall and easy. Breathe in gently through your nose, then breathe out for the same count. Let one breath pour into the next.',
   },
   {
     name: 'Anulom Vilom',
@@ -21,14 +21,14 @@ const practices = [
     pattern: [4, 0, 6, 0],
     hum: true,
     guide:
-      'Inhale gently through your nose. Keep your lips together and jaw relaxed. Hum softly as you breathe out. Stop before you run out of air. Skip this practice if you have a nose or ear infection.',
+      'Inhale gently through your nose. With your lips softly together, hum as you breathe out. Stop before you run out of air. Skip this practice if you have a nose or ear infection.',
   },
   {
     name: 'Long exhale',
     label: 'Extended breathing out',
     pattern: [4, 0, 6, 0],
     guide:
-      'Take a gentle breath in, then let the air out a little more slowly. Shorten the count whenever you need to.',
+      'Breathe in gently, then let the day go on a slower breath out. Shorten the count whenever you need to.',
   },
   {
     name: 'Resonance',
@@ -53,7 +53,7 @@ const practices = [
   { name: 'Ujjāyī', label: 'Ocean breath', pattern: [4, 0, 6, 0], entry: 'ujjayi' },
   { name: 'Śītalī', label: 'Cooling breath', pattern: [4, 0, 6, 0], entry: 'shitali' },
   { name: 'Śītkārī', label: 'Hissing breath', pattern: [4, 0, 6, 0], entry: 'shitkari' },
-  { name: 'Deep yogic breath', label: 'Belly, ribs, collarbones', pattern: [5, 0, 5, 0], entry: 'deep-breath' },
+  { name: 'Deep yogic breath', label: 'Low, wide, then high', pattern: [5, 0, 5, 0], entry: 'deep-breath' },
 ]
 const archivedNames = { 5: 'Box breathing', 6: '4–7–8' }
 const caution =

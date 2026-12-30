@@ -672,7 +672,7 @@ sheet.onclick = (e) => {
 function practiceInstructions() {
   if (session?.entry) return session.entry.prompt
   if (session?.trial)
-    return 'Let your shoulders settle. Take three easy breaths. Stop whenever you need to.'
+    return 'Settle in. Take three easy breaths. Stop whenever you need to.'
   const free = session?.entry
     ? session.own || plan.mode === 'natural'
     : (session?.free ?? !pathChoice.paced)
@@ -680,7 +680,7 @@ function practiceInstructions() {
     if (config.id === 1 || (config.id === 2 && !pathChoice.quiet)) return technique().guide
     if (!free && config.id !== 2) return technique().guide
   }
-  return 'Relax your shoulders. Let your breath move naturally, without trying to match a count.'
+  return 'Let your breath move as it likes. There is no count to match.'
 }
 $('about').onclick = () => {
   $('details').innerHTML =
@@ -1419,8 +1419,8 @@ function render() {
   if (session?.entry && !session.own && step === plan.phases[plan.phases.length - 1]) {
     session.summary = ''
     content('summary', plan.duration >= 300
-      ? 'Warm your palms and cup your closed eyes.'
-      : 'Take a normal breath.')
+      ? 'Cup your warm palms over your closed eyes.'
+      : 'Come back slowly. Breathe as you like.')
   } else if (session?.entry) {
     const key = step.cycle + '-' + Math.ceil(plan.duration - time) + '-' + resting
     if (session.summary !== key) {
@@ -1432,7 +1432,7 @@ function render() {
     }
   } else if (free) {
     if (session) {
-      content('summary', trial ? 'Take three natural breaths.' : 'Let your breath come naturally.')
+      content('summary', trial ? 'Three easy breaths, just as they come.' : 'Let your breath come naturally.')
     } else {
       $('summary').innerHTML = '<button id="setPace">Own pace · Change in Settings</button>'
       $('setPace').onclick = () => $('settings').click()
@@ -1703,7 +1703,7 @@ function setupDaily(finish) {
   const current = hour < 5 || hour >= 18 ? 2 : hour < 12 ? 0 : 1
   const scenes = ['morning', 'midday', 'evening']
   const cues = ['My Path', 'One quiet minute', 'Lights Low']
-  const captions = ['Feel your feet on the floor.', 'Leave one breath between tasks.', 'Give the day four minutes to fade.']
+  const captions = ['Begin softly, before the day gets loud.', 'Leave one slow breath between two tasks.', 'Give the day four minutes to fade.']
   const format = n => String(n).padStart(2, '0')
   function schedule() {
     window.refreshWidget = null
@@ -1873,7 +1873,7 @@ function drawHistory(limit = 12) {
       clock(list.reduce((sum, r) => sum + r.length, 0)),
   )
   $('history').textContent = ''
-  if (!list.length) $('history').innerHTML = '<p>Complete a practice to see your sessions here.</p>'
+  if (!list.length) $('history').innerHTML = '<p>Your quiet moments will gather here.</p>'
   for (const record of list.slice(0, limit)) {
     const reopen = trail.revisit(record)
     const row = document.createElement(reopen ? 'button' : 'div')

@@ -26,12 +26,12 @@ These are changeable stories about an intention. The symbols, colours and ratios
 
 | Character and motif | Portrait line | First invitation | What develops |
 | --- | --- | --- | --- |
-| Agni, The Flame · copper comet curling around a blue moon | Your next idea arrives before the last one rests. | Lunar Brake · 3 / 6 | Unclench the jaw, enjoy a comfortable exhale, optionally try the moon breath. |
-| Sūrya, The Dawn · rising saffron sun behind indigo hills | You find momentum one small beginning at a time. | Morning Light · 4 / 4 | Seated posture, even breathing, an optional sun breath, quieter visual cues as the session continues. |
-| Ekāgra, The Weaver · gold threads becoming a single braid | Your attention has many places it wants to go. | One Thread · 3 / 3 | Follow one highlight, then count pairs and try equal alternate nostrils. |
-| Śānti, The Bell · a rose halo around a sheltered bell | You notice what others carry. | Gentle Resonance · 4 / 6 | Relax the shoulders, add an optional soft hum, end in quiet. |
-| Dhairya, The Pillar · interlocking amber arches | You like a clear structure. Today the skill is ease. | Steady Arc · 5.5 / 5.5 | Practise even timing, reduce prompts, finish with uncounted observation. |
-| Ojas, The Vessel · jade reservoir with a reflected star | You want a ritual that fits ordinary days. | Daily Rhythm · 5 / 7 | Notice natural movement, choose an anchor, add an evening settling ritual. |
+| Agni, The Flame · copper comet curling around a blue moon | So many ideas. Come, put one down. | Lunar Brake · 3 / 6 | Drop the day, soften, try the moon breath. |
+| Sūrya, The Dawn · rising saffron sun behind indigo hills | One small beginning, and your whole day lifts. | Morning Light · 4 / 4 | Seated posture, even breathing, an optional sun breath, quieter visual cues as the session continues. |
+| Ekāgra, The Weaver · gold threads becoming a single braid | Many threads pull at you. Hold just one. | One Thread · 3 / 3 | Follow one highlight, then count pairs and try equal alternate nostrils. |
+| Śānti, The Bell · a rose halo around a sheltered bell | You carry so much for others. Rest it here. | Gentle Resonance · 4 / 6 | Set it all down, an optional hum, end in quiet. |
+| Dhairya, The Pillar · interlocking amber arches | You hold everything up. Let something hold you. | Steady Arc · 5.5 / 5.5 | Practise even timing, reduce prompts, finish with uncounted observation. |
+| Ojas, The Vessel · jade reservoir with a reflected star | You love the small rituals that make a day. | Daily Rhythm · 5 / 7 | Notice natural movement, choose an anchor, add an evening settling ritual. |
 
 A person who requests softer pacing keeps the same character. A person can ask for a deeper version of one session, with holds for up to four rounds. Standard path content includes equal breath, optional mildly longer exhale, gentle humming, and equal alternate nostrils without holds. Alternate nostrils means inhale left, exhale right, inhale right, exhale left. Show one side at a time. Avoid with a blocked nose. Skip humming with nose or ear infection. Offer natural breathing if a technique feels uncomfortable.
 
@@ -41,9 +41,9 @@ No calendar deadline or forced escalation. Spark, Flame and Radiant change the p
 
 | Week | Daily invitations, in order | How it changes |
 | --- | --- | --- |
-| Spark · 1–7 | Meet your breath · Find your seat · Soften the jaw · Follow the light · Try a quieter cue · Pick an anchor · Notice what helped | Learn the motif and practise one comfortable pattern. |
-| Flame · 8–14 | Return to the motif · Try a variation · Compare two cues · Rest between sets · Follow one side or sound · Practise with less guidance · Choose what to keep | Offer the character's variation once, then repeat it only by choice. |
-| Radiant · 15–21 | Begin on your own · Choose your setting · Listen inward · Take a brief pause from counting · Repeat a favourite · Practise in quiet · Carry it forward | Fade coaching and allow more natural observation. Weekly change is skill and familiarity. |
+| Spark · 1–7 | Meet your breath · Find your seat · Let the day loosen · Follow the light · Turn the world down · Choose your moment · See what helped | Learn the motif and practise one comfortable pattern. |
+| Flame · 8–14 | Come back to it · Try another way · Look, then feel · Enjoy the rest · Listen closely · Need a little less · Keep what you love | Offer the character's variation once, then repeat it only by choice. |
+| Radiant · 15–21 | Begin on your own · Make a place for it · Listen inward · Stop counting · Return to a favourite · Sit in silence · Carry it with you | Fade coaching and allow more natural observation. Weekly change is skill and familiarity. |
 
 Combine the arrival cue, day prompt, main practice, optional variation and quiet close. Settle for 5 seconds, or 8 from twelve minutes. Uncounted practice takes 3. Fill the rest with whole rounds and close with 5 seconds up to three minutes, then 10. Leftover seconds join the closing rest. Twelve minutes has two sets and twenty has three, with 10 seconds between. More short sets are opt-in. Settle (0–15) and closing (5–20) are adjustable and can be cut short. Show the plan and allow shortening, switching or stopping. Never stretch a breath to fill time.
 
