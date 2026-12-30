@@ -1,168 +1,173 @@
-import { characters } from './discovery.mts'
+import { characters, grown, rhythmIn } from './discovery.mts'
+import { pathOf } from './paths.mts'
 const days = [
   'Meet your breath',
   'Find your seat',
-  'Soften the jaw',
+  'Let the day loosen',
   'Follow the light',
-  'Try a quieter cue',
-  'Pick an anchor',
-  'Notice what helped',
-  'Return to the motif',
-  'Try a variation',
-  'Compare two cues',
-  'Rest between sets',
-  'Follow one side or sound',
-  'Practise with less guidance',
-  'Choose what to keep',
+  'Turn the world down',
+  'Choose your moment',
+  'See what helped',
+  'Come back to it',
+  'Try another way',
+  'Look, then feel',
+  'Enjoy the rest',
+  'Listen closely',
+  'Need a little less',
+  'Keep what you love',
   'Begin on your own',
-  'Choose your setting',
+  'Make a place for it',
   'Listen inward',
-  'Pause the counting',
-  'Repeat a favourite',
-  'Practise in quiet',
-  'Carry it forward',
+  'Stop counting',
+  'Return to a favourite',
+  'Sit in silence',
+  'Carry it with you',
 ]
+// Six voices, 4 to 10 words a line, and no anatomy. Agni is brief and bright. Sūrya is warm and
+// encouraging. Ekāgra offers one thing at a time. Śānti is soft and slow. Dhairya is plain and
+// steady. Ojas speaks in water and small rituals. Day 9 offers the variation and day 20 is silent.
 const notes = {
   spark: [
-    'Notice where a busy thought meets your next breath.',
-    'Let the chair take your weight. Leave the next task for later.',
-    'Give your teeth a little space as the air leaves.',
-    'Follow the comet with your eyes, then soften your gaze.',
-    'Turn down the sound and feel the air at your upper lip.',
-    'Choose a moment after work to put your phone down.',
-    'Which softened first, your forehead or your jaw?',
-    'Picture the moon behind the moving comet.',
-    'Keep your familiar exhale or try an easy round on each side.',
-    'Notice the difference between seeing the light and feeling the air.',
-    'Let passing thoughts finish in their own time.',
-    'Notice where the air feels cooler. Leave it alone.',
-    'Let one idea pass without reaching for it.',
-    'Keep the cue that made it easiest to let go.',
-    'Before the guide begins, let a thought drift past.',
-    'Find a place where you can leave a task unfinished.',
-    'Listen for the soft end of an ordinary exhale.',
-    'Let the breath come back without waiting for a number.',
-    'Return to the jaw release or the cool air at your lip.',
-    'Set aside the next decision until the practice ends.',
-    'Take one easy breath before your next reply.',
+    'Hello, breath. Good to meet you.',
+    'Sit down. Put everything down.',
+    'Drop it all. Just breathe out.',
+    'Catch the light. Ride it home.',
+    'Sound down. Breath up.',
+    'After work. Phone down. Breathe.',
+    'What felt lightest this week?',
+    'Same flame. Softer glow.',
+    'Running hot? Try the moon breath.',
+    'Watch it glow. Then feel it.',
+    'Done for now. Enjoy this bit.',
+    'Shh. Hear that? You, breathing.',
+    'Less help today. You know how.',
+    'Keep the bit you loved.',
+    'You go first. I’ll follow.',
+    'Pick a spot. Make it yours.',
+    'Go quiet. What’s glowing in there?',
+    'No numbers. Just you.',
+    'Your favourite again? Go on.',
+    'No words today. Just warmth.',
+    'One breath. Then answer them.',
   ],
   giant: [
-    'Notice the first small movement of your ribs.',
-    'Let your head balance lightly above your shoulders.',
-    'Relax the muscles you use to smile.',
-    'Watch the saffron light rise over the hills.',
-    'Let a softer cue mark the start of each new breath.',
-    'Choose a familiar morning action to follow with a breath.',
-    'Notice whether sitting tall felt easier by the end.',
-    'Picture a thin line of sunlight at the horizon.',
-    'Try an even rhythm or let the breath set its own pace.',
-    'Compare the movement of your ribs with the light.',
-    'Let the seat support you as you rest between rounds.',
-    'Listen to the first sound you notice as you sit up.',
-    'Feel your feet without looking down.',
-    'Choose a posture you could return to on a slow morning.',
-    'Take a moment to settle before reaching for a cue.',
-    'Try a seat near a window, away from glare.',
-    'Follow the gentle lift beneath your collarbones.',
-    'Allow the pace to change as you become more alert.',
-    'Return to the smallest movement you noticed on day one.',
-    'Let the room wake up around you.',
-    'Carry an easy upright posture into the next small task.',
+    'Every sunrise starts small. So does this breath.',
+    'Sit tall and easy, like a hill at dawn.',
+    'Let your face feel the sun, even indoors.',
+    'Watch the gold light climb over the hills.',
+    'Let the quiet warm you up slowly.',
+    'Tie this breath to your first cup of tea.',
+    'Look how much light one week let in.',
+    'Come back to that first line of gold.',
+    'Stay with your rhythm, or try the sun breath.',
+    'See the light. Now feel its warmth inside.',
+    'Rest here, like a hill in the sunshine.',
+    'Listen for the first friendly sound around you.',
+    'You know the way up this hill now.',
+    'Keep whatever made the day feel brighter.',
+    'Take your time. The sun always does.',
+    'Find a seat where the daylight reaches you.',
+    'Feel each breath in, like a slow sunrise.',
+    'The sun never counts. Breathe when you’re ready.',
+    'Go back to the day that felt warmest.',
+    'Let the world wake up around you, quietly.',
+    'Take this warmth into the next small thing.',
   ],
   alchemist: [
-    'Choose one point of light to return to.',
-    'Feel the contact between your feet and the floor.',
-    'Let the tongue rest. Notice when it starts to move.',
-    'Follow one strand all the way out and back.',
-    'Let one soft sound bring you back when attention wanders.',
-    'Pair this pause with closing a tab or a notebook.',
-    'What helped you return after a distraction?',
-    'Trace the point where the threads come together.',
-    'Stay with one thread or follow the breath from side to side.',
-    'Try a visual cue, then feel the breath at your nose.',
-    'Notice the quiet between sets without trying to fill it.',
-    'Bring your attention to one side of the nose.',
-    'When you lose the thread, start with the next breath.',
-    'Choose the simplest cue you can follow comfortably.',
-    'Begin by noticing one thing already in focus.',
-    'Face a quiet corner and let the edges of the room soften.',
-    'Notice a single sound without naming it.',
-    'Let go of numbers. Return to the feeling of airflow.',
-    'Revisit the point of light or the feeling in your feet.',
-    'Follow one breath without correcting it.',
-    'Choose one thing to do when you leave this seat.',
+    'One breath. One light. Nothing else yet.',
+    'Sit down, and let one thing matter.',
+    'Put the other thoughts down for a minute.',
+    'Follow one thread, all the way out and back.',
+    'Lost your place? The soft sound brings you back.',
+    'Close one tab. Take one breath.',
+    'What brought you back when you wandered?',
+    'Every thread meets in the middle. Rest there.',
+    'Keep one thread, or weave from side to side.',
+    'First look at the light. Then feel the air.',
+    'Between rounds, there is nothing to finish.',
+    'Find one quiet sound and stay beside it.',
+    'Wandered off? Good. Begin again from here.',
+    'Keep the simplest thing that worked.',
+    'Choose your thread before the light begins.',
+    'Face a calm corner. Let the rest blur.',
+    'Hear one sound without giving it a name.',
+    'Let the numbers go. Keep the thread.',
+    'Return to the one day you’d repeat.',
+    'One breath, just as it is.',
+    'Stand up with one clear next step.',
   ],
   sentinel: [
-    'Notice the space across the front of your shoulders.',
-    'Let your hands rest somewhere they feel supported.',
-    'Allow your lips to touch without pressing them together.',
-    'Picture a bell resting inside a soft circle of light.',
-    'Soften your shoulders as the last sound fades.',
-    'Choose a moment after a conversation to check in.',
-    'Where did you feel most at ease today?',
-    'Picture the stillness inside the bell.',
-    'Try a quiet exhale. A soft hum is optional.',
-    'Compare listening to the room with listening to yourself.',
-    'Rest your voice while the breath moves on its own.',
-    'Hear the faint sound of the air leaving your nose.',
-    'Notice your throat without trying to change it.',
-    'Choose a cue that leaves your shoulders easy.',
-    'Take a moment for yourself before listening outward.',
-    'Choose a spot where you feel comfortable being quiet.',
-    'Listen to the sounds that are closest to you.',
-    'Leave the count behind and soften your lips.',
-    'Return to a supported seat or the bell image.',
-    'Rest in the silence that follows an ordinary breath.',
-    'Leave a little space before your next conversation.',
+    'Come in softly. There is nothing you need to do.',
+    'Let yourself be held by the chair for a while.',
+    'You can put down what you carried for others.',
+    'Let the light come to you, slowly, like evening.',
+    'As the sound fades, let a little worry fade too.',
+    'After a long talk, come and sit here with yourself.',
+    'Think gently of the moment you felt most at ease.',
+    'Inside the bell, it is always quiet. Rest there.',
+    'If you like, let the breath out become a hum.',
+    'Listen to the room, and then listen to yourself.',
+    'Rest now, slowly, as though someone else is keeping watch.',
+    'Hear your own breath leave, as soft as a whisper.',
+    'You need less from me now, and that is lovely.',
+    'Keep the part that felt like kindness, and stay there.',
+    'Take this little while for yourself, before anyone else.',
+    'Find the place at home where you feel most safe.',
+    'Let the nearest sound arrive, and let it leave again.',
+    'Let the counting go quiet, and breathe however you wish.',
+    'Go back to the stillness you liked best, and stay.',
+    'Let this silence sit beside you, like an old friend.',
+    'Leave a little quiet before the next person you meet.',
   ],
   architect: [
-    'Find an easy rhythm that does not take effort to maintain.',
-    'Feel where the weight falls evenly across your seat.',
-    'Release the effort of getting the breath right.',
-    'Follow the curve of an arch as it rises and falls.',
-    'Notice how little guidance you need for an easy breath.',
-    'Choose a break between two familiar tasks.',
-    'Which part of the pattern felt least forced?',
-    'Picture the space beneath the arches.',
-    'Try a stretch of ordinary breathing without following counts.',
-    'Compare the pace you choose with the pace you hear.',
-    'Give the rest between sets your full attention.',
-    'Listen for the softest part of each breath.',
-    'Let the guide become less important than comfort.',
-    'Keep one useful part of your routine. Leave the rest.',
-    'Let your first breath set its own shape.',
-    'Arrange your seat so you can stay without bracing.',
-    'Notice the moment effort creeps in, then ease off.',
-    'Leave the pattern open and let your breathing vary.',
-    'Revisit an easy rhythm without trying to improve it.',
-    'See what you notice when the cues fall away.',
-    'Take the same ease into something you usually rush.',
+    'Nothing to get right. Just begin.',
+    'The ground is holding you. Let it.',
+    'You can stop trying so hard now.',
+    'Follow the arch up. Follow it down.',
+    'You need very little. A breath is enough.',
+    'Finish one task. Stop here before the next.',
+    'Which breath asked the least of you?',
+    'Stand under the arches. There is room here.',
+    'Keep the pattern, or put it down today.',
+    'Watch the pace. Then trust your own.',
+    'Rest is part of the work.',
+    'Find the quietest part of each breath.',
+    'Lean on the guide a little less.',
+    'Keep what holds you up. Leave the rest.',
+    'Begin without me. You know the way.',
+    'Build a small corner for stillness.',
+    'When it feels like effort, do less.',
+    'No pattern today. You are still held.',
+    'Return to an easy day. Improve nothing.',
+    'Everything falls quiet. You are still steady.',
+    'Take this ease somewhere you usually rush.',
   ],
   vessel: [
-    'Notice the surface of your breath like ripples on water.',
-    'Rest your hands in your lap and settle your weight.',
-    'Soften the corners of your mouth.',
-    'Follow the reflected star as the light changes.',
-    'Listen to a quiet sound until it fades.',
-    'Choose a morning or evening ritual you already enjoy.',
-    'Which moment of the day suited this pause?',
-    'Imagine the lake settling after a ripple.',
-    'Stay with an even breath or choose an uncounted wind-down.',
-    'Compare the light on the water with a movement in your ribs.',
-    'Rest your hands and feel the warmth in your palms.',
-    'Notice the sound of air passing through your nose.',
-    'Let your own rhythm guide a few easy breaths.',
-    'Keep the part of the ritual you look forward to.',
-    'Settle in before turning your attention to the guide.',
-    'Choose softer light and a comfortable place to return to.',
-    'Notice the rhythm that was there before you began.',
-    'Let the ripples settle without counting them.',
-    'Return to the star or the warmth in your palms.',
-    'Spend this moment with the quiet around you.',
-    'Choose a small ritual to carry into tomorrow.',
+    'Your breath moves like ripples on still water.',
+    'Settle slowly, like a boat coming to rest.',
+    'Let the day slide off you like rain.',
+    'Watch a star float on the dark water.',
+    'Let the last sound sink slowly out of reach.',
+    'Place this beside something you already love doing.',
+    'When did this pause feel most like yours?',
+    'The ripple passes. The lake is still there.',
+    'Flow with the count, or drift without it.',
+    'See the light on water. Feel it in you.',
+    'Rest, and feel the warmth in your hands.',
+    'Hear your breath, like a tide at night.',
+    'Let the current carry you a little today.',
+    'Keep the part you look forward to.',
+    'Drift in first. Follow the light later.',
+    'Soften the lights. Make this corner yours.',
+    'This slow rhythm was here before you noticed.',
+    'Nobody counts the waves. Breathe as they do.',
+    'Float back to the day you loved most.',
+    'Let the quiet rise around you like water.',
+    'Pour a little of this calm into tomorrow.',
   ],
 }
-type Mode = 'natural' | 'equal' | 'soft' | 'sides' | 'hum' | 'short' | 'resonance' | 'box' | 'windDown'
+type Mode = 'natural' | 'equal' | 'soft' | 'sides' | 'hum' | 'resonance' | 'box' | 'windDown'
+  | 'triangle' | 'ratio' | 'lunar' | 'solar' | 'sound'
 type Entry = {
   id: string
   title: string
@@ -171,22 +176,35 @@ type Entry = {
   mode: Mode
   variation?: Mode
   day?: number
+  path?: string
+  // The first time a path meets a technique, its instructions come before Begin.
+  teach?: boolean
   character?: string
   symbol: string
   silent?: boolean
+  tags?: string[]
+  // Inhale, hold in, exhale, hold out. The first screen offers these as choices.
+  paces?: number[][]
+  // Holds for the first few rounds, only when a person asks for them.
+  deeper?: readonly number[]
+  mudra?: string
+  more?: [string, string]
 }
 const variations: Record<string, Mode> = {
-  spark: 'sides',
-  giant: 'equal',
+  spark: 'lunar',
+  giant: 'solar',
   alchemist: 'sides',
   sentinel: 'hum',
   architect: 'natural',
   vessel: 'natural',
 }
-export function lesson(id: string, day: number): Entry {
+export function lesson(id: string, day: number, cycle = 1, start: readonly number[] | null = null): Entry {
   const c = characters.find((item) => item.id === id)
   if (!c || !Number.isInteger(day) || day < 1 || day > 21) throw new RangeError('Unknown invitation')
-  const mode = day === 18 ? 'natural' : c.id === 'giant' ? 'short' : c.counts[0] === 3 ? 'soft' : 'equal'
+  const now = rhythmIn(c, cycle)
+  const first = grown(c, start, day)
+  // The first rhythm stays one tap away in every later cycle, and the full one while a matched start grows.
+  const paces = (cycle > 1 ? [now.counts, c.counts] : first.join() === c.counts.join() ? [c.counts] : [first, c.counts]).map(([a, b]) => [a, 0, b, 0])
   return {
     id: 'day-' + day,
     day,
@@ -194,12 +212,36 @@ export function lesson(id: string, day: number): Entry {
     title: days[day - 1]!,
     prompt: notes[c.id][day - 1]!,
     minutes: 5,
-    mode,
+    ...(day === 18 ? { mode: 'natural' as const } : { mode: 'equal' as const, paces, deeper: now.deeper }),
     ...(day >= 9 && day !== 18 ? { variation: variations[id]! } : {}),
+    // Day 9 is where the spoken line offers another way to breathe, so the choice is on the screen too.
+    ...(day === 9 && cycle === 1 && variations[id] !== 'natural' ? { teach: true } : {}),
     symbol: c.id,
     silent: day === 20,
   }
 }
+/** One day of a chosen path. It keeps the character's portrait and voice. */
+export function pathLesson(path: string, character: string, day: number): Entry {
+  const way = pathOf(path), c = characters.find((item) => item.id === character)
+  const row = way?.days[day - 1]
+  if (!way || !c || !row) throw new RangeError('Unknown invitation')
+  const [title, prompt, mode, own] = row
+  return {
+    id: 'day-' + day,
+    day,
+    path: way.id,
+    character: c.id,
+    title,
+    prompt,
+    minutes: 5,
+    mode,
+    ...(own ? { paces: [[own[0], 0, own[1], 0]] } : {}),
+    ...(hands[mode] ? { mudra: hands[mode]! } : {}),
+    teach: ['sides', 'lunar', 'hum'].includes(mode) && way.days.findIndex((d) => d[2] === mode) === day - 1,
+    symbol: c.id,
+  }
+}
+const hands: Partial<Record<Mode, string>> = { sides: 'vishnu', lunar: 'vishnu', hum: 'yoni' }
 export const quick: Entry[] = [
   {
     id: 'after-heat',
@@ -208,7 +250,7 @@ export const quick: Entry[] = [
     mode: 'natural',
     variation: 'soft',
     symbol: 'spark',
-    prompt: 'Let your jaw loosen. If it feels easy, let the air leave a little more slowly.',
+    prompt: 'Let the heat leave with your breath. There is no hurry to feel better.',
   },
   {
     id: 'three-oclock',
@@ -216,7 +258,7 @@ export const quick: Entry[] = [
     minutes: 2,
     mode: 'equal',
     symbol: 'giant',
-    prompt: 'Sit tall with both feet supported. Let the two halves of your breath feel even.',
+    prompt: 'Sit tall, easy and steady. The afternoon can start again from here.',
   },
   {
     id: 'quiet-noise',
@@ -225,7 +267,7 @@ export const quick: Entry[] = [
     mode: 'natural',
     variation: 'hum',
     symbol: 'sentinel',
-    prompt: 'Notice one steady sound nearby. Return to it when your mind wanders.',
+    prompt: 'Find one steady sound and rest beside it. Come back to it whenever you drift.',
   },
   {
     id: 'before-speaking',
@@ -234,8 +276,7 @@ export const quick: Entry[] = [
     mode: 'natural',
     variation: 'hum',
     symbol: 'architect',
-    prompt:
-      'Let your shoulders drop and your lips soften. Allow the breath to pass quietly through your nose.',
+    prompt: 'Take one slow, full breath in. Your words can wait for you.',
   },
   {
     id: 'lights-low',
@@ -244,7 +285,7 @@ export const quick: Entry[] = [
     mode: 'natural',
     symbol: 'vessel',
     silent: true,
-    prompt: 'Settle into a comfortable position. The screen will dim. Tap it to wake.',
+    prompt: 'There is nothing left to do today. The screen will dim. Tap it to wake.',
   },
 ]
 export const standalone: Entry[] = [
@@ -254,84 +295,156 @@ export const standalone: Entry[] = [
     minutes: 1,
     mode: 'natural',
     symbol: 'ember',
-    prompt: 'Sit comfortably and let your breathing find its own rhythm.',
+    prompt: 'Sit down. Let one minute be enough.',
   },
   {
     id: 'sama-vritti',
+    tags: ['Focus', 'Traditional'],
+    paces: [[4, 0, 4, 0], [5, 0, 5, 0], [6, 0, 6, 0]],
     title: 'Sama Vṛtti',
     minutes: 2,
     mode: 'equal',
-    symbol: 'architect',
-    prompt:
-      'Equal breathing. Breathe in gently through your nose, then let the air out for the same count.',
+    mudra: 'jnana', symbol: 'architect',
+    prompt: 'In and out, the same length. Breathe in gently through your nose, then let it go for the same count.',
   },
   {
     id: 'anulom-vilom',
+    tags: ['Calm', 'Traditional'],
+    mudra: 'vishnu',
     title: 'Anulom Vilom',
     minutes: 2,
     mode: 'sides',
     symbol: 'alchemist',
-    prompt:
-      'Alternate nostrils. Gently close the right with your thumb to inhale left. Close the left with your ring finger and release the right to exhale. Inhale right, then exhale left. Skip if blocked.',
+    prompt: 'One side, then the other, like a slow tide. Close the right nostril gently with your thumb and breathe in left. Close the left with your ring finger, release the right and breathe out. Breathe in right, then out left. Skip if blocked.',
   },
   {
     id: 'bhramari',
+    tags: ['Calm', 'Sleep', 'Traditional'],
     title: 'Bhrāmarī',
     minutes: 2,
     mode: 'hum',
-    symbol: 'sentinel',
-    prompt:
-      'Humming bee breath. With lips softly together, hum gently as you breathe out. Stop before running out of air. Skip humming with a nose or ear infection.',
+    mudra: 'yoni', symbol: 'sentinel',
+    prompt: 'A soft hum, like a bee on a warm afternoon. With lips softly together, hum gently as you breathe out. Stop before running out of air. Skip humming with a nose or ear infection.',
   },
   {
     id: 'long-exhale',
+    tags: ['Calm', 'Sleep'],
+    paces: [[3, 0, 4, 0], [3, 0, 6, 0], [4, 0, 8, 0]],
     title: 'Long exhale',
     minutes: 2,
     mode: 'soft',
-    symbol: 'spark',
-    prompt:
-      'Let the air out a little more slowly, only while comfortable. Return to your own rhythm whenever you wish.',
+    mudra: 'hridaya', symbol: 'spark',
+    prompt: 'With every breath out, let the day go. Breathe out a little more slowly, only while it feels good. Return to your own rhythm whenever you wish.',
   },
   {
     id: 'resonance',
+    tags: ['Calm', 'Focus'],
     title: 'Resonance',
     minutes: 2,
     mode: 'resonance',
-    symbol: 'vessel',
-    prompt:
-      'A slower equal rhythm. Keep each breath light. Switch to your own pace if the count feels long.',
+    mudra: 'anjali', symbol: 'vessel',
+    prompt: 'Slow and even, like a calm sea. Keep each breath light. Switch to your own pace if the count feels long.',
   },
   {
-    id: 'box', title: 'Sama Vṛtti · Box Breath', symbol: 'architect', mode: 'box', minutes: 1,
-    prompt: 'Box breathing · Inhale, hold, exhale, pause for four counts each. Skip holds if uncomfortable. Choose your own pace anytime.',
+    id: 'box', tags: ['Focus'],
+    paces: [[3, 3, 3, 3], [4, 4, 4, 4], [5, 5, 5, 5]], title: 'Sama Vṛtti · Box Breath', mudra: 'jnana', symbol: 'architect', mode: 'box', minutes: 1,
+    prompt: 'Four equal sides, one steady breath. Inhale, hold, exhale and pause for the same count. Keep the holds soft. Skip them if uncomfortable. Choose your own pace anytime.',
   },
   {
-    id: 'wind-down', title: '4-7-8 Wind-Down · Viṣama Vṛtti', symbol: 'spark', mode: 'windDown', minutes: 1,
-    prompt: 'Inhale for 4, hold for 7, exhale gently for 8. Never strain to finish a count. Choose your own pace anytime.',
+    id: 'wind-down', tags: ['Sleep'], title: '4-7-8 Wind-Down · Viṣama Vṛtti', mudra: 'udara', symbol: 'spark', mode: 'windDown', minutes: 1,
+    prompt: 'For the end of a long day. Inhale for 4, hold for 7, exhale gently for 8. Never strain to finish a count. Choose your own pace anytime.',
+  },
+  {
+    id: 'deep-breath', title: 'Deep yogic breath', mudra: 'udara', symbol: 'giant', mode: 'equal', minutes: 2,
+    tags: ['Calm', 'Traditional'], paces: [[4, 0, 4, 0], [5, 0, 5, 0], [6, 0, 6, 0]],
+    prompt: 'Fill up slowly, like a jug of water. Let the breath begin low, then widen, then rise. Let it leave from the top down. Keep every part of it easy.',
+    more: ['Where to feel the breath', 'Rest a hand low on your belly and feel it lift. Then let the breath widen to both sides. Last, let it rise as high as your heart. Any one of these is enough on its own.'],
+  },
+  {
+    id: 'chandra-bhedi', title: 'Chandra Bhedī', symbol: 'vessel', mode: 'lunar', minutes: 2,
+    tags: ['Calm', 'Sleep', 'Traditional'], mudra: 'vishnu',
+    prompt: 'The moon breath, cool and slow. In tradition it is the cooling side. Always breathe in through the left nostril and out through the right. Close the other side gently each time. Skip if your nose is blocked.',
+  },
+  {
+    id: 'surya-bhedi', title: 'Sūrya Bhedī', symbol: 'spark', mode: 'solar', minutes: 2,
+    tags: ['Energy', 'Traditional'], mudra: 'vishnu',
+    prompt: 'The sun breath, warm and bright. In tradition it is the warming side. Always breathe in through the right nostril and out through the left. Close the other side gently each time. Skip if your nose is blocked.',
+  },
+  {
+    id: 'ujjayi', title: 'Ujjāyī', mudra: 'kali', symbol: 'architect', mode: 'equal', minutes: 2,
+    tags: ['Focus', 'Energy', 'Traditional'], paces: [[4, 0, 4, 0], [4, 0, 6, 0]],
+    prompt: 'The ocean breath, a quiet wave you can hear. Breathe as if fogging a mirror, with your lips closed. Keep the sound so soft that only you can hear it. Let go if your throat tightens.',
+  },
+  {
+    id: 'shitali', title: 'Śītalī', mudra: 'chin', symbol: 'giant', mode: 'equal', minutes: 2,
+    tags: ['Calm', 'Traditional'], paces: [[4, 0, 4, 0], [4, 0, 6, 0]],
+    prompt: 'Sip the air like something cool on a hot day. Curl the sides of your tongue and draw the breath in. Close your lips and breathe out through your nose. If your tongue does not roll, try Śītkārī. Skip it in cold or dusty air.',
+  },
+  {
+    id: 'shitkari', title: 'Śītkārī', mudra: 'chin', symbol: 'spark', mode: 'equal', minutes: 2,
+    tags: ['Calm', 'Traditional'], paces: [[4, 0, 4, 0], [4, 0, 6, 0]],
+    prompt: 'A cool hiss in, a warm breath out. Rest your teeth lightly together, part your lips and draw the air in. Close your lips and breathe out through your nose. Skip it in cold air or with sensitive teeth.',
+  },
+  {
+    id: 'nada', title: 'Nādānusandhāna', symbol: 'sentinel', mode: 'sound', minutes: 3,
+    tags: ['Calm', 'Traditional'], mudra: 'chin',
+    prompt: 'Let one long sound carry the breath out. Chant A, U, M and then Om, softly. Feel A low down, U in your heart and M like a hum behind your eyes. Stop before you run out of air.',
+    more: ['Hands for each sound', 'A, Chin Mudrā: thumb and first finger touching, palm up. U, Chinmaya Mudrā: curl the other three fingers in. M, Ādi Mudrā: thumb inside a soft fist. Om, Brahma Mudrā: both soft fists knuckle to knuckle at the navel. Or keep Chin Mudrā throughout.'],
+  },
+  {
+    id: 'triangle', title: 'Triangle breath', mudra: 'chakra', symbol: 'alchemist', mode: 'triangle', minutes: 1,
+    tags: ['Focus'],
+    prompt: 'Three equal sides, then begin again. Inhale, hold and exhale for the same count. Keep the hold soft. Skip the hold if it feels uncomfortable. Choose your own pace anytime.',
+  },
+  {
+    id: 'one-one-two', title: 'One · one · two', mudra: 'hridaya', symbol: 'vessel', mode: 'ratio', minutes: 1,
+    tags: ['Calm', 'Traditional'], paces: [[3, 3, 6, 0], [4, 4, 8, 0]],
+    prompt: 'One in, one still, two to let go. Hold lightly for the same count as the inhale, then exhale for twice as long. Never force the hold or the exhale. Choose your own pace anytime.',
   },
 ]
-export const modes: Record<Mode, string> = {
-  box: '4 · 4 · 4 · 4',
-  windDown: '4 · 7 · 8',
-  natural: 'Natural breathing',
-  soft: '3s in · 4s out',
-  short: '3s in · 3s out',
-  equal: '4s in · 4s out',
-  hum: 'Soft hum · 4s in · 6s out',
-  sides: 'Alternate sides · 4s in · 4s out',
-  resonance: '5.5s in · 5.5s out',
-}
 const counts: Record<Mode, number[]> = {
-  box: [4, 4, 4, 4],
-  windDown: [4, 7, 8],
   natural: [],
-  soft: [3, 4],
-  short: [3, 3],
-  equal: [4, 4],
-  hum: [4, 6],
-  sides: [4, 4, 4, 4],
-  resonance: [5.5, 5.5],
+  soft: [3, 0, 4, 0],
+  equal: [4, 0, 4, 0],
+  hum: [4, 0, 6, 0],
+  sides: [4, 0, 4, 0],
+  resonance: [5.5, 0, 5.5, 0],
+  box: [4, 4, 4, 4],
+  windDown: [4, 7, 8, 0],
+  triangle: [4, 4, 4, 0],
+  ratio: [3, 3, 6, 0],
+  lunar: [4, 0, 6, 0],
+  solar: [4, 0, 6, 0],
+  sound: [4, 0, 6, 0],
 }
+const openings: Partial<Record<Mode, string>> = {
+  hum: 'Soft hum',
+  sides: 'Alternate sides',
+  lunar: 'In left, out right',
+  solar: 'In right, out left',
+  sound: 'A · U · M · Om',
+}
+export function timing(pattern: number[]) {
+  return pattern[1] || pattern[3]
+    ? pattern.filter(Boolean).join(' · ')
+    : pattern[0] + 's in · ' + pattern[2] + 's out'
+}
+export const describeRhythm = (mode: Mode, pattern: number[]) =>
+  mode === 'natural' ? 'Natural breathing' : [openings[mode], timing(pattern)].filter(Boolean).join(' · ')
+export const modes = Object.fromEntries(
+  (Object.keys(counts) as Mode[]).map((mode) => [mode, describeRhythm(mode, counts[mode])]),
+) as Record<Mode, string>
+// The usual pace comes first when nobody has chosen another.
+export const usualPace = (item: Entry) => item.day ? 0 :
+  Math.max(0, (item.paces ?? []).findIndex((p) => p.join() === counts[item.mode].join()))
+// Pairs of nostrils for each breath in a cycle.
+const nostrils: Partial<Record<Mode, string[][]>> = {
+  sides: [['left', 'right'], ['right', 'left']],
+  lunar: [['left', 'right']],
+  solar: [['right', 'left']],
+}
+// Four rounds of each sound, then Om for the rest.
+const chant = (cycle: number) => ['A', 'U', 'M', 'Om'][Math.min(3, Math.floor((cycle - 1) / 4))]!
 type Options = {
   minutes?: number
   paced?: boolean
@@ -339,6 +452,11 @@ type Options = {
   variation?: boolean
   extra?: boolean
   skipOpening?: boolean
+  settle?: unknown
+  closing?: unknown
+  pace?: unknown
+  deeper?: boolean
+  holdFree?: boolean
 }
 type Phase = {
   start: number
@@ -348,18 +466,27 @@ type Phase = {
   hum: boolean
   nostril: string
   cue: string
+  sound?: string
+  pattern?: readonly number[]
 }
+const chosen = (value: unknown, min: number, max: number, usual: number) =>
+  typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : usual
+const PAUSE = 10
+const DEEP_ROUNDS = 4
+const length = (pattern: readonly number[]) => pattern.reduce((a, b) => a + b, 0)
 export function compilePractice(item: Entry, options: Options) {
   const minutes =
-    item.day && [1, 5, 12, 20].includes(options.minutes ?? 0) ? options.minutes! : item.minutes
+    item.day
+      ? [1, 5, 12, 20].includes(options.minutes ?? 0) ? options.minutes! : item.minutes
+      : item.tags ? chosen(options.minutes, 1, 30, item.minutes) : item.minutes
   const duration = minutes * 60
   const silent = !!(item.silent || options.quiet)
   let mode = options.variation && item.variation ? item.variation : item.mode
-  if (!options.paced || (silent && mode === 'hum')) mode = 'natural'
+  if (!options.paced || (silent && (mode === 'hum' || mode === 'sound'))) mode = 'natural'
   const phases: Phase[] = []
   let time = 0,
     cycles = 0
-  function add(seconds: number, cue: string, kind = 4, nostril = '') {
+  function add(seconds: number, cue: string, kind = 4, nostril = '', own?: readonly number[]) {
     if (seconds <= 0) return
     phases.push({
       start: time,
@@ -369,32 +496,43 @@ export function compilePractice(item: Entry, options: Options) {
       cue,
       nostril,
       hum: mode === 'hum' && kind === 2,
+      ...(own ? { pattern: own } : {}),
+      ...(mode === 'sound' ? { sound: kind === 2 ? chant(cycles) : '' } : {}),
     })
     time += seconds
   }
-  const opening = options.skipOpening ? 0 : item.day && minutes >= 5 ? 30 : 5
+  const paces = mode === item.mode && item.paces ? item.paces : [counts[mode]]
+  const picked = paces[chosen(options.pace, 0, paces.length - 1, usualPace(item))] ?? paces[0]!
+  const pattern = options.holdFree && picked.length ? [picked[0]!, 0, picked[2]!, 0] : picked
+  const sides = nostrils[mode] ?? [['', '']]
+  const span = length(pattern) * sides.length
+  const settle = chosen(options.settle, 0, 15, minutes >= 12 ? 8 : 5)
+  const opening = options.skipOpening ? 0 : span ? settle : Math.min(3, settle)
+  const closing = chosen(options.closing, 5, 20, minutes >= 4 ? 10 : 5)
+  // Long lessons always pause at least once, so nobody follows a count for twelve minutes.
+  const sets = !span || minutes < 12 ? 1 : minutes < 20 ? (options.extra ? 3 : 2) : options.extra ? 5 : 3
+  // Fill the time with whole cycles. The part of a cycle left over joins the closing rest.
+  const room = duration - opening - closing - PAUSE * (sets - 1)
+  const deep = options.deeper && !options.holdFree && mode === item.mode && span ? item.deeper : undefined
+  const deepRounds = deep ? Math.min(DEEP_ROUNDS, Math.floor(room / length(deep))) : 0
+  const deepTime = deep ? deepRounds * length(deep) : 0
+  const total = span ? Math.floor((room - deepTime) / span) : 0
   add(opening, 'Settle')
-  const lengths = counts[mode]
-  const span = lengths.reduce((a, b) => a + b, 0)
-  const sets = span && options.extra && minutes >= 12 ? (minutes === 12 ? 3 : 5) : 1
-  const budget = Math.min(180, (duration - opening) / sets - (minutes >= 5 ? 30 : 10))
-  const rounds = span ? Math.floor(budget / span) : 0
+  for (let round = 0; round < deepRounds; round++) {
+    cycles++
+    deep!.forEach((seconds, kind) => add(seconds, '', kind, '', deep))
+  }
   for (let set = 0; set < sets; set++) {
-    if (set) add(30, 'Rest')
+    if (set) add(PAUSE, 'Rest')
+    const rounds = Math.floor(total / sets) + (set < total % sets ? 1 : 0)
     for (let round = 0; round < rounds; round++) {
       cycles++
-      lengths.forEach((seconds, i) =>
-        add(
-          seconds,
-          '',
-          mode === 'box' || mode === 'windDown' ? i : i % 2 === 0 ? 0 : 2,
-          mode === 'sides' ? ['left', 'right', 'right', 'left'][i] : '',
-        ),
-      )
+      for (const pair of sides)
+        pattern.forEach((seconds, kind) => add(seconds, '', kind, pair[kind >> 1]))
     }
   }
-  const guided = span * rounds * sets
-  if (!span) add(duration - time - 10, 'Breathe')
+  const guided = span * total + deepTime
+  if (!span) add(duration - time - closing, 'Breathe')
   add(duration - time, 'Rest')
   return {
     duration,
@@ -405,7 +543,60 @@ export function compilePractice(item: Entry, options: Options) {
     opening,
     guided,
     sets,
-    rounds,
+    pattern,
+    sides,
+    deeper: deepRounds > 0,
+    rhythm: [
+      ...(deepRounds ? [timing([...deep!]) + ' for ' + deepRounds + ' rounds'] : []),
+      ...(total || !deepRounds ? [describeRhythm(mode, pattern)] : []),
+    ].join(', then '),
+    ...(mode === 'sound' ? { voice: chant } : {}),
     dim: item.id === 'lights-low',
   }
+}
+
+// The most viewed free lesson found for each practice on 30 December 2026, passing over titles that
+// promise cures. The app only opens them on request, in YouTube or a browser.
+const lessons = {
+  'sama-vritti': '8ZfD7T1_Kp0',
+  'anulom-vilom': 'H7g1BMalpdw',
+  bhramari: 'WyRz90jMf1w',
+  'long-exhale': '5iGkLaJHogk',
+  resonance: 'dGJkzyKHKUE',
+  box: 'tEmt1Znux58',
+  'wind-down': 'YRPh_GaiL8s',
+  'deep-breath': 'efeuMR8VsnU',
+  'chandra-bhedi': 'VVTSPDATzlk',
+  'surya-bhedi': 'uzqO8OkwSZ4',
+  ujjayi: 'btf6MEepS3c',
+  shitali: 'Kqa3l49jij8',
+  shitkari: 'CxMjfBYvVCk',
+  nada: 'nBFyrKYI6TU',
+  triangle: 'CJJIEkcS1oE',
+  'one-one-two': '9-A7zWwTWfQ',
+} as const
+export const handVideos = {
+  vishnu: 'j5maz1Kgo-s',
+  yoni: 'GX-isLAnUxY',
+  chin: 'Tg-J8gNGHzU',
+  jnana: 'EIyN8zDLHWw',
+  kali: 'uSejMl2dD0s',
+  anjali: 'gmWrbhKbB60',
+  hridaya: '2-WMJpoi8Qo',
+  udara: '7Ep5mKuRmAA',
+  chakra: 'tfWKL_DCG28',
+}
+const byMode: Partial<Record<Mode, keyof typeof lessons>> = {
+  sides: 'anulom-vilom', lunar: 'chandra-bhedi', solar: 'surya-bhedi', hum: 'bhramari', sound: 'nada',
+  resonance: 'resonance', box: 'box', windDown: 'wind-down', triangle: 'triangle', ratio: 'one-one-two', soft: 'long-exhale',
+}
+// Lessons and short breaks borrow the video of the technique they use. Natural breathing needs none.
+export function videoFor(item: Entry): string {
+  const own = Object.entries(lessons).find(([id]) => id === item.id)
+  if (own) return own[1]
+  const named = byMode[item.mode]
+  if (named) return lessons[named]
+  const [inhale, , exhale] = item.paces?.[0] || []
+  if (!inhale || !exhale) return ''
+  return lessons[exhale > inhale ? 'long-exhale' : inhale === 5.5 ? 'resonance' : 'sama-vritti']
 }

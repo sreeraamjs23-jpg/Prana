@@ -107,7 +107,7 @@ test('Bloom starts offline, skips stale cues and resumes mid-phase without repea
   assert.deepEqual(check.phase, ['Exhale', '3'])
   assert.deepEqual(check.frozen, ['Paused', '3'])
   assert.deepEqual(check.wave, ['Exhale', '2', true])
-  assert.deepEqual(check.pulses, [[28], [22, 60, 22]])
+  assert.deepEqual(check.pulses, [[45, 90, 60, 90, 80], [80, 90, 60, 90, 45], 0])
 })
 
 test('WebView adapter pauses on focus loss and back, with a single completion after restore', async (t) => {
@@ -128,7 +128,7 @@ test('WebView adapter pauses on focus loss and back, with a single completion af
   })
   assert.equal(result.frozen, 'Paused')
   assert.equal(result.handled, true)
-  assert.deepEqual(result.pulses, ['single', 'double'])
+  assert.deepEqual(result.pulses, ['inhale:spark', 'exhale:spark', 'stop', 'complete'])
   assert.equal(result.log.length, 1)
   assert.equal(result.log[0].length, 80)
   await page.reload()
@@ -137,7 +137,7 @@ test('WebView adapter pauses on focus loss and back, with a single completion af
   await page.evaluate(() => localStorage.clear())
   await page.reload()
   await page.locator('[data-tab="practice"]').dispatchEvent('click')
-  assert.match(await page.locator('#history').textContent(), /Complete a practice/)
+  assert.match(await page.locator('#history').textContent(), /quiet moments will gather/)
 })
 
 test('a malformed saved history still opens Practice and a new completion can be saved', async (t) => {
@@ -198,7 +198,7 @@ test('Bloom opens, turns and folds to the same ember across view switches and pa
     paused: true,
     distinct: 4,
     loop: true,
-    pulses: ['single', 'double', 'single'],
+    pulses: ['inhale:spark', 'exhale:spark', 'stop', 'inhale:spark'],
   })
 })
 test('system reduced motion holds Bloom still and uses stepwise progress', async (t) => {
@@ -226,7 +226,7 @@ test('peak glow fades before the canvas edge and controls fit a small rotated ph
     window.frame(4000)
     const canvas = document.getElementById('bloom')
     const edge = canvas.getContext('2d').getImageData(0, 0, canvas.width, 1).data
-    const controls = [...document.querySelectorAll('#views button,.controls button')]
+    const controls = [...document.querySelectorAll('#hideCount,.controls button')]
     return [
       Math.max(...edge.filter((_, i) => i % 4 === 3)),
       ...controls
@@ -244,7 +244,7 @@ test('retired rhythms open a choice, preserving Wave and history until explicit 
   await page.evaluate(() => {
     localStorage.setItem(
       'rhythm',
-      JSON.stringify({ id: -1, pattern: [4, 7, 8, 0], mode: 'cycles', target: 4 }),
+      JSON.stringify({ id: -1, pattern: [4, 7, 8, 0], mode: 'cycles', target: 4, ramp: true }),
     )
     localStorage.setItem('preferences', JSON.stringify({ wave: true, volume: 31 }))
     localStorage.setItem('bolt', '[8]')
@@ -254,7 +254,7 @@ test('retired rhythms open a choice, preserving Wave and history until explicit 
   await page.reload()
   assert.equal(await page.locator('#sheet').isVisible(), true)
   assert.match(await page.locator('#choices').textContent(), /hold/)
-  assert.equal(await page.locator('#choices button').count(), 7)
+  assert.equal(await page.locator('#choices button').count(), 15)
   assert.equal(await page.locator('#trace').isVisible(), true)
   assert.equal(await page.locator('#volume').inputValue(), '31')
   await page.locator('#choices button').first().dispatchEvent('click')
@@ -262,7 +262,7 @@ test('retired rhythms open a choice, preserving Wave and history until explicit 
   await page.locator('[data-tab=practice]').dispatchEvent('click')
   assert.match(await page.locator('#history').textContent(), /Box breathing/)
   await page.locator('#adjust').dispatchEvent('click')
-  assert.equal(await page.locator('#sliders input').count(), 2)
+  assert.equal(await page.locator('#sliders input').count(), 4)
   assert.equal(await page.locator('#assessment,#ramp').count(), 0)
   const data = await page.evaluate(() => {
     const click = (id) => document.getElementById(id).click()
@@ -287,7 +287,8 @@ test('every supported shortcut waits for a person, old links offer alternatives'
     'Resonance',
     'Sama Vṛtti',
     'Long exhale',
-    'Long exhale',
+    'Sama Vṛtti · Box Breath',
+    'Sama Vṛtti · Box Breath',
   ].entries()) {
     await page.goto('https://pranatma.invalid/index.html?t=' + id + '#preset=' + id)
     assert.equal(await page.locator('#name').textContent(), name)
@@ -336,16 +337,16 @@ test('audio and vibration use the same phase after a stall, missed turn during p
     click('toggle')
     return {
       pulses: window.pulses,
-      tones: tones.filter((_, i) => i % 3 === 0),
+      tones: tones.filter((_, i) => i % 4 === 0).map(([at, hz]) => [at, Math.round(hz * 100) / 100]),
       phase: document.getElementById('phase').textContent,
     }
   })
   assert.deepEqual(result, {
-    pulses: ['single', 'double', 'double'],
+    pulses: ['inhale:spark', 'exhale:spark', 'exhale:spark', 'stop'],
     tones: [
-      [0, 392],
-      [4000, 294],
-      [13000, 294],
+      [0, 440.49],
+      [4000, 293.66],
+      [13000, 293.66],
     ],
     phase: 'Inhale',
   })
@@ -389,7 +390,7 @@ test('isolated dropped frames keep full detail, sustained lag reduces work witho
       window.pulses,
     ]
   })
-  assert.deepEqual(result, [true, true, '2', [[28]]])
+  assert.deepEqual(result, [true, true, '2', [[45, 90, 60, 90, 80]]])
 })
 test('a failed Bloom surface keeps the session and switches to Classic', async (t) => {
   const page = await open(t)
@@ -443,32 +444,114 @@ test('touch targets, count and long side cues fit small, rotated and tablet scre
   }
 })
 
-test('discovery ember measures an intentional press and cancels on interruption', async (t) => {
+test('discovery matches two breaths by hand or tap, asks again after a slip and keeps only the counts', async (t) => {
   const p = await open(t, { fresh: true, android: true })
-  assert.equal(await p.locator('#discovery').isVisible(), true)
   const result = await p.evaluate(() => {
     const click = (id) => document.getElementById(id).click()
     const report = () => document.getElementById('emberReport').textContent
-    click('mark')
-    window.frame(60)
+    click('browse')
+    document.querySelector('[data-character]').click()
+    click('matchBreath')
+    const first = report()
+    for (const ms of [60, 60, 60]) { click('mark'); window.frame(ms) }
     click('mark')
     const slip = report()
     click('mark')
-    window.frame(3200)
+    window.frame(1500)
     window.pausePractice()
-    const cancel = report()
-    click('mark')
-    window.frame(4210)
-    click('mark')
-    const marked = report()
-    click('find')
-    window.handleBack()
-    return [slip, cancel, marked, report(), window.pulses, JSON.stringify(localStorage)]
+    const cancelled = report()
+    const ember = document.getElementById('ember')
+    ember.setPointerCapture = () => {}
+    const touch = (type) => ember.dispatchEvent(new PointerEvent(type, { isPrimary: true, button: 0, pointerId: 1 }))
+    for (const [type, ms] of [['pointerdown', 1700], ['pointerup', 3300], ['pointerdown', 1700]]) { touch(type); window.frame(ms) }
+    touch('pointerup')
+    const card = document.getElementById('discovery').textContent
+    click('trial')
+    window.frame(0)
+    const count = document.getElementById('number').textContent
+    window.frame(18000)
+    return [first, slip, cancelled, card, count, document.getElementById('discovery').open, JSON.stringify(localStorage)]
   })
-  assert.doesNotMatch(result[0] + result[1] + result[3], /seconds/)
-  assert.match(result[2], /4.2 seconds/)
-  assert.equal(result[4].length, 6)
-  assert.doesNotMatch(result[5], /4\.2|4210|answers/)
+  assert.equal(result[0], 'Hold as you breathe in')
+  assert.match(result[1], /very quick/)
+  assert.equal(result[2], result[0])
+  assert.match(result[3], /2s in · 3.5s out · 16.5 sec/)
+  assert.match(result[3], /Grows to 3 · 6 in a week/)
+  assert.deepEqual(result.slice(4, 6), ['2', true])
+  assert.match(result[6], /"start\\":\[2,3.5\]/)
+  assert.doesNotMatch(result[6], /1700|3300|1\.7|answers|stressed/)
+})
+test('welcome guides open their own character, and the choices read as plain sentences', async (t) => {
+  const p = await open(t, { fresh: true })
+  const r = await p.evaluate(() => {
+    const all = (s) => [...document.querySelectorAll(s)]
+    const guides = all('.ring button').map((b) => b.getAttribute('aria-label'))
+    document.getElementById('find').click()
+    const words = all('.answer-list span').map((e) => e.textContent)
+    document.querySelector('[data-answer="2"]').click()
+    document.querySelector('[data-goal="0"]').click()
+    window.frame(0)
+    window.frame(700)
+    const reason = document.querySelector('.invitation p').textContent
+    document.getElementById('backStep').click()
+    document.getElementById('backStep').click()
+    all('.ring button')[3].click()
+    return [guides.length, guides[0], words, reason, document.getElementById('journeyTitle').textContent, localStorage.hasSelectedCharacter]
+  })
+  assert.deepEqual(r.slice(0, 2), [6, 'Agni. Relax before sleep'])
+  assert.deepEqual(r[2], ['I feel stressed', 'I feel tired', 'My mind won’t stop', 'Everything feels heavy', 'Relax before sleep', 'Feel fresh', 'Focus better', 'Feel calm', 'Feel strong and steady', 'Make breathing a habit'])
+  assert.match(r[3], /^Your mind won’t stop, and you want to relax before sleep\./)
+  assert.deepEqual(r.slice(4), ['Śānti', undefined])
+})
+test('the home screen card hears about a character, a day and a theme, never a name, note or feeling', async (t) => {
+  const p = await open(t, { fresh: true })
+  const r = await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    const cards = []
+    window.Android = { updateWidgetState: (...card) => cards.push(card), pulse() {} }
+    click('browse')
+    document.querySelector('[data-character="0"]').click()
+    click('keepCharacter')
+    click('planDay')
+    window.frame(0)
+    window.frame(400000)
+    click('done')
+    document.querySelector('[data-feel=Calmer]')?.click()
+    const theme = document.getElementById('theme')
+    theme.value = 'dark'
+    theme.dispatchEvent(new Event('input', { bubbles: true }))
+    const before = cards.length
+    window.openSection('path')
+    const same = cards.length === before
+    click('settings')
+    click('reset')
+    click('confirmReset')
+    return [cards, same]
+  })
+  const [cards, same] = r
+  assert.deepEqual(cards[0].slice(0, 1).concat(cards[0].slice(2)), ['Agni', 1, 21, 1, 0, '#80cfff', 0])
+  assert.ok(cards.some((c) => c[0] === 'Agni' && c[5] === 1), 'an active day arrives after a practice')
+  assert.ok(cards.some((c) => c[7] === 2), 'the theme arrives')
+  assert.deepEqual(cards.at(-1).slice(0, 7), ['', '', 1, 21, 1, 0, '#ffbf68'])
+  assert.equal(same, true)
+  assert.doesNotMatch(JSON.stringify(cards), /Calmer|feel/i)
+  for (const c of cards) assert.match(c[1], /^[\p{L}\p{M}\p{N} ,.’'·-]{0,48}$/u)
+})
+test('discovery lets someone skip straight to breathing without a profile', async (t) => {
+  const p = await open(t, { fresh: true })
+  const result = await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    const trust = document.querySelector('.trust').textContent
+    click('breatheNow')
+    window.frame(0)
+    const first = document.getElementById('phase').textContent
+    window.frame(60000)
+    click('done')
+    return [trust, first, document.getElementById('discovery').open, JSON.parse(localStorage.path).character,
+      JSON.parse(localStorage.sessions).length, document.querySelectorAll('#today .begin').length]
+  })
+  assert.match(result[0], /No account.*Stop anytime/)
+  assert.deepEqual(result.slice(1), ['Inhale', false, null, 1, 1])
 })
 test('discovery enforces confirmation on deep links, Back and reload, including direct picks',async t => {
   const p = await open(t,{fresh:true,hash:'#explore'})
@@ -481,23 +564,31 @@ test('discovery enforces confirmation on deep links, Back and reload, including 
     const cards = document.querySelectorAll('[data-character]')
     cards[4].click()
     click('changeComfort')
-    document.querySelector('[data-answer="1"]').click()
+    document.querySelector('[data-pace="1"]').click()
     const name = document.getElementById('journeyTitle').textContent
     return [gate,cards.length,name,localStorage.getItem('path')]
   })
-  assert.deepEqual(state,[true,6,'Driven Architect',null])
+  assert.deepEqual(state,[true,6,'Dhairya',null])
   await p.reload()
   assert.ok(await p.locator('#find').isVisible())
 })
-test('splash opens with a lotus and responds to touch',async t => {
+test('the opening lasts a few seconds, flows into the page, and any touch ends it at once',async t => {
   const p=await open(t,{fresh:true,splash:true,android:true})
   const state=await p.evaluate(()=>{
     const scene=document.getElementById('arrival')
+    const name=scene.querySelector('strong').getAttribute('aria-label')
     scene.dispatchEvent(new PointerEvent('pointerdown',{isPrimary:true}))
-    return [scene.open,scene.querySelectorAll('.petals path').length,!!scene.querySelector('i'),window.pulses.length]
+    return [name,!!document.getElementById('arrival'),window.pulses.length,document.getElementById('discovery').open]
   })
-  assert.deepEqual(state,[true,5,true,1])
-  await p.waitForSelector('#arrival',{state:'detached',timeout:4000})
+  assert.deepEqual(state,['Prāṇātma',false,1,true])
+  await p.reload()
+  // The launch picture lifts, the clock starts, and two seconds later it is still there.
+  await p.evaluate(()=>window.unveil())
+  await p.waitForTimeout(2000)
+  assert.equal(await p.locator('#arrival').count(),1)
+  await p.waitForSelector('#arrival.leaving',{timeout:3000})
+  await p.waitForSelector('#arrival',{state:'detached',timeout:3000})
+  assert.equal(await p.evaluate(()=>document.body.classList.contains('opening')),false)
 })
 test('discovery gives a reason, three real cycles, a single Spark and one check-in', async (t) => {
   const p = await open(t, { fresh: true })
@@ -505,12 +596,13 @@ test('discovery gives a reason, three real cycles, a single Spark and one check-
     const click = (id) => document.getElementById(id).click()
     const text = (id) => document.getElementById(id).textContent
     click('find')
-    for (const i of [1, 0]) document.querySelectorAll('[data-answer]')[i].click()
-    window.frame(2600)
+    document.querySelector('[data-answer="1"]').click()
+    document.querySelector('[data-goal="0"]').click()
+    window.frame(700)
     const card = text('discovery')
     click('trial')
     const steps = []
-    for (const delay of [0, 3000, 4000, 3000, 4000, 3000, 3999]) {
+    for (const delay of [0, 3000, 6000, 3000, 6000, 3000, 5999]) {
       window.frame(delay)
       steps.push([text('phase'), text('number')])
     }
@@ -529,32 +621,33 @@ test('discovery gives a reason, three real cycles, a single Spark and one check-
       history: JSON.parse(localStorage.sessions),
     }
   })
-  assert.match(result.card, /Racing Spark/)
-  assert.match(result.card, /Switch off/)
+  assert.match(result.card, /Agni/)
+  assert.match(result.card, /You feel tired, and you want to relax before sleep/)
   assert.match(result.card, /Sit tall/)
-  assert.match(result.card, /21 sec/)
+  assert.match(result.card, /27 sec/)
   assert.deepEqual(result.steps, [
     ['Inhale', '3'],
-    ['Exhale', '4'],
+    ['Exhale', '6'],
     ['Inhale', '3'],
-    ['Exhale', '4'],
+    ['Exhale', '6'],
     ['Inhale', '3'],
-    ['Exhale', '4'],
+    ['Exhale', '6'],
     ['Exhale', '1'],
   ])
   assert.equal(result.before, null)
   assert.match(result.done, /Spark/)
   assert.equal(result.history[0].feeling, 'Calmer')
   assert.ok(result.path.spark)
-  assert.equal(result.path.minutes, 5)
+  assert.equal(result.path.minutes, 1)
+  assert.deepEqual(result.path.lessons, [], 'three breaths light the Spark, and day 1 stays ahead')
   assert.equal(result.history.length, 1)
-  assert.equal(result.history[0].length, 21)
+  assert.equal(result.history[0].length, 27)
   assert.equal(result.history[0].character, 'spark')
   await p.reload()
   assert.equal(await p.locator('#discovery').isVisible(), false)
   await p.locator('#identity').dispatchEvent('click')
   await p.locator('#profileCharacter').dispatchEvent('click')
-  assert.equal(await p.locator('#journeyTitle').textContent(), 'Racing Spark')
+  assert.equal(await p.locator('#journeyTitle').textContent(), 'Agni')
 })
 test('discovery own pace ignores the timer and never grants credit for stopping early', async (t) => {
   const p = await open(t, { fresh: true })
@@ -563,7 +656,7 @@ test('discovery own pace ignores the timer and never grants credit for stopping 
     click('browse')
     document.querySelector('[data-character]').click()
     click('changeComfort')
-    document.querySelector('[data-answer="1"]').click()
+    document.querySelector('[data-pace="1"]').click()
     window.pulses = []
     click('trial')
     const phase = document.getElementById('phase').textContent
@@ -588,11 +681,12 @@ test('discovery quiet practice suppresses sound and humming across settings and 
   const result = await p.evaluate(() => {
     const click = (id) => document.getElementById(id).click()
     click('find')
-    for (const i of [3,3]) document.querySelectorAll('[data-answer]')[i].click()
-    window.frame(2600)
+    document.querySelector('[data-answer="3"]').click()
+    document.querySelector('[data-goal="3"]').click()
+    window.frame(700)
     click('changeComfort')
     click('quietChoice')
-    document.querySelector('[data-answer]').click()
+    document.querySelector('[data-pace]').click()
     click('keepCharacter')
     click('picker')
     document.querySelectorAll('#choices .preset')[2].click()
@@ -614,7 +708,6 @@ test('discovery offers a real Back action and restores the manual choice after a
     const click=id=>document.getElementById(id).click()
     click('find')
     document.querySelector('[data-answer]').click()
-    click('backStep')
     const focus=document.activeElement.id
     const chosen=document.querySelector('[data-answer]').getAttribute('aria-pressed')
     click('backStep')
@@ -626,7 +719,7 @@ test('discovery offers a real Back action and restores the manual choice after a
     click('keepCharacter')
     return [focus,chosen,title,JSON.parse(localStorage.path).character]
   })
-  assert.deepEqual(state,['journeyTitle','true','Quiet Sentinel','sentinel'])
+  assert.deepEqual(state,['journeyTitle','true','Śānti','sentinel'])
 })
 test('discovery character collection link works for returning users without changing a profile', async (t) => {
   const p = await open(t, { hash: '#characters' })
@@ -649,10 +742,11 @@ test('discovery every intention reaches its own three-breath duration without ch
         click('retake')
       }
       click('find')
-      ;[1, i].forEach((j) => document.querySelectorAll('[data-answer]')[j].click())
-      window.frame(2600)
+      document.querySelectorAll('[data-answer]')[i === 5 ? 3 : 0].click()
+      document.querySelectorAll('[data-goal]')[i].click()
+      window.frame(700)
       click('trial')
-      window.frame([21000, 18000, 24000, 21000, 24000, 24000][i] - 1)
+      window.frame([27000, 24000, 27000, 30000, 33000, 36000][i] - 1)
       if (document.getElementById('discovery').open) throw Error('trial ended early')
       window.frame(1)
       results.push([JSON.parse(localStorage.sessions)[0].character, localStorage.rhythm === rhythm])
@@ -673,11 +767,12 @@ test('discovery honours dawn and reduced motion, restores keyboard access and ne
   assert.equal(await p.locator('#ember').isVisible(), true)
   const state = await p.evaluate(() => {
     const click = (id) => document.getElementById(id).click()
+    const choose = (value) => { const el = document.getElementById('theme'); el.value = value; el.dispatchEvent(new Event('input')) }
     click('browse')
     document.querySelector('[data-character]').click()
     click('keepCharacter')
     click('settings')
-    click('light')
+    choose('light')
     click('dismiss')
     click('identity')
     click('profileCharacter')
@@ -695,7 +790,7 @@ test('discovery honours dawn and reduced motion, restores keyboard access and ne
   assert.match(state[0], /dawn.webp/)
   assert.deepEqual(state.slice(1), ['none', null])
 })
-async function returning(t, progress = {}) {
+async function returning(t, progress = {}, phone, hash) {
   const p = await open(t, { fresh: true })
   await p.evaluate((saved) => localStorage.setItem('path', JSON.stringify(saved)), {
     version: 1,
@@ -706,6 +801,8 @@ async function returning(t, progress = {}) {
     paced: true,
     ...progress,
   })
+  if (phone) await p.addInitScript(phone)
+  if (hash) await p.evaluate((h) => { location.hash = h }, hash)
   await p.reload()
   return p
 }
@@ -717,7 +814,7 @@ test('path home migrates Spark, pauses and resumes a shortened lesson and protec
     const click = (id) => document.getElementById(id).click()
     const text = (id) => document.getElementById(id).textContent
     const before = localStorage.rhythm
-    click('planDay')
+    click('planOptions')
     click('minute1')
     click('beginPlan')
     const start = text('phase')
@@ -731,7 +828,7 @@ test('path home migrates Spark, pauses and resumes a shortened lesson and protec
     const receipt = text('details')
     click('done')
     const home = text('today')
-    click('planDay')
+    click('planOptions')
     click('minute1')
     click('beginPlan')
     window.frame(60000)
@@ -752,13 +849,13 @@ test('explore opens after discovery, no hidden content, own pace and quiet time 
     click('browse')
     document.querySelector('[data-character]').click()
     click('changeComfort')
-    document.querySelector('[data-answer="1"]').click()
+    document.querySelector('[data-pace="1"]').click()
     click('keepCharacter')
     document.querySelector('[data-tab=explore]').click()
     window.pulses = []
   })
   assert.equal(await p.locator('#explore').isVisible(), true)
-  assert.equal(await p.locator('[data-entry]').count(), 13)
+  assert.equal(await p.locator('[data-entry]').count(), 22)
   const r = await p.evaluate(() => {
     const click = (id) => document.getElementById(id).click()
     document.querySelector('[data-entry=minute]').click()
@@ -771,7 +868,8 @@ test('explore opens after discovery, no hidden content, own pace and quiet time 
     window.frame(240000)
     return [dim, window.pulses, JSON.parse(localStorage.path)]
   })
-  assert.deepEqual(r.slice(0, 2), [true, []])
+  // The uncounted minute ends with one touch. Lights low stays silent.
+  assert.deepEqual(r.slice(0, 2), [true, [[60, 130, 80]]])
   assert.equal(r[2].active.length, 1)
   assert.equal(r[2].lessons.length, 0)
 })
@@ -782,9 +880,11 @@ test('path alternatives, switching to own pace and ending early leave no complet
   })
   const result = await p.evaluate(() => {
     const click = (id) => document.getElementById(id).click()
-    click('planDay')
+    click('planOptions')
     click('variation')
-    click('skipOpening')
+    const settle = document.getElementById('settle')
+    settle.value = 0
+    settle.dispatchEvent(new Event('input'))
     click('beginPlan')
     const first = document.getElementById('phase').textContent
     window.frame(4000)
@@ -810,8 +910,9 @@ test('path stages and finished constellation support a deliberate repeat without
   })
   assert.match(await p.locator('#today').textContent(), /Constellation/)
   await p.evaluate(() => {
-    document.getElementById('repeatPath').click()
-    document.getElementById('confirmRepeat').click()
+    document.getElementById('nextPath').click()
+    document.querySelector('[data-way="first"]').click()
+    document.getElementById('walk').click()
   })
   const state = await p.evaluate(() => JSON.parse(localStorage.path))
   assert.equal(state.lessons.length, 0)
@@ -879,33 +980,29 @@ test('path invitation is local, anonymous and previewed before any export', asyn
       value: async (payload) => window.shares.push([payload.text, payload.url, payload.files[0].type]),
     })
     const click = (id) => document.getElementById(id).click()
-    click('planDay')
+    click('planOptions')
     click('minute1')
     click('beginPlan')
     window.frame(60000)
-    click('previewInvite')
+    document.querySelector('#details [data-share]').click()
     return window.shares
   })
   assert.deepEqual(before, [])
-  await p.waitForFunction(() => document.querySelector('#postcard')?.naturalWidth > 0, null, {
-    polling: 50,
-    timeout: 5000,
+  await p.waitForFunction(() => window.shares.length, null, { polling: 50, timeout: 5000 })
+  const [[text, url, type]] = await p.evaluate(() => window.shares)
+  assert.equal(text, 'I paused for 1 minute with Prāṇātma. Join me for a quiet breath.')
+  assert.deepEqual([url, type], ['https://pranatma.com/', 'image/png'])
+  assert.equal(await p.locator('#done').isVisible(), true)
+  await p.evaluate(() => document.querySelector('#details [data-style]').click())
+  await p.waitForFunction(() => document.querySelector('#postcard')?.naturalWidth > 0, null, { polling: 50, timeout: 5000 })
+  const looks = await p.evaluate(async () => {
+    const img = document.getElementById('postcard'), dusk = img.src
+    document.querySelector('[data-look=dawn]').click()
+    while (img.src === dusk) await new Promise((r) => setTimeout(r, 30))
+    return [img.naturalWidth, img.naturalHeight, dusk.startsWith('data:image/png;base64,iVBORw0KGgo'), dusk.length < 6e6, img.src.length < 6e6, JSON.parse(localStorage.preferences).card, img.alt]
   })
-  const result = await p.evaluate(() => {
-    const el = (id) => document.getElementById(id)
-    el('sendText').click()
-    return [
-      el('postcard').naturalWidth,
-      el('postcard').naturalHeight,
-      el('postcard').src.slice(0, 22),
-      el('inviteText').value,
-      window.shares,
-    ]
-  })
-  assert.deepEqual(result.slice(0, 3), [1080, 1920, 'data:image/png;base64,'])
-  assert.match(result[3], /Prāṇātma/)
-  assert.doesNotMatch(result[3], /spark|evening|day|2025|seat|\d/i)
-  assert.deepEqual(result[4], [[result[3].split(' https')[0], 'https://pranatma.com/', 'image/png']])
+  assert.deepEqual(looks.slice(0, 6), [1080, 1920, true, true, true, 'dawn'])
+  assert.match(looks[6], /I paused for 1 minute/)
 })
 test('explore gives a local privacy explanation and technique precautions before starting', async (t) => {
   const p = await open(t, { hash: '#explore' })
@@ -982,7 +1079,7 @@ test('pages keep today, one week, history and guide separate and support Back', 
     window.handleBack()
     out.push(visible('today'))
     click('showHistory')
-    out.push(visible('history'), visible('calendar'), visible('weekLog'))
+    out.push(visible('history'), visible('calendar'), visible('story'))
     click('showToday')
     click('allPractices')
     const count = () => document.querySelectorAll('[data-entry]').length
@@ -1011,8 +1108,8 @@ test('pages keep today, one week, history and guide separate and support Back', 
     true,
     false,
     true,
-    13,
-    6,
+    22,
+    16,
     false,
     true,
     true,
@@ -1027,12 +1124,13 @@ test('pages split comfort, sound, display, and rhythm choices without losing set
     const visible = (id) => !!el(id)?.getClientRects().length
     const click = (id) => el(id).click()
     click('settings')
-    const out = [visible('quiet'), visible('volume'), visible('light')]
+    const out = [visible('quiet'), visible('volume'), visible('theme')]
     click('soundPage')
     out.push(visible('volume'), visible('quiet'))
     click('displayPage')
-    click('light')
-    out.push(visible('light'), visible('volume'))
+    el('theme').value = 'light'
+    el('theme').dispatchEvent(new Event('input'))
+    out.push(visible('theme'), visible('volume'))
     click('dismiss')
     click('allPractices')
     click('tuneNow')
@@ -1091,7 +1189,9 @@ test('gestures swipe between pages, ignore cancellations, keep clicks and dismis
   assert.ok(await p.locator('#today').isVisible())
   assert.equal(await p.locator('#sheet').isVisible(), false)
   await p.locator('#allPractices').dispatchEvent('click')
-  await finger(p, '#minuteCard', -102, 1)
+  await finger(p, '[data-entry=bhramari]', -102, 1)
+  assert.ok(await p.locator('#moments').isVisible())
+  await finger(p, '#minuteCard', 102, 1)
   assert.ok(await p.locator('#techniques').isVisible())
   assert.equal(await p.locator('#sheet').isVisible(), false)
   await p.locator('[data-entry=bhramari]').dispatchEvent('click')
@@ -1149,17 +1249,20 @@ test('compact session plans keep safety visible and all Today buttons clear of n
     [320, 568],
     [568, 320],
     [390, 844],
+    [432, 768],
+    [360, 640],
+    [412, 915],
   ]) {
     await p.setViewportSize({ width, height })
     const result = await p.evaluate(() => {
       const el = (id) => document.getElementById(id)
       const visible = Array.from(el('today').querySelectorAll('button')).every(
-        (b) => b.getBoundingClientRect().bottom <= el('practice').getBoundingClientRect().bottom + 1,
+        (b) => b.getBoundingClientRect().bottom <= Math.min(el('practice').getBoundingClientRect().bottom, innerWidth < innerHeight ? document.querySelector('nav').getBoundingClientRect().top : innerHeight) + 1,
       )
-      el('planDay').click()
+      el('planOptions').click()
       const out = [
         visible,
-        el('skipOpening').getClientRects().length,
+        el('settle').getClientRects().length,
         el('details').innerText.includes('Practice precautions'),
         el('beginPlan').innerText,
       ]
@@ -1175,15 +1278,16 @@ test('compact reveal keeps the trial in reach and the weekly plan optional, with
   const r = await p.evaluate(() => {
     const el = (id) => document.getElementById(id)
     el('find').click()
-    for (const i of [0, 2]) document.querySelectorAll('[data-answer]')[i].click()
-    window.frame(2600)
+    document.querySelector('[data-answer="0"]').click()
+    document.querySelector('[data-goal="2"]').click()
+    window.frame(700)
     const out = [
       el('trial').getBoundingClientRect().bottom <= innerHeight,
       !!el('previewWeeks'),
     ]
     el('trial').click()
-    window.frame(24000)
-    out.push(!!el('keepPace'), !!el('stopHere'))
+    window.frame(27000)
+    out.push(!!el('beginDay') && !!el('keepPace'), !!el('stopHere'))
     return out
   })
   assert.deepEqual(r, [true, true, true, false])
@@ -1192,7 +1296,7 @@ test('pages refresh after a change of local day without skipping lessons', async
   const p = await returning(t)
   const result = await p.evaluate(() => {
     const el = (id) => document.getElementById(id)
-    el('planDay').click()
+    el('planOptions').click()
     el('minute1').click()
     el('beginPlan').click()
     window.frame(60000)
@@ -1269,7 +1373,7 @@ test('revision feedback links to the right path and Explore sessions without adv
   const p = await returning(t)
   const state = await p.evaluate(() => {
     const click = (id) => document.getElementById(id).click()
-    click('planDay')
+    click('planOptions')
     click('minute1')
     click('beginPlan')
     window.frame(60000)
@@ -1346,7 +1450,7 @@ test('pocket history restores a Studio draft without overwriting a later rhythm 
     document.getElementById('toggle').click()
     window.frame(17000)
     const [last] = JSON.parse(localStorage.sessions)
-    localStorage.sessions = JSON.stringify([last, { ...last, recipe: { ...last.recipe, pattern: [4,4,4,4] } }])
+    localStorage.sessions = JSON.stringify([last, { ...last, recipe: { ...last.recipe, pattern: [4,4,4,20] } }])
     localStorage.removeItem('rhythm')
   })
   await p.reload()
@@ -1426,7 +1530,7 @@ test('wellness disclosure and public privacy policy appear at entry and in Setti
   }
 })
 
-test('daily setup keeps onboarding open until widget choice and saves only selected times', async (t) => {
+test('reminders and the widget wait for a first practice, then save only selected times', async (t) => {
   const p = await open(t, { fresh: true })
   const state = await p.evaluate(() => {
     const calls = []
@@ -1435,16 +1539,20 @@ test('daily setup keeps onboarding open until widget choice and saves only selec
     click('browse')
     document.querySelector('[data-character]').click()
     click('keepCharacter')
-    if (!document.getElementById('dailySetup')?.open) return false
+    const early = [!!document.getElementById('dailySetup')?.open, !!document.getElementById('remind')]
+    click('planDay')
+    window.frame(300000)
+    click('done')
+    if (document.getElementById('sheet').open) click('dismiss')
+    click('remind')
     click('pinBreath')
-    const blocked = document.getElementById('discovery').open
     click('laterWidget')
     click('return0')
     click('return2')
     click('saveReturns')
-    return [blocked, calls, document.getElementById('discovery').open]
+    return [early, calls, !!document.getElementById('remind')]
   })
-  assert.deepEqual(state, [true, [-1, 5], false])
+  assert.deepEqual(state, [[false, false], [-1, 5], false])
 })
 
 test('daily reflections survive reload as text and a finished path offers a guided week', async (t) => {
@@ -1455,7 +1563,7 @@ test('daily reflections survive reload as text and a finished path offers a guid
   assert.equal(await p.locator('#continueWeek').count(), 1)
   await p.evaluate(() => {
     const click = (id) => document.getElementById(id).click()
-    click('continueWeek')
+    click('planOptions')
     click('beginPlan')
     window.frame(600000)
   })
@@ -1467,19 +1575,24 @@ test('daily reflections survive reload as text and a finished path offers a guid
   assert.match(await p.locator('#history').innerText(), /softened <b>today<\/b>/)
   assert.equal(await p.evaluate(() => JSON.parse(localStorage.path).lessons.length), 21)
 })
-test('first use requires explicit confirmation after two choices and attunement',async t=>{
+test('first use shows both choices becoming a character, then waits for a person',async t=>{
   const p=await open(t,{fresh:true})
-  assert.equal(await p.locator('#skipDiscovery,#skipQuestion,#exploreNow,#breatheNow').count(),0)
+  assert.equal(await p.locator('#skipDiscovery,#skipQuestion,#exploreNow').count(),0)
   const result=await p.evaluate(()=>{
     const click=id=>document.getElementById(id).click()
     click('find')
-    for(const i of [0,1])document.querySelectorAll('[data-answer]')[i].click()
-    const stages=[0,900,900,800].map(delay=>{window.frame(delay);return document.getElementById('journeyTitle').textContent})
+    document.querySelector('[data-answer="0"]').click()
+    document.querySelector('[data-goal="1"]').click()
+    const blend=document.querySelector('.blend').textContent
+    window.frame(0)
+    const early=!!document.getElementById('trial')
+    window.frame(700)
+    const stages=[blend,early,!!document.getElementById('trial'),document.getElementById('journeyTitle').textContent]
     const before=localStorage.hasSelectedCharacter
     click('keepCharacter')
     return [stages,before,localStorage.hasSelectedCharacter]
   })
-  assert.deepEqual(result,[['Listening to your rhythm...','Attuning your breath...','Revealing your archetype...','Foggy Giant'],undefined,'true'])
+  assert.deepEqual(result,[['I feel stressedFeel fresh',false,true,'Sūrya'],undefined,'true'])
 })
 
 test('gold classics show settle, both hold phases, own pace and no session navigation',async t=>{
@@ -1498,9 +1611,158 @@ test('gold classics show settle, both hold phases, own pace and no session navig
   })
   assert.deepEqual(result,[['Settle5','Settle4','Inhale4','Hold4','Exhale4','Pause4'],'','none'])
 })
+// A stand-in for the Android service: it keeps the state the page handed over.
+const handset = () => {
+  const host = (window.phone = { calls: [], state: 'none', at: 0, buzz: [] })
+  window.Android = {
+    pulse: (name) => host.buzz.push(name),
+    soundAllowed: () => true,
+    carry: (title, cues, elapsed, length, volume, running) => {
+      host.calls.push({ title, cues, elapsed, length, volume, running })
+      host.state = !cues ? 'none' : running ? 'running' : 'paused'
+      host.at = elapsed
+      return true
+    },
+    carried: () => host.state + ' ' + host.at,
+  }
+}
+test('a session goes on while the app is out of sight and follows the controls outside', async (t) => {
+  const p = await returning(t, undefined, handset)
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    const out = []
+    el('planOptions').click()
+    el('beginPlan').click()
+    const first = window.phone.calls.at(-1)
+    out.push([first.title, first.length, first.running, first.cues.split('\n').slice(0, 3)])
+    window.pausePractice(true)
+    out.push(el('toggle').textContent)
+    window.phone.buzz.length = 0
+    window.phone.at = 61000
+    window.syncSession(true)
+    out.push([el('toggle').textContent, el('summary').textContent, window.phone.buzz.length])
+    Object.assign(window.phone, { state: 'paused', at: 90000 })
+    window.syncSession()
+    out.push([el('toggle').textContent, el('phase').textContent])
+    el('toggle').click()
+    const again = window.phone.calls.at(-1)
+    out.push([again.running, Math.abs(again.elapsed - 90000) < 300])
+    window.pausePractice(true)
+    Object.assign(window.phone, { state: 'done', at: first.length })
+    window.syncSession()
+    out.push([el('sheetTitle').textContent, JSON.parse(localStorage.getItem('path')).lessons.length])
+    return out
+  })
+  assert.equal(r[0][0], 'Find your seat')
+  assert.deepEqual(r[0].slice(1, 3), [300000, true])
+  assert.match(r[0][3][0], /^0\|d\|0\.55\/p\d/)
+  assert.match(r[0][3][1], /^0\|b\|0\.7\d*,1$/)
+  assert.equal(r[0][3][2], '0|s|Settle')
+  assert.equal(r[1], 'Pause')
+  assert.deepEqual([r[2][0], r[2][2]], ['Pause', 0])
+  assert.match(r[2][1], /3:59 left/)
+  assert.deepEqual(r.slice(3), [['Resume', 'Paused'], [true, true], ['Practice complete', 2]])
+})
+test('End practice in the notification closes the session without saving it', async (t) => {
+  const p = await returning(t, undefined, handset)
+  const r = await p.evaluate(() => {
+    window.openSection('begin-minute')
+    const begun = [document.getElementById('toggle').textContent, window.phone.calls.at(-1).title]
+    window.phone.state = 'none'
+    window.syncSession()
+    return [begun, document.body.classList.contains('immersive'), (JSON.parse(localStorage.getItem('sessions')) || []).length]
+  })
+  assert.deepEqual(r, [['Pause', 'One quiet minute'], false, 0])
+})
+test('a reminder begins today’s practice at once, even from a cold start, and never adds a hold', async (t) => {
+  const p = await returning(t, undefined, handset, '#begin=today')
+  const r = await p.evaluate(() => [document.getElementById('toggle').textContent, document.querySelectorAll('#arrival').length, window.phone.calls.at(-1)])
+  assert.deepEqual([r[0], r[1], r[2].title], ['Pause', 0, 'Find your seat'])
+  assert.doesNotMatch(r[2].cues, /\|s\|Hold/)
+})
+test('Today leads to Techniques, and Explore opens on them', async (t) => {
+  const p = await returning(t)
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    const shown = () => [!el('explore').hidden, !el('techniques').hidden, !el('moments').hidden]
+    el('allPractices').click()
+    const first = shown()
+    el('showMoments').click()
+    const breaks = shown()
+    document.querySelector('[data-tab=explore]').click()
+    const again = shown()
+    document.querySelector('[data-tab=practice]').click()
+    return [first, breaks, again, document.querySelectorAll('#today button').length <= 8, el('libraryPages').textContent.trim().split('\n')[0]]
+  })
+  assert.deepEqual(r, [[true, true, false], [true, false, true], [true, true, false], true, 'Techniques'])
+})
+test('every technique and hand position opens one YouTube video outside the app', async (t) => {
+  const p = await returning(t)
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    el('allPractices').click()
+    return [...document.querySelectorAll('#techniques [data-entry]')].map((row) => {
+      row.click()
+      const main = [...document.querySelectorAll('.intent .watch')].map((a) => a.href + ' ' + a.getAttribute('aria-label'))
+      const hands = [...document.querySelectorAll('.mudra .watch')].map((a) => a.href)
+      el('dismiss').click()
+      return [main, hands]
+    })
+  })
+  assert.equal(r.length, 16)
+  const one = /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/
+  for (const [main, hands] of r) {
+    assert.equal(main.length, 1)
+    assert.match(main[0], /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11} Watch .+ on YouTube\. Opens outside the app\.$/)
+    assert.equal(new Set(hands).size, 9)
+    for (const link of hands) assert.match(link, one)
+  }
+  assert.equal(new Set(r.map(([main]) => main[0].slice(0, 43))).size, 16)
+})
+test('no button is an outlined pill, and Begin carries a golden light that motion settings can stop', async (t) => {
+  const p = await returning(t)
+  const r = await p.evaluate(async () => {
+    const el = (id) => document.getElementById(id)
+    const outlined = []
+    const scan = (where) => {
+      for (const b of (el('sheet').open ? el('sheet') : document).querySelectorAll('button, a.chip, .blob')) {
+        const s = getComputedStyle(b)
+        if (b.offsetWidth && !b.closest('nav, #views, #tones') && parseFloat(s.borderTopWidth) && !/, 0\)|transparent/.test(s.borderTopColor) && parseFloat(s.borderLeftWidth)) outlined.push(where + ' ' + (b.id || b.className || b.textContent))
+      }
+    }
+    const glow = (id) => getComputedStyle(el(id), '::before').animationName
+    scan('today')
+    const today = glow('planDay')
+    el('planOptions').click()
+    for (const d of el('details').querySelectorAll('details')) d.open = true
+    scan('lesson')
+    const lesson = glow('beginPlan')
+    document.documentElement.classList.add('reduce')
+    const still = glow('beginPlan')
+    document.documentElement.classList.remove('reduce')
+    el('dismiss').click()
+    el('schedule').click()
+    scan('ritual')
+    el('dismiss').click()
+    el('identity').click()
+    scan('menu')
+    el('dismiss').click()
+    el('settings').click()
+    scan('settings')
+    el('dismiss').click()
+    el('showHistory').click()
+    scan('history')
+    for (const tab of ['explore', 'sanctuary', 'studio']) {
+      document.querySelector(`[data-tab=${tab}]`)?.click()
+      scan(tab)
+    }
+    return [outlined, today, lesson, still]
+  })
+  assert.deepEqual(r, [[], 'shine', 'shine', 'none'])
+})
 test('gold app includes Orb, active day palettes, quick entry and source pills',async t=>{
   const p=await returning(t,{version:2,active:['2026-01-01','2026-01-02','2026-01-03']})
-  assert.equal(await p.locator('#orbView,#momentNow,#sourceFilter button,[data-tone="Moonlight Silver"]').count(),7)
+  assert.equal(await p.locator('#orbView,#allPractices,#sourceFilter button,[data-tone="Moonlight Silver"]').count(),7)
 })
 test('milestones change the rendered guide and restore the chosen view', async t => {
   const p = await returning(t, {version:2,active:Array.from({length:14},(_,i)=>'2026-01-'+String(i+1).padStart(2,'0'))})
@@ -1532,13 +1794,20 @@ test('short screens fit welcome, both questions, attunement, reveal and the quic
       }
       measure()
       click('find')
-      for (const n of [0,2]) {
+      measure()
+      document.querySelector('[data-answer="0"]').click()
+    document.querySelector('[data-goal="2"]').click()
+      measure()
+      window.frame(700)
+      measure()
+      for (const [open,close] of [['matchBreath','backStep'],['changeComfort','backStep']]) {
+        click(open)
         measure()
-        document.querySelectorAll('[data-answer]')[n].click()
+        click(close)
       }
+      document.getElementById('another').click()
       measure()
-      window.frame(2600)
-      measure()
+      click('backStep')
       click('trial')
       window.frame(24000)
       measure()
@@ -1547,30 +1816,32 @@ test('short screens fit welcome, both questions, attunement, reveal and the quic
     assert.deepEqual(overflow,[],String(width)+' '+JSON.stringify(overflow))
   }
 })
-test('Android invitation needs a deliberate share or download and never exports notes',async t=>{
+test('one tap opens the Android share sheet and never exports notes or feelings',async t=>{
   const p=await returning(t)
   await p.evaluate(()=>{
     window.exports=[]
     window.Android={exportCard:(src,text,save)=>window.exports.push([src.startsWith('data:image/png;base64,'),text,save])}
     const click=id=>document.getElementById(id).click()
-    click('planDay')
+    click('planOptions')
     click('minute1')
     click('beginPlan')
     window.frame(60000)
     document.getElementById('reflection').value='private note'
     click('saveReflection')
-    click('previewInvite')
+    document.querySelector('[data-feel="Calmer"]').click()
+    const share=document.querySelector('#details [data-share]')
+    share.click()
+    share.click()
   })
-  await p.waitForSelector('#sendText:not([hidden])',{timeout:6000})
-  const result=await p.evaluate(()=>{
-    const before=window.exports.length
-    document.getElementById('sendText').click()
-    document.getElementById('saveArt').click()
-    return [before,window.exports]
-  })
-  assert.equal(result[0],0)
-  assert.deepEqual(result[1].map(([ok,,save])=>[ok,save]),[[true,false],[true,true]])
-  assert.match(result[1][0][1],/https:\/\/pranatma.com\//)
+  await p.waitForFunction(()=>window.exports.length,null,{polling:50,timeout:6000})
+  await p.evaluate(()=>document.querySelector('#details [data-style]').click())
+  await p.waitForSelector('#postcard:not([hidden])',{timeout:6000})
+  await p.evaluate(()=>document.getElementById('saveArt').click())
+  await p.waitForFunction(()=>window.exports.length>1,null,{polling:50,timeout:6000})
+  const result=await p.evaluate(()=>[window.exports,document.getElementById('postcard').alt])
+  assert.deepEqual(result[0].map(([ok,,save])=>[ok,save]),[[true,false],[true,true]])
+  assert.match(result[0][0][1],/https:\/\/pranatma.com\//)
+  assert.doesNotMatch(JSON.stringify(result),/calmer/i)
   assert.doesNotMatch(JSON.stringify(result),/private note/)
 })
 test('reminder setup previews the selected scene and saves three local wall clock times',async t=>{
@@ -1583,6 +1854,11 @@ test('reminder setup previews the selected scene and saves three local wall cloc
     click('browse')
     document.querySelector('[data-character]').click()
     click('keepCharacter')
+    click('planDay')
+    window.frame(300000)
+    click('done')
+    if (document.getElementById('sheet').open) click('dismiss')
+    click('remind')
     const widget=document.querySelector('.widgetSample img').getAttribute('src')
     click('laterWidget')
     click('return2')
@@ -1591,7 +1867,7 @@ test('reminder setup previews the selected scene and saves three local wall cloc
     click('saveReturns')
     return [widget,scene,calls]
   })
-  assert.match(state[0],/^(morning|midday|evening)\.webp$/)
+  assert.match(state[0],/^data:image\/svg/)
   assert.deepEqual(state.slice(1),['evening.webp',[[480,780,1275],4]])
 })
 test('shield shelf rewards each course day, keeps the trophy across repeats and exports no reflection', async t=>{
@@ -1604,7 +1880,7 @@ test('shield shelf rewards each course day, keeps the trophy across repeats and 
     const before=document.querySelectorAll('[data-shield]:enabled').length
     click('dismiss')
     click('showToday')
-    click('planDay')
+    click('planOptions')
     click('minute1')
     click('beginPlan')
     window.frame(60000)
@@ -1615,21 +1891,21 @@ test('shield shelf rewards each course day, keeps the trophy across repeats and 
     click('viewShelf')
     const designs=new Set(Array.from(document.querySelectorAll('[data-shield] img'),img=>img.src))
     click('trophy')
-    click('shareAward')
+    click('styleAward')
     return [before,trophy,designs.size]
   })
   assert.deepEqual(state,[20,'The Constellation Cup',21])
   await p.waitForSelector('#postcard:not([hidden])',{timeout:5000})
   assert.doesNotMatch(await p.locator('#details').innerText(),/private thought/)
-  assert.match(await p.locator('#inviteText').inputValue(),/21/)
+  assert.match(await p.locator('#postcard').getAttribute('alt'),/21 days complete/)
   await p.evaluate(()=>{
-    for(const id of ['dismiss','repeatPath','confirmRepeat','showMap','showShelf']) document.getElementById(id).click()
+    for(const at of ['#dismiss','#nextPath','[data-way="first"]','#walk','#showMap','#showShelf']) document.querySelector(at).click()
   })
   assert.equal(await p.locator('[data-shield]:enabled').count(),21)
   await p.locator('[data-shield="7"]').dispatchEvent('click')
-  await p.locator('#shareAward').dispatchEvent('click')
+  await p.locator('#styleAward').dispatchEvent('click')
   await p.waitForSelector('#postcard:not([hidden])',{timeout:5000})
-  assert.match(await p.locator('#inviteText').inputValue(),/Day 7/)
+  assert.match(await p.locator('#postcard').getAttribute('alt'),/Day 7 of 21/)
 })
 
 test('canvas failure still allows timed breathing and pause', async t => {
@@ -1675,7 +1951,7 @@ test('offline startup remains interactive when all subsidiary asset requests fai
     : route.abort())
   await page.goto('https://pranatma.invalid/index.html')
   assert.equal(await page.evaluate(() => window.pranatmaReady), true)
-  await page.locator('#arrival').waitFor({ state: 'detached', timeout: 4000 })
+  await page.locator('#arrival').waitFor({ state: 'detached', timeout: 9000 })
   await page.locator('#browse').click({ timeout: 2000 })
   await page.locator('[data-character]').first().click()
   await page.locator('#keepCharacter').click()
@@ -1685,4 +1961,1471 @@ test('offline startup remains interactive when all subsidiary asset requests fai
   await page.keyboard.press('Escape')
   await page.locator('#toggle').click()
   assert.equal(await page.locator('#toggle').textContent(), 'Pause')
+})
+
+test('hostile saved records stay plain text and an impossible duration is dropped', async (t) => {
+  const page = await returning(t)
+  await page.evaluate(() => {
+    const markup = '<img src=x onerror="window.injected=1">'
+    const base = { id: 0, time: 1750000000000, length: 60 }
+    localStorage.setItem('sessions', JSON.stringify([
+      { ...base, note: markup, rhythm: markup, source: markup, practice: markup, character: markup, day: markup, feeling: markup, recipe: markup },
+      { ...base, length: 1e308 },
+      { ...base, length: 1e308 },
+    ]))
+    localStorage.setItem('preferences', JSON.stringify({ tone: 'constructor', sound: markup, view: markup, strength: markup, volume: markup }))
+  })
+  await page.reload()
+  const result = await page.evaluate(() => {
+    document.querySelector('[data-tab=practice]').click()
+    document.getElementById('showHistory').click()
+    return {
+      total: document.getElementById('total').textContent,
+      note: document.getElementById('history').textContent.includes('<img src=x'),
+      elements: document.querySelectorAll('img[src="x"]').length,
+      injected: window.injected,
+    }
+  })
+  assert.deepEqual(result, { total: '1 session · 1:00', note: true, elements: 0, injected: undefined })
+})
+test('injected markup cannot run a handler next to the Android bridge', async (t) => {
+  const page = await returning(t)
+  const ran = await page.evaluate(async () => {
+    document.getElementById('details').innerHTML = '<img src="data:," onerror="window.injected=1">'
+    await new Promise((done) => setTimeout(done, 200))
+    return window.injected
+  })
+  assert.equal(ran, undefined)
+})
+test('reset asks Android to delete cards kept for sharing', async (t) => {
+  const page = await returning(t)
+  const calls = await page.evaluate(() => {
+    const seen = []
+    window.Android = { chooseRoutine: (n) => seen.push(n), clearCards: () => seen.push('cards') }
+    document.getElementById('reset').click()
+    document.getElementById('confirmReset').click()
+    return seen
+  })
+  assert.deepEqual(calls, [0, 'cards'])
+})
+
+test('settling can be skipped and the closing rest can end early, both with full credit', async (t) => {
+  const p = await returning(t)
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    const state = () => [el('phase').textContent, el('skipStep').hidden ? '' : el('skipStep').textContent, el('letGo').hidden]
+    el('planOptions').click()
+    el('minute1').click()
+    el('beginPlan').click()
+    const settle = state()
+    window.frame(1000)
+    el('skipStep').click()
+    el('letGo').click()
+    const started = state()
+    window.frame(1000)
+    window.pausePractice()
+    const paused = state()
+    el('toggle').click()
+    window.frame(55000)
+    const closing = [...state(), el('summary').textContent]
+    el('skipStep').click()
+    const log = JSON.parse(localStorage.sessions)
+    return { settle, started, paused, closing, log, lessons: JSON.parse(localStorage.path).lessons.length, open: el('sheet').open }
+  })
+  assert.deepEqual(r.settle, ['Settle', 'Start now', true])
+  assert.deepEqual(r.started, ['Inhale', '', false])
+  assert.deepEqual(r.paused, ['Paused', '', false])
+  assert.deepEqual(r.closing, ['Rest', 'Finish now', true, 'Come back slowly. Breathe as you like.'])
+  assert.equal(r.log.length, 1)
+  assert.equal(r.log[0].length, 56)
+  assert.equal(r.lessons, 2)
+  assert.equal(r.open, true)
+})
+test('chosen settle and closing times persist, reset and survive malformed storage', async (t) => {
+  const p = await returning(t)
+  const pick = () => p.evaluate(() => {
+    document.getElementById('planOptions').click()
+    const read = ['settle', 'closing'].map((id) => document.getElementById(id).value)
+    for (const [id, value] of [['settle', 12], ['closing', 20]]) {
+      const input = document.getElementById(id)
+      input.value = value
+      input.dispatchEvent(new Event('input'))
+    }
+    return [...read, document.getElementById('outline').textContent]
+  })
+  assert.deepEqual((await pick()).slice(0, 2), ['5', '10'])
+  await p.reload()
+  const saved = await pick()
+  assert.deepEqual(saved.slice(0, 2), ['12', '20'])
+  assert.match(saved[2], /Settle · 0:12/)
+  await p.evaluate(() => localStorage.setItem('preferences', '{"settle":"<b>","closing":900}'))
+  await p.reload()
+  assert.deepEqual((await pick()).slice(0, 2), ['5', '10'])
+  await p.evaluate(() => {
+    document.getElementById('dismiss').click()
+    document.getElementById('reset').click()
+    document.getElementById('confirmReset').click()
+  })
+  assert.deepEqual(await p.evaluate(() => [settings.settle, settings.closing]), [null, null])
+})
+test('a soft bell opens and closes a lesson, and never sounds in quiet practice', async (t) => {
+  for (const quiet of [false, true]) {
+    const p = await returning(t, { quiet })
+    const bells = await p.evaluate(() => {
+      const seen = []
+      const original = shimmer
+      shimmer = (name) => { seen.push(name); return original(name) }
+      const el = (id) => document.getElementById(id)
+      el('planOptions').click()
+      el('minute1').click()
+      el('beginPlan').click()
+      window.frame(5000)
+      window.frame(45000)
+      window.frame(1000)
+      return seen.filter((name) => name === 'bell').length
+    })
+    assert.equal(bells, quiet ? 0 : 2)
+  }
+})
+test('settling and closing controls fit small, rotated and enlarged screens', async (t) => {
+  const p = await returning(t)
+  for (const [width, height] of [[320, 568], [568, 320], [390, 844]]) {
+    await p.setViewportSize({ width, height })
+    const fits = await p.evaluate(() => {
+      const el = (id) => document.getElementById(id)
+      const check = () => ['skipStep', 'summary', 'toggle', 'adjust'].every((id) => {
+        // Measure the words of the summary, not the empty space around them.
+        const range = document.createRange()
+        range.selectNodeContents(el(id))
+        const b = (id === 'summary' ? range : el(id)).getBoundingClientRect()
+        return b.width > 0 && b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight && b.top >= 0
+      }) && el('skipStep').getBoundingClientRect().height >= 44 &&
+        el('skipStep').getBoundingClientRect().top >= el('visual').getBoundingClientRect().top &&
+        el('skipStep').getBoundingClientRect().bottom <= el('summary').getBoundingClientRect().top &&
+        el('summary').getBoundingClientRect().bottom <= el('toggle').getBoundingClientRect().top
+      el('planOptions').click()
+      document.querySelector('[data-minutes="5"]').click()
+      el('beginPlan').click()
+      const settle = check()
+      window.frame(290000)
+      const closing = [el('phase').textContent, check(), el('summary').textContent]
+      el('adjust').click()
+      return [settle, ...closing]
+    })
+    assert.deepEqual(fits, [true, 'Rest', true, 'Cup your warm palms over your closed eyes.'], width + 'x' + height)
+  }
+})
+
+test('each phase, set and finish has its own touch, silent in quiet practice and own pace', async (t) => {
+  for (const quiet of [false, true]) {
+    const p = await returning(t, { character: 'giant', quiet })
+    const r = await p.evaluate(() => {
+      window.Android = { pulse: (name) => { window.pulses.push(name) } }
+      const el = (id) => document.getElementById(id)
+      const play = (entry, steps) => {
+        el('allPractices').click()
+        document.querySelector('[data-entry=' + entry + ']').click()
+        el('beginPlan').click()
+        window.pulses = []
+        for (const ms of steps) window.frame(ms)
+        return window.pulses
+      }
+      const box = play('box', [5000, 4000, 4000, 4000])
+      el('letGo').click()
+      window.frame(4000)
+      const own = [...window.pulses]
+      el('adjust').click()
+      return { box, own }
+    })
+    assert.deepEqual(r.own, quiet ? [] : ['inhale:giant', 'hold', 'exhale:giant', 'pause', 'stop'])
+  }
+  const p = await returning(t, { character: 'giant' })
+  const lesson = await p.evaluate(() => {
+    window.Android = { pulse: (name) => { window.pulses.push(name) } }
+    document.getElementById('planOptions').click()
+    document.getElementById('minute1').click()
+    document.getElementById('beginPlan').click()
+    window.frame(52000)
+    window.pulses = []
+    window.frame(1000)
+    window.frame(7000)
+    return window.pulses
+  })
+  assert.deepEqual(lesson, ['turn', 'complete'])
+})
+test('Test vibration plays the chosen strength, stops when closed and explains a phone that cannot vibrate', async (t) => {
+  const p = await returning(t, { character: 'vessel' })
+  await p.setViewportSize({ width: 320, height: 568 })
+  await p.evaluate(() => {
+    window.Android = { pulse: (name) => { window.pulses.push(name); return !window.blocked } }
+    document.getElementById('settings').click()
+    document.getElementById('soundPage').click()
+  })
+  await p.locator('#strength').selectOption('strong')
+  await p.evaluate(() => { window.pulses = [] })
+  await p.locator('#testHaptic').click()
+  await p.waitForFunction(() => window.pulses.includes('exhale:vessel-strong'), null, { polling: 50, timeout: 5000 })
+  assert.deepEqual(await p.evaluate(() => window.pulses.filter((name) => name !== 'stop')), ['inhale:vessel-strong', 'exhale:vessel-strong'])
+  const box = await p.locator('#testHaptic').boundingBox()
+  const panel = await p.locator('#sounds .panel:has(#testHaptic)').boundingBox()
+  assert.ok(box.x + box.width <= panel.x + panel.width && box.height >= 44)
+  const rest = await p.evaluate(async () => {
+    window.pulses = []
+    document.getElementById('testHaptic').click()
+    document.getElementById('dismiss').click()
+    await new Promise((r) => setTimeout(r, 1500))
+    const closed = window.pulses.slice(window.pulses.indexOf('inhale:vessel-strong'))
+    window.blocked = true
+    document.getElementById('settings').click()
+    document.getElementById('soundPage').click()
+    document.getElementById('testHaptic').click()
+    const said = document.getElementById('hapticNote').textContent
+    document.getElementById('haptic').click()
+    return [closed, said, document.getElementById('testHaptic').disabled]
+  })
+  assert.deepEqual(rest[0], ['inhale:vessel-strong', 'stop'])
+  assert.match(rest[1], /vibrat/i)
+  assert.equal(rest[2], true)
+})
+
+const hour = (p, value) => p.addInitScript((h) => {
+  window.hour = h
+  Date.prototype.getHours = () => window.hour
+}, value)
+const shade = () => [document.documentElement.classList.contains('light'), document.querySelector('meta[name=theme-color]').content]
+test('the app is light by day and dark by evening, and a fixed choice wins until reset', async (t) => {
+  const p = await returning(t)
+  const pick = (value) => p.evaluate((v) => {
+    const el = document.getElementById('theme')
+    el.value = v
+    el.dispatchEvent(new Event('input'))
+  }, value)
+  const day = [true, '#fbf5ea'], dusk = [false, '#0b141f']
+  for (const [h, want] of [[5, dusk], [6, day], [17, day], [18, dusk], [23, dusk]]) {
+    await hour(p, h)
+    await p.reload()
+    assert.deepEqual(await p.evaluate(shade), want, 'hour ' + h)
+  }
+  assert.equal(await p.locator('#theme').inputValue(), 'auto')
+  await pick('light')
+  await p.reload()
+  assert.deepEqual(await p.evaluate(shade), day)
+  await pick('dark')
+  await hour(p, 12)
+  await p.reload()
+  assert.deepEqual(await p.evaluate(shade), dusk)
+  await p.evaluate(() => { document.getElementById('reset').click(); document.getElementById('confirmReset').click() })
+  assert.deepEqual([await p.locator('#theme').inputValue(), await p.evaluate(shade)], ['auto', day])
+})
+test('older saved themes migrate and malformed ones follow the time of day', async (t) => {
+  const p = await returning(t)
+  await hour(p, 21)
+  for (const [saved, want] of [['{"light":true}', 'light'], ['{"light":false}', 'auto'], ['{"theme":"<b>"}', 'auto'], ['{"theme":"dark","light":true}', 'dark']]) {
+    await p.evaluate((v) => localStorage.setItem('preferences', v), saved)
+    await p.reload()
+    assert.equal(await p.locator('#theme').inputValue(), want, saved)
+  }
+})
+test('dusk never changes the light in the middle of a session', async (t) => {
+  const p = await returning(t)
+  await hour(p, 17)
+  await p.reload()
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    const light = () => document.documentElement.classList.contains('light')
+    el('planOptions').click()
+    el('beginPlan').click()
+    window.frame(6000)
+    window.hour = 18
+    window.dispatchEvent(new Event('focus'))
+    const during = light()
+    el('adjust').click()
+    return [during, light()]
+  })
+  assert.deepEqual(r, [true, false])
+})
+test('system bar icons follow what is on screen, once per change', async (t) => {
+  const p = await returning(t)
+  await hour(p, 12)
+  await p.addInitScript(() => {
+    window.chrome_ = []
+    window.Android = { pulse() {}, setThemeChrome: (light) => { window.chrome_.push(light) } }
+  })
+  await p.reload()
+  await p.locator('#arrival').waitFor({ state: 'detached', timeout: 9000 })
+  // The opening mark is always dark.
+  assert.deepEqual(await p.evaluate(() => window.chrome_), [false, true])
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    window.chrome_ = []
+    el('planOptions').click()
+    el('beginPlan').click()
+    window.frame(6000)
+    el('night').click()
+    window.frame(1000)
+    window.frame(1000)
+    el('dim').click()
+    window.frame(1000)
+    return window.chrome_
+  })
+  assert.deepEqual(r, [false, true])
+})
+test('controls stay clear of notches, gesture bars and side cutouts, while the landscape fills the screen', async (t) => {
+  const p = await returning(t)
+  for (const [width, height, ...inset] of [[320, 568, 24, 0, 48, 0], [360, 640, 32, 0, 24, 0], [390, 844, 47, 0, 34, 0], [640, 360, 24, 48, 0, 40], [844, 390, 0, 47, 21, 47]]) {
+    await p.setViewportSize({ width, height })
+    const bad = await p.evaluate(([top, right, bottom, left]) => {
+      window.setInsets(top, right, bottom, left)
+      const el = (id) => document.getElementById(id)
+      const out = []
+      const check = (screen, ids) => {
+        const area = el('landscape').getBoundingClientRect()
+        if (area.top !== 0 || area.bottom !== innerHeight || area.width !== innerWidth) out.push(screen + ' landscape')
+        for (const id of ids) {
+          const node = typeof id === 'string' ? el(id) : id
+          const b = node.getBoundingClientRect()
+          if (!b.width || b.top < top - .5 || b.left < left - .5 || b.right > innerWidth - right + .5 || b.bottom > innerHeight - bottom + .5)
+            out.push([screen, node.id || node.textContent, b.left, b.top, b.right, b.bottom].join(' '))
+        }
+      }
+      const tabs = () => Array.from(document.querySelectorAll('nav button'))
+      const open = (tab) => document.querySelector('[data-tab=' + tab + ']').click()
+      open('sanctuary')
+      const brand = document.createRange()
+      brand.selectNodeContents(el('identity'))
+      const mark = brand.getBoundingClientRect(), menu = document.querySelector('nav').getBoundingClientRect()
+      if (mark.right > menu.left && mark.bottom > menu.top) out.push('brand under the menu ' + mark.right + ' ' + menu.left)
+      check('studio', ['audio', 'settings', 'toggle', 'adjust', ...tabs()])
+      open('practice')
+      check('today', ['settings', 'planOptions', ...tabs()])
+      el('planOptions').click()
+      check('sheet', ['dismiss'])
+      el('beginPlan').click()
+      check('session', ['settings', 'toggle', 'adjust', 'skipStep'])
+      el('adjust').click()
+      location.hash = '#characters'
+      window.dispatchEvent(new Event('hashchange'))
+      check('gallery', [document.querySelector('.journey-bar')])
+      location.hash = ''
+      journey.reset()
+      return out
+    }, inset)
+    assert.deepEqual(bad, [], width + 'x' + height)
+  }
+  assert.equal(await p.evaluate(() => {
+    window.setInsets(NaN, '9px', -5, 9999)
+    return ['top', 'right', 'bottom', 'left'].map((side) => document.documentElement.style.getPropertyValue('--inset-' + side)).join()
+  }), '0px,0px,0px,0px')
+})
+
+const boxAt = `(view) => {
+  const el = (id) => document.getElementById(id)
+  el('allPractices').click()
+  document.querySelector('[data-entry=box]').click()
+  el('beginPlan').click()
+  el(view + 'View').click()
+}`
+test('the orb is drawn from the breath alone: still in holds, distinct by character, exact after switching views', async (t) => {
+  const looks = []
+  for (const character of ['spark', 'giant', 'alchemist', 'sentinel', 'architect', 'vessel']) {
+    const p = await returning(t, { character })
+    await p.evaluate('(' + boxAt + ')("orb")')
+    const r = await p.evaluate(() => {
+      const el = (id) => document.getElementById(id)
+      const ink = el('silk').getContext('2d')
+      const n = el('silk').width
+      // A ring through the silk, inside the rim that carries the light during a hold.
+      const ring = () => Array.from({ length: 90 }, (_, i) => {
+        const a = (i * Math.PI) / 45
+        return Array.from(ink.getImageData(n / 2 + Math.cos(a) * n * 0.24, n / 2 + Math.sin(a) * n * 0.24, 1, 1).data).join()
+      }).join('/')
+      window.frame(5000)
+      window.frame(2000)
+      const middle = ring()
+      el('waveView').click()
+      el('bloomView').click()
+      el('orbView').click()
+      const switched = ring() === middle && el('number').textContent
+      window.frame(2800)
+      const hold = ring()
+      window.frame(2000)
+      const held = ring()
+      window.frame(1200)
+      window.frame(2000)
+      return { middle, switched, moved: hold !== middle, still: hold === held, phase: el('phase').textContent }
+    })
+    assert.deepEqual([r.switched, r.moved, r.still, r.phase], ['2', true, true, 'Exhale'], character)
+    looks.push(r.middle)
+  }
+  assert.equal(new Set(looks).size, 6)
+})
+test('the wave bead stays on the curve, the way ahead is softer, and reduced motion holds the cycle still', async (t) => {
+  const p = await returning(t)
+  await p.evaluate('(' + boxAt + ')("wave")')
+  const r = await p.evaluate(() => {
+    const calls = { arcs: [], text: [], dash: 0 }
+    const proto = CanvasRenderingContext2D.prototype
+    const { arc, fillText, setLineDash } = proto
+    proto.arc = function (...a) { if (this.canvas.id === 'trace') calls.arcs.push(a); return arc.apply(this, a) }
+    proto.fillText = function (...a) { calls.text.push(a[0]); return fillText.apply(this, a) }
+    proto.setLineDash = function (a) { calls.dash++; return setLineDash.call(this, a) }
+    const y = []
+    for (const ms of [5000, 1000, 1000, 1000, 1000, 2000, 2000, 2000]) {
+      window.frame(ms)
+      y.push(calls.arcs.at(-1)[1])
+    }
+    const h = document.getElementById('trace').clientHeight
+    const base = h * 0.8, top = Math.max(36, h * 0.12)
+    const names = [...new Set(calls.text)]
+    const dash = calls.dash
+    calls.arcs = []
+    settings.reduce = true
+    refreshSettings()
+    const data = () => document.getElementById('trace').toDataURL()
+    window.frame(100)
+    const first = data()
+    window.frame(500)
+    return { level: y.map((v) => +((v - base) / (top - base)).toFixed(3)), names, dash, still: first === data(), beads: calls.arcs.length }
+  })
+  const ease = (x) => +(x * x * (3 - 2 * x)).toFixed(3)
+  assert.deepEqual(r.level, [0, ease(0.25), 0.5, ease(0.75), 1, 1, 1, 0.5])
+  assert.deepEqual(r.names, ['Settle', 'In', 'Hold', 'Out', 'Pause'])
+  assert.ok(r.dash > 0)
+  assert.deepEqual([r.still, r.beads], [true, 0])
+})
+test('wave labels stay readable over both landscapes', async (t) => {
+  for (const theme of ['light', 'dark']) {
+    const p = await returning(t)
+    await p.evaluate((v) => localStorage.setItem('preferences', JSON.stringify({ theme: v })), theme)
+    await p.reload()
+    await p.evaluate('(' + boxAt + ')("wave")')
+    await p.evaluate(() => { window.frame(6000) })
+    const ratio = await p.evaluate(async (light) => {
+      const el = document.getElementById('trace'), box = el.getBoundingClientRect()
+      const image = new Image()
+      image.src = getComputedStyle(document.getElementById('landscape')).backgroundImage.slice(5, -2)
+      await image.decode()
+      const wide = innerWidth / innerHeight <= 1 ? 1.5 : 1
+      const c = Object.assign(document.createElement('canvas'), { width: innerWidth, height: innerHeight }).getContext('2d')
+      c.drawImage(image, (innerWidth - innerWidth * wide) / 2, 0, innerWidth * wide, innerHeight)
+      const lum = (rgb) => rgb.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0)
+      const d = c.getImageData(0, box.top + box.height * 0.8 + 13, innerWidth, 14).data
+      const inks = light ? [[51, 67, 87], [116, 58, 16]] : [[213, 218, 224], [255, 202, 127]]
+      const edge = light ? [251, 245, 234] : [11, 20, 31]
+      const all = []
+      for (let i = 0; i < d.length; i += 4) for (const ink of inks) {
+        const a = lum(ink), b = lum(edge.map((v, k) => 0.8 * v + 0.2 * d[i + k]))
+        all.push((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05))
+      }
+      return all.sort((a, b) => a - b)[Math.floor(all.length * 0.05)]
+    }, theme === 'light')
+    assert.ok(ratio >= 4.5, theme + ' ' + ratio)
+  }
+})
+test('Orb has an icon and takes the chosen colour without leaving the view', async (t) => {
+  const p = await returning(t)
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    document.querySelector('[data-tab=sanctuary]').click()
+    el('orbView').click()
+    el('colourButton').click()
+    document.querySelector('[data-tone=Violet]').click()
+    return [el('orbView').querySelector('use').getAttribute('href'), el('orbView').getAttribute('aria-pressed'), el('silk').style.filter !== '' && el('silk').style.filter === el('bloom').style.filter]
+  })
+  assert.deepEqual(r, ['#orbIcon', 'true', true])
+})
+test('own rhythms take all four phases, warn calmly without blocking, and cap long hold sessions', async (t) => {
+  const p = await open(t)
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    el('adjust').click()
+    const inputs = [...document.querySelectorAll('#sliders input')]
+    const set = (i, v) => { inputs[i].value = v; inputs[i].dispatchEvent(new Event('input')) }
+    const out = [inputs.map((i) => [i.min, i.max, i.step].join()), el('advice').textContent]
+    el('target').value = 99
+    el('target').dispatchEvent(new Event('change'))
+    set(1, 4)
+    out.push(el('advice').textContent, el('target').value)
+    set(3, 2.5)
+    el('unit').click()
+    out.push(el('target').value, el('apply').disabled)
+    set(1, 0); set(3, 0); set(0, 1); set(2, 1)
+    out.push(el('advice').textContent)
+    set(1, 2)
+    el('apply').click()
+    return [...out, JSON.parse(localStorage.rhythm)]
+  })
+  assert.deepEqual(r[0], ['1,12,0.5', '0,12,0.5', '1,16,0.5', '0,10,0.5'])
+  assert.equal(r[1], '')
+  assert.match(r[2], /never strain/i)
+  assert.deepEqual(r.slice(3, 6), ['60', '30', false])
+  assert.match(r[6], /light-headed/)
+  assert.deepEqual(r[7], { id: -1, pattern: [1, 2, 1, 0], target: 30, mode: 'minutes' })
+})
+test('Step Down eases a running Studio or Explore session, keeps its time and still completes', async (t) => {
+  const p = await open(t)
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    localStorage.sessions = '[]'
+    const out = []
+    el('picker').click()
+    document.querySelectorAll('#choices button')[6].click()
+    el('toggle').click()
+    el('readyTechnique').click()
+    out.push(el('stepDown').hidden, el('letGo').hidden)
+    window.frame(700); window.frame(8000)
+    out.push(el('phase').textContent)
+    el('stepDown').click()
+    out.push(el('phase').textContent, el('number').textContent, el('stepDown').hidden, el('description').textContent)
+    window.frame(4000)
+    out.push(el('phase').textContent + el('number').textContent)
+    window.frame(700)
+    el('stepDown').click()
+    window.frame(4100)
+    out.push(el('description').textContent, el('stepDown').hidden, el('letGo').hidden)
+    for (let i = 0; i < 40; i++) window.frame(1000)
+    out.push(el('sheet').open, JSON.parse(localStorage.sessions)[0].rhythm)
+    el('done').click()
+    out.push(JSON.parse(localStorage.rhythm).pattern)
+    return out
+  })
+  assert.deepEqual(r, [false, false, 'Hold', 'Breathe', '', true, '4s in · 4s out', 'Inhale4', '3s in · 3s out', true, false, true, '4 · 7 · 8 · stepped down', [4, 7, 8, 0]])
+  const entry = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    document.querySelector('[data-tab=explore]').click()
+    document.querySelector('[data-entry=chandra-bhedi]').click()
+    el('beginPlan').click()
+    window.frame(5700)
+    const before = el('phase').textContent
+    el('stepDown').click()
+    window.frame(4000)
+    const after = el('phase').textContent
+    window.frame(3000)
+    const out = el('phase').textContent
+    for (let i = 0; i < 120; i++) window.frame(1000)
+    return [before, after, out, JSON.parse(localStorage.sessions)[0]]
+  })
+  assert.deepEqual(entry.slice(0, 3), ['Inhale left', 'Inhale left', 'Exhale right'])
+  assert.equal(entry[3].practice, 'chandra-bhedi')
+  assert.equal(entry[3].length, 120)
+})
+test('saved rhythms can be named, begun, favourited, edited, duplicated and deleted as plain text', async (t) => {
+  const p = await open(t)
+  const evil = '<img src=x onerror=alert(1)>'
+  await p.evaluate((name) => {
+    const el = (id) => document.getElementById(id)
+    el('adjust').click()
+    const hold = document.querySelectorAll('#sliders input')[1]
+    hold.value = 2
+    hold.dispatchEvent(new Event('input'))
+    el('keepRhythm').click()
+    el('storeRhythm').click()
+    if (!el('sheet').open) throw new Error('empty name saved')
+    el('rhythmName').value = name
+    document.querySelector('[data-tag=Sleep]').click()
+    el('storeRhythm').click()
+  }, evil)
+  const stored = () => p.evaluate(() => JSON.parse(localStorage.savedRhythms))
+  assert.deepEqual((await stored()).map((r) => [r.name, r.tag, r.pattern.join()]), [[evil, 'Sleep', '4,2,4,0']])
+  assert.equal(await p.locator('#savedStrip button').innerText(), evil)
+  assert.equal(await p.locator('#savedStrip img, #explore img[src=x]').count(), 0)
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    const saved = () => JSON.parse(localStorage.savedRhythms)
+    const out = []
+    document.querySelector('[data-launch]').click()
+    out.push(el('name').textContent === saved()[0].name, el('phase').textContent, JSON.parse(localStorage.rhythm).pattern)
+    for (let i = 0; i < 101; i++) window.frame(1000)
+    out.push(el('doneLine').textContent.endsWith('· 10 cycles · 1:40'), JSON.parse(localStorage.sessions)[0].name === saved()[0].name)
+    el('dismiss').click()
+    el('adjust').click()
+    document.querySelector('[data-tab=explore]').click()
+    el('showTechniques').click()
+    const show = (c) => {
+      document.querySelector(`[data-category=${c}]`).click()
+      return [...document.querySelectorAll('#techniques [data-entry],#techniques [data-saved]')].filter((b) => b.offsetWidth).length
+    }
+    out.push(show('Saved'), show('Focus') > 3, show('Sleep') > 2)
+    show('Saved')
+    const manage = () => document.querySelector('[data-saved]').click()
+    manage()
+    el('pinSaved').click()
+    manage()
+    el('copySaved').click()
+    out.push(saved().map((r) => [r.pinned, r.name.length]))
+    manage()
+    el('editSaved').click()
+    el('keepRhythm').click()
+    el('rhythmName').value = 'Dusk'
+    el('storeRhythm').click()
+    out.push(saved().map((r) => r.name)[0], el('keepRhythm').textContent)
+    document.querySelector('[data-tab=practice]').click()
+    out.push([...document.querySelectorAll('#favourites button')].map((b) => b.textContent))
+    document.querySelector('[data-tab=explore]').click()
+    el('showTechniques').click()
+    manage()
+    el('deleteSaved').click()
+    out.push(saved().length)
+    el('deleteSaved').click()
+    out.push(saved().length)
+    return out
+  })
+  assert.equal(await p.locator('#history img').count(), 0)
+  assert.deepEqual(r, [true, 'Inhale', [4, 2, 4, 0], true, true, 1, true, true, [[true, 28], [false, 33]], 'Dusk', 'Save to my rhythms', ['Dusk'], 2, 1])
+})
+test('damaged, denied and reset storage all leave saved rhythms usable', async (t) => {
+  const p = await open(t)
+  await p.evaluate(() => (localStorage.savedRhythms = '[{"key":"a","name":"x","id":-1,"pattern":[4,99,4,0],"target":4,"mode":"cycles"},7]'))
+  await p.reload()
+  await p.evaluate(() => document.getElementById('adjust').click())
+  assert.equal(await p.locator('#savedStrip button').count(), 0)
+  const save = (q) => q.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    if (!document.querySelector('#studio:not([hidden])')) el('adjust').click()
+    el('keepRhythm').click()
+    el('rhythmName').value = 'Kept'
+    el('storeRhythm').click()
+    return [document.querySelectorAll('#savedStrip button').length, el('message').textContent]
+  })
+  assert.deepEqual(await save(p), [1, ''])
+  await p.evaluate(() => { for (const id of ['settings', 'reset', 'confirmReset']) document.getElementById(id).click() })
+  assert.equal(await p.evaluate(() => localStorage.getItem('savedRhythms')), null)
+  const q = await open(t, { denyStorage: true })
+  await q.evaluate(() => {
+    document.getElementById('browse').click()
+    document.querySelector('[data-character]').click()
+    document.getElementById('keepCharacter').click()
+    document.querySelector('[data-tab=sanctuary]').click()
+  })
+  const [count, message] = await save(q)
+  assert.equal(count, 1)
+  assert.match(message, /Storage/)
+})
+test('technique previews offer counts, body notes and one closed hand drawer that never blocks Begin', async (t) => {
+  const p = await open(t)
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    document.querySelector('[data-tab=explore]').click()
+    document.querySelector('[data-entry=chandra-bhedi]').click()
+    const out = [el('seat').open, el('seat').querySelectorAll('.mudra img').length, el('seat').querySelector('summary').textContent, el('seat').querySelector('.mudra strong').textContent]
+    el('dismiss').click()
+    document.querySelector('[data-entry=box]').click()
+    document.querySelector('[data-pace="0"]').click()
+    out.push(el('outline').textContent.includes('3 · 3 · 3 · 3'))
+    el('noCounts').click()
+    out.push(el('paces').hidden)
+    el('noCounts').click()
+    el('beginPlan').click()
+    window.frame(5000)
+    out.push(el('phase').textContent + el('number').textContent)
+    el('adjust').click()
+    document.querySelector('[data-entry=nada]').click()
+    el('beginPlan').click()
+    window.frame(9500)
+    out.push(el('phase').textContent)
+    el('adjust').click()
+    el('guides').click()
+    out.push(el('seatGuide').querySelectorAll('.mudra img').length)
+    // Every breath belongs to one photo, and a tap opens it.
+    out.push(el('seatGuide').querySelectorAll('[data-breath]').length === document.querySelectorAll('#techniques [data-entry]').length)
+    el('seatGuide').querySelector('[data-breath=bhramari]').click()
+    out.push(el('sheetTitle').textContent, el('seat').querySelector('summary').textContent)
+    el('seat').querySelector('[data-breath=resonance]').click()
+    out.push(el('sheetTitle').textContent)
+    return out
+  })
+  assert.deepEqual(r, [false, 9, 'Hands · Viṣṇu Mudrā', 'Viṣṇu Mudrā', true, true, 'Inhale3', 'Chant A', 9, true, 'Bhrāmarī', 'Hands · Yoni Mudrā', 'Resonance'])
+})
+test('hand photos load offline and stay light', async (t) => {
+  const p = await open(t)
+  const sizes = await p.evaluate(async () => {
+    document.querySelector('[data-tab=explore]').click()
+    document.querySelector('[data-entry=chandra-bhedi]').click()
+    document.getElementById('seat').open = true
+    const all = [...document.querySelectorAll('#seat .mudra img')]
+    for (const img of all) img.loading = 'eager'
+    await Promise.all(all.map((img) => img.decode()))
+    return all.map((img) => [img.naturalWidth, img.naturalHeight, !!img.alt].join())
+  })
+  assert.deepEqual([...new Set(sizes)], ['640,480,true'])
+})
+test('techniques show no fixed length, and the chosen one is adjustable and remembered', async (t) => {
+  const p = await open(t)
+  const visit = () => p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    document.querySelector('[data-tab=explore]').click()
+    el('showTechniques').click()
+    const fixed = document.querySelectorAll('#techniques .duration').length
+    document.querySelector('[data-entry=anulom-vilom]').click()
+    return [fixed, el('length').value, el('beginPlan').textContent]
+  })
+  assert.deepEqual(await visit(), [0, '2', 'Begin · 2:00'])
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    el('length').value = 11
+    el('length').dispatchEvent(new Event('input'))
+    const label = el('beginPlan').textContent
+    el('beginPlan').click()
+    for (let i = 0; i < 660; i++) window.frame(1000)
+    return [label, JSON.parse(localStorage.sessions)[0].length]
+  })
+  assert.deepEqual(r, ['Begin · 11:00', 660])
+  await p.reload()
+  assert.deepEqual(await visit(), [0, '11', 'Begin · 11:00'])
+  await p.evaluate(() => (localStorage.preferences = JSON.stringify({ lengths: { 'anulom-vilom': 9999, x: 3 } })))
+  await p.reload()
+  assert.equal((await visit())[1], '2')
+})
+test('dials follow a finger, click once for every step and never move on their own', async (t) => {
+  const p = await open(t)
+  await p.evaluate(() => {
+    document.getElementById('adjust').click()
+    window.pulses = []
+  })
+  const state = () => p.evaluate(() => {
+    const [input] = document.querySelectorAll('#sliders input')
+    return [input.value, input.closest('.row').querySelector('output').textContent, Math.round(input.nextElementSibling.scrollLeft)]
+  })
+  assert.deepEqual(await state(), ['4', '4', 60])
+  const box = await p.locator('#sliders .scale').first().boundingBox()
+  const y = box.y + box.height / 2
+  await p.mouse.move(box.x + 100, y)
+  await p.mouse.down()
+  for (let i = 1; i <= 10; i++) await p.mouse.move(box.x + 100 - i * 4, y)
+  await p.mouse.up()
+  await p.waitForTimeout(500)
+  assert.deepEqual(await state(), ['6', '6', 100])
+  const pulses = await p.evaluate(() => window.pulses.filter(Boolean).map((x) => x[0]))
+  assert.equal(pulses.length, 4)
+  assert.ok(pulses[1] > pulses[0], 'whole seconds feel firmer')
+  await p.evaluate(() => {
+    window.pulses = []
+    const [input] = document.querySelectorAll('#sliders input')
+    input.value = 9
+    input.dispatchEvent(new Event('input'))
+  })
+  await p.waitForTimeout(200)
+  assert.deepEqual(await state(), ['9', '9', 160])
+  assert.deepEqual(await p.evaluate(() => window.pulses.filter(Boolean)), [])
+})
+test('the tab highlight glides to the chosen tab, and reduced motion places it at once', async (t) => {
+  const p = await open(t)
+  const go = (reduce) => p.evaluate(async (reduce) => {
+    if (reduce) document.getElementById('reduce').click()
+    const nav = document.querySelector('nav')
+    document.querySelector(reduce ? '[data-tab=practice]' : '[data-tab=explore]').click()
+    await new Promise((r) => setTimeout(r, 40))
+    const blob = nav.querySelector('.blob')
+    const moving = blob.getAnimations().length
+    for (const a of blob.getAnimations()) a.finish()
+    const a = blob.getBoundingClientRect(), b = nav.querySelector('[aria-current]').getBoundingClientRect()
+    return [moving, Math.abs(a.left - b.left) < 1, Math.abs(a.width - b.width) < 1]
+  }, reduce)
+  assert.deepEqual(await go(false), [1, true, true])
+  assert.deepEqual(await go(true), [0, true, true])
+})
+test('a deeper lesson is chosen each time, warns first, and Hold-free mode removes every hold', async (t) => {
+  const p = await open(t)
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    const out = []
+    document.querySelector('[data-tab=practice]').click()
+    out.push(el('changeDirection').textContent.includes('3 · 6'))
+    el('planOptions').click()
+    out.push(el('deeper').checked, el('holdNote').hidden, el('outline').textContent.includes('3s in · 6s out'))
+    el('deeper').click()
+    out.push(el('holdNote').hidden, el('outline').textContent.includes('3 · 2 · 6'))
+    el('beginPlan').click()
+    window.frame(5000)
+    window.frame(3100)
+    out.push(el('phase').textContent)
+    el('stepDown').click()
+    window.frame(4000)
+    window.frame(3100)
+    out.push(el('phase').textContent)
+    el('adjust').click()
+    el('planOptions').click()
+    out.push(el('deeper').checked)
+    el('dismiss').click()
+    el('settings').click()
+    el('holdFree').click()
+    el('dismiss').click()
+    el('planOptions').click()
+    out.push(!!el('deeper'))
+    el('dismiss').click()
+    document.querySelector('[data-tab=sanctuary]').click()
+    el('picker').click()
+    document.querySelectorAll('#choices button')[5].click()
+    out.push(el('summary').textContent)
+    el('toggle').click()
+    el('readyTechnique')?.click()
+    window.frame(4100)
+    out.push(el('phase').textContent, JSON.parse(localStorage.preferences).holdFree, JSON.parse(localStorage.rhythm).pattern)
+    return out
+  })
+  assert.deepEqual(r, [true, false, true, true, false, true, 'Hold', 'Exhale', false, false, '4s · 4s4 cycles0:32', 'Exhale', true, [4, 4, 4, 4]])
+})
+test('discovery shows each new name, its meaning and its own counts, and says the characters are original', async (t) => {
+  const p = await open(t, { fresh: true })
+  await p.evaluate(() => document.getElementById('browse').click())
+  const cards = await p.locator('[data-character]').allInnerTexts()
+  assert.equal(new Set(cards.map((c) => c.match(/[\d.]+ · [\d.]+/)?.[0])).size, 6)
+  assert.match(cards[0], /Agni\s+The Night Fire/)
+  await p.evaluate(() => { document.querySelector('[data-character="0"]').click(); document.getElementById('previewWeeks').click() })
+  assert.match(await p.locator('#details').innerText(), /fire/i)
+  assert.match(await p.locator('#details').innerText(), /original to Prāṇātma/)
+})
+const cycleDone = (extra = {}) => ({
+  version: 3,
+  character: 'spark',
+  paced: true,
+  minutes: 5,
+  lessons: Array.from({ length: 21 }, (_, i) => '2025-01-' + String(i + 1).padStart(2, '0')),
+  ...extra,
+})
+test('a repeated path breathes a little longer, and the first rhythm stays one tap away and is remembered', async (t) => {
+  const p = await returning(t, cycleDone())
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    const out = []
+    el('nextPath').click()
+    document.querySelector('[data-way="first"]').click()
+    out.push(el('details').textContent.includes('3.5 · 7'))
+    el('walk').click()
+    const path = JSON.parse(localStorage.path)
+    out.push(path.completed.map((c) => [c.cycle, c.character]), document.querySelector('.path-image .eyebrow').textContent)
+    el('planOptions').click()
+    out.push(el('outline').textContent.includes('3.5s in · 7s out'), el('deeper').checked)
+    document.querySelector('[data-pace="1"]').click()
+    out.push(el('outline').textContent.includes('3s in · 6s out'))
+    el('dismiss').click()
+    out.push(document.querySelector('.change .ratio').textContent)
+    el('planOptions').click()
+    out.push(document.querySelector('[data-pace="1"]').getAttribute('aria-pressed'))
+    return out
+  })
+  assert.deepEqual(r, [true, [[1, 'spark']], 'Cycle 2 · Day 1 of 21', true, false, true, '3 · 6', 'true'])
+})
+test('a travel pause keeps the place, quiets reminders and ends when someone returns', async (t) => {
+  const p = await returning(t, { version: 3, character: 'giant', lessons: ['2025-01-01', '2025-01-02'] })
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    const out = []
+    window.told = []
+    window.Android = { ...window.Android, setReturn: (...a) => window.told.push(a) }
+    el('schedule').click()
+    document.querySelector('[data-anchor=tea]').click()
+    el('restDays').value = 5
+    el('restDays').dispatchEvent(new Event('input'))
+    out.push(el('restDaysTime').textContent.startsWith('5 days'))
+    el('saveRitual').click()
+    out.push(window.told.at(-1), /Resting until/.test(el('today').textContent), /shields? and place are safe/.test(el('today').textContent), !!el('planOptions'))
+    el('endRest').click()
+    out.push(window.told.at(-1), JSON.parse(localStorage.path).rest, JSON.parse(localStorage.path).lessons.length)
+    out.push(JSON.parse(localStorage.path).anchor === 'tea')
+    return out
+  })
+  assert.deepEqual(r, [true, [1, 5], true, true, true, [1, 0], null, 2, true])
+})
+test('the shelf shows what is ahead, adds a crown for each cycle and shares no private words', async (t) => {
+  const p = await returning(t, cycleDone({
+    lessons: ['2025-03-01', '2025-03-02'],
+    advanced: [...cycleDone().lessons, '2025-03-01', '2025-03-02'],
+    completed: [{ cycle: 1, character: 'giant', on: '2025-02-20' }],
+  }))
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    el('showShelf').click()
+    const crowned = (day) => decodeURIComponent(document.querySelector(`[data-shield="${day}"] img`).src).includes('laurel')
+    return [document.querySelectorAll('[data-shield]:enabled').length, crowned(1), crowned(2), crowned(3), el('details').textContent.includes('Cycle 2')]
+  })
+  assert.deepEqual(r, [21, true, true, false, true])
+  const first = await returning(t, { version: 3, character: 'spark', lessons: ['2025-01-01', '2025-01-02'] })
+  await first.evaluate(() => document.getElementById('showShelf').click())
+  const locked = first.locator('[data-shield="5"]')
+  assert.match(await locked.innerText(), /Seed\s+3 practices away/)
+  assert.ok(await locked.isDisabled())
+})
+test('a new award arrives in three calm stages, and reduced motion shows it at once', async (t) => {
+  for (const reduce of [false, true]) {
+    const p = await returning(t, { version: 3, character: 'spark', lessons: ['2025-01-01'] })
+    if (reduce) await p.emulateMedia({ reducedMotion: 'reduce' })
+    const r = await p.evaluate(() => {
+      const seen = []
+      const original = shimmer
+      shimmer = (name) => { seen.push(name); return original(name) }
+      shelf.reveal(1, true)
+      const fresh = document.querySelector('.award').classList.contains('ceremony')
+      const moving = document.querySelector('.award').getAnimations({ subtree: true }).length
+      shelf.reveal(1)
+      return [fresh, moving > 0, seen.join(), document.querySelector('.award').classList.contains('ceremony')]
+    })
+    assert.deepEqual(r, [true, !reduce, 'award', false])
+  }
+})
+test('leaving a lesson early is met kindly and keeps its place', async (t) => {
+  const p = await returning(t)
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    el('planOptions').click()
+    el('beginPlan').click()
+    window.frame(20000)
+    el('adjust').click()
+    return [el('message').textContent, document.querySelector('.jewel').classList.contains('resting')]
+  })
+  assert.match(r[0], /place is kept/)
+  assert.equal(r[1], true)
+})
+
+const seeded = (p, rows) => p.evaluate((rows) => {
+  localStorage.sessions = JSON.stringify(rows.map(([daysAgo, hour, extra]) => {
+    const d = new Date()
+    d.setDate(d.getDate() - daysAgo)
+    d.setHours(hour, 0, 0, 0)
+    return { id: -1, time: +d, length: 300, practice: 'long-exhale', source: 'Explore', ...extra }
+  }))
+}, rows)
+test('Journey tells an honest story, keeps feelings private and writes a Sunday letter', async (t) => {
+  const p = await returning(t)
+  await p.evaluate(() => document.getElementById('showHistory').click())
+  assert.match(await p.locator('#story').innerText(), /first quiet minute is waiting/)
+  assert.equal(await p.locator('#openLetter, #insight, #story [data-share]').count(), 0)
+  await seeded(p, [[8, 9, { breaths: 25, feeling: 'Calmer', note: 'a private worry' }], [8, 8, { breaths: 30, name: 'After the divorce' }], [9, 9, {}]])
+  await p.reload()
+  await p.evaluate(() => document.getElementById('showHistory').click())
+  const story = await p.locator('#story').innerText()
+  assert.match(story, /15 minutes of stillness/)
+  assert.match(story, /55 calm breaths/)
+  assert.match(story, /settle around/)
+  assert.doesNotMatch(story, /private worry|divorce|streak|missed|broken/i)
+  assert.equal(await p.locator('.calm i').count(), 28)
+  await p.evaluate(() => document.querySelector('[data-insight=feelings]').click())
+  assert.match(await p.locator('#bars').innerText(), /Calmer[\s\S]*Only you can see this/)
+  await p.evaluate(() => document.getElementById('openLetter').click())
+  assert.match(await p.locator('.letter').innerText(), /With care/)
+  assert.ok(await p.evaluate(() => localStorage.letterRead))
+  await p.evaluate(() => { document.getElementById('dismiss').click(); document.getElementById('openShelf').click() })
+  assert.equal(await p.locator('.shelf').count(), 1)
+})
+test('a counted session saves its breaths, and letting go of the count claims none', async (t) => {
+  const p = await returning(t)
+  const saved = await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    click('planOptions'); click('minute1'); click('beginPlan')
+    window.frame(60000)
+    click('dismiss')
+    click('planDay')
+    window.frame(20000)
+    click('letGo')
+    window.frame(300000)
+    return JSON.parse(localStorage.sessions).map((r) => r.breaths)
+  })
+  assert.equal(saved[0], undefined)
+  assert.ok(saved[1] > 2 && saved[1] < 20, String(saved[1]))
+})
+test('Today offers the usual practice at its hour and starts it in one tap', async (t) => {
+  const p = await returning(t)
+  const hour = await p.evaluate(() => new Date().getHours())
+  await seeded(p, [[1, hour, {}], [2, hour, {}], [3, hour, {}]])
+  await p.reload()
+  assert.equal(await p.locator('#breatheHere').count(), 0)
+  assert.match(await p.locator('#usual').innerText(), /^Your \d+ [AP]M breath$/)
+  await p.evaluate(() => document.getElementById('usual').click())
+  assert.equal(await p.locator('#visual').evaluate((el) => el.classList.contains('active')), true)
+})
+test('history exports as JSON through Android and only after a clear choice', async (t) => {
+  const p = await returning(t)
+  await seeded(p, [[1, 9, { note: 'mine' }]])
+  await p.reload()
+  const [before, file] = await p.evaluate(() => {
+    const files = []
+    window.Android = { saveHistory: (json) => files.push(json) }
+    document.getElementById('exportHistory').click()
+    const before = files.length
+    document.getElementById('saveHistory').click()
+    return [before, files[0]]
+  })
+  assert.equal(before, 0)
+  const data = JSON.parse(file)
+  assert.equal(data.sessions[0].note, 'mine')
+  assert.equal(data.path.character, 'spark')
+  assert.equal(data.path.receipts, undefined)
+})
+test('Begin on Today starts at once, options stay beside it, and the hour offers a practice', async (t) => {
+  const p = await returning(t, { start: [2, 4] })
+  await hour(p, 13)
+  await p.reload()
+  const r = await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    const text = (id) => document.getElementById(id).textContent
+    const today = [document.querySelector('.change .ratio').textContent, text('breatheHere')]
+    click('planOptions')
+    const paces = [...document.querySelectorAll('[data-pace]')].map((b) => b.textContent)
+    document.querySelectorAll('[data-pace]')[1].click()
+    const full = JSON.parse(localStorage.path).start
+    document.querySelectorAll('[data-pace]')[0].click()
+    const back = JSON.parse(localStorage.path).start
+    click('dismiss')
+    click('planDay')
+    window.frame(6000)
+    const running = [text('phase'), document.getElementById('sheet').open]
+    click('hideCount')
+    const hidden = [getComputedStyle(document.getElementById('number')).visibility, getComputedStyle(document.getElementById('phase')).visibility, text('hideCount')]
+    click('adjust')
+    return [today, paces, full, back, running, hidden, JSON.parse(localStorage.preferences).hideCount]
+  })
+  assert.deepEqual(r, [['2 · 4.5', 'Midday reset'], ['2 · 4.5', '3 · 6'], null, [2, 4], ['Inhale', false], ['hidden', 'visible', 'Show count'], true])
+})
+
+// Counts what the page would play, without needing a real sound card.
+const deck = () => {
+  const log = (window.deck = { loops: 0, stops: 0, gains: [], clips: [] })
+  const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime(v) { log.gains.push(v) } })
+  const node = (extra = {}) => ({ context: null, connect: (next) => next, gain: param(), frequency: param(), pan: param(), start() {}, stop() {}, ...extra })
+  window.AudioContext = class {
+    currentTime = 0
+    state = 'running'
+    sampleRate = 8000
+    createGain() { return node() }
+    createStereoPanner() { return node() }
+    createOscillator() { return node() }
+    createBiquadFilter() { return node() }
+    createConvolver() { return node() }
+    createBuffer(n, length) { return { getChannelData: () => new Float32Array(length), copyToChannel() {} } }
+    createBufferSource() { return node({ start() { log.loops++ }, stop() { log.stops++ } }) }
+  }
+  window.Audio = class {
+    constructor(src) { log.clips.push(src) }
+    play() { return Promise.resolve() }
+    pause() {}
+  }
+}
+test('the background follows a session: it starts, opens and settles, and stops for a pause, mute or quiet', async (t) => {
+  const p = await returning(t, undefined, deck)
+  const r = await p.evaluate(async () => {
+    const el = (id) => document.getElementById(id)
+    const wait = (ms) => new Promise((done) => setTimeout(done, ms))
+    const out = []
+    el('planDay').click()
+    await wait(900)
+    // The tanpura and this character's hearth are made in small pieces, so a slow machine may need longer.
+    for (let i = 0; i < 80 && window.deck.loops < 2; i++) await wait(100)
+    // Every day of a path opens with its own line.
+    out.push([bed.playing(), window.deck.loops, window.deck.clips.slice(0, 2)])
+    window.deck.gains.length = 0
+    window.frame(5100)
+    const opens = window.deck.gains.includes(1)
+    window.deck.gains.length = 0
+    window.frame(4100)
+    out.push([opens, window.deck.gains.some((v) => v > 0.3 && v < 0.45)])
+    el('toggle').click()
+    out.push([bed.playing(), window.deck.stops])
+    el('toggle').click()
+    out.push(bed.playing())
+    el('audio').click()
+    out.push(bed.playing())
+    el('audio').click()
+    out.push(bed.playing())
+    el('adjust').click()
+    return out
+  })
+  assert.deepEqual(r, [[true, 2, ['sounds/bowl.opus', 'voice/spark_2.opus']], [true, true], [false, 2], true, false, true])
+})
+test('sound choices are three calm layers, survive a restart and never play in quiet practice', async (t) => {
+  const p = await returning(t, undefined, deck)
+  const r = await p.evaluate(async () => {
+    const el = (id) => document.getElementById(id)
+    const pick = (id, value) => { el(id).value = value; el(id).oninput({ target: el(id) }) }
+    el('settings').click()
+    el('soundPage').click()
+    pick('bed', 'rain')
+    pick('blend', 'tanpura')
+    pick('voice', 'every')
+    pick('tradition', 'yogic')
+    pick('sound', 'Silent')
+    el('om').click()
+    const both = bed.recipes().length
+    pick('bed', 'tanpura')
+    const once = [bed.recipes().length, el('blend').value]
+    el('soundCredits').click()
+    const credits = el('details').textContent
+    el('dismiss').click()
+    el('quiet').click()
+    el('planDay').click()
+    const silent = bed.playing()
+    return [both, once, /Garuda1982.*CC0 1\.0.*freesound/.test(credits), silent, JSON.parse(localStorage.preferences)]
+  })
+  assert.deepEqual(r.slice(0, 4), [2, [1, ''], true, false])
+  const saved = r[4]
+  assert.deepEqual([saved.bed, saved.voice, saved.tradition, saved.sound, saved.om], ['tanpura', 'every', 'yogic', 'Silent', true])
+  await p.addInitScript(() => localStorage.setItem('preferences', JSON.stringify({ bed: 'constructor', voice: 7, tradition: '<b>', depth: 400 })))
+  await p.reload()
+  assert.deepEqual(await p.evaluate(() => [settings.bed, settings.voice, settings.tradition, settings.depth]), ['auto', 'fade', 'calm', 55])
+})
+test('the phone receives the background, its breathing and only recordings that exist', async (t) => {
+  const p = await returning(t, undefined, handset)
+  const lines = await p.evaluate(() => {
+    settings.om = true
+    document.getElementById('planDay').click()
+    return window.phone.calls.at(-1).cues.split('\n').map((l) => l.split('|'))
+  })
+  assert.equal(lines.filter(([, k]) => k === 'd').length, 1)
+  const clips = [...new Set(lines.filter(([, k]) => k === 'v').map(([, , v]) => v))]
+  // The day’s own line, two guided rounds, a word that the voice steps back, and one before the last breath.
+  assert.deepEqual(clips.filter((f) => f.startsWith('voice/')).sort(), ['exhale_1', 'exhale_2', 'fade_1', 'inhale_1', 'inhale_2', 'last_1', 'spark_2'].map((f) => 'voice/' + f + '.opus,1'))
+  const own = await p.evaluate(() => {
+    session.entry = { ...session.entry, day: 1, character: 'vessel' }
+    return firstThought().clip
+  })
+  assert.equal(own, 'voice/open_vessel.opus', 'day one opens with the character’s own line')
+  const swell = lines.filter(([, k]) => k === 'b').map(([at, , v]) => [Number(at), ...v.split(',').map(Number)])
+  assert.ok(swell.length > 40)
+  assert.deepEqual(swell.slice(2, 4), [[5000, 1, 3], [8000, 0.38, 6]])
+})
+// A phone with Android's backup file behind it. `disk` outlives a reinstall, localStorage does not.
+async function phone(t, disk, options = {}) {
+  const p = await open(t, { fresh: true, ...options })
+  await p.addInitScript((disk) => {
+    window.disk = disk
+    window.Android = { pulse: () => {}, keptProgress: () => window.disk, keepProgress: (json) => { window.disk = json } }
+  }, disk)
+  await p.evaluate(() => localStorage.clear())
+  await p.reload()
+  return p
+}
+const copyOf = (data) => JSON.stringify({ app: 'pranatma', format: 1, saved: 1767225600000, data: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, JSON.stringify(v)])) })
+const week = Array.from({ length: 7 }, (_, i) => '2026-01-0' + (i + 1))
+const practised = { path: { version: 3, character: 'giant', paced: true, lessons: week, active: week, advanced: week }, sessions: week.map((day, i) => ({ id: 0, time: Date.parse(day) , length: 60 + i, note: i ? undefined : 'kept close' })), preferences: { volume: 21, holdFree: true } }
+
+test('a new phone finds the copy Android put back, and an existing journey is never overwritten', async (t) => {
+  const p = await phone(t, copyOf(practised))
+  const back = await p.evaluate(() => [JSON.parse(localStorage.path).lessons.length, JSON.parse(localStorage.sessions).length, document.getElementById('discovery').open, document.getElementById('volume').value, document.getElementById('holdFree').checked, localStorage.introduced])
+  assert.deepEqual(back, [7, 7, false, '21', true, undefined])
+  await p.evaluate(() => localStorage.setItem('sessions', '[]'))
+  await p.reload()
+  assert.equal(await p.evaluate(() => localStorage.sessions), '[]')
+  for (const bad of ['', '{}', '{"app":"pranatma"', copyOf({ preferences: { volume: 3 } })]) {
+    const fresh = await phone(t, bad)
+    assert.deepEqual(await fresh.evaluate(() => [document.getElementById('discovery').open, localStorage.path]), [true, undefined])
+  }
+})
+test('the phone copy follows every change, empties when switched off, and reset leaves nothing to bring back', async (t) => {
+  const p = await phone(t, copyOf(practised))
+  const click = (id) => p.evaluate((id) => document.getElementById(id).click(), id)
+  await p.waitForFunction(() => JSON.parse(window.disk).saved > 1767225600000, null, { polling: 50, timeout: 8000 })
+  assert.equal(await p.evaluate(() => JSON.parse(JSON.parse(window.disk).data.sessions)[0].note), 'kept close')
+  await click('keepSafe')
+  assert.equal(await p.locator('#phoneBackup').isChecked(), true)
+  await p.locator('#phoneBackup').click()
+  assert.equal(await p.evaluate(() => window.disk), '{}')
+  await p.evaluate(() => save('letterRead', 'x'))
+  await p.waitForTimeout(1000)
+  assert.equal(await p.evaluate(() => window.disk), '{}')
+  await p.locator('#phoneBackup').click()
+  assert.ok(await p.evaluate(() => JSON.parse(window.disk).data.path))
+  await click('dismiss')
+  await click('reset')
+  await click('confirmReset')
+  assert.equal(await p.evaluate((copy) => PranatmaFactory.vault.unpack(window.disk) === null && PranatmaFactory.vault.unpack(copy) !== null, copyOf(practised)), true)
+})
+test('a locked copy needs a good password, travels to an empty phone, and shows itself before replacing anything', async (t) => {
+  const p = await phone(t, copyOf(practised))
+  const click = (id) => p.evaluate((id) => document.getElementById(id).click(), id)
+  const status = () => p.locator('#copyStatus').innerText()
+  await p.evaluate(() => { Android.saveHistory = (file, locked) => { window.file = [file, locked] } })
+  await click('keepSafe')
+  await click('lockCopy')
+  await click('saveCopy')
+  assert.equal(await status(), 'Use 8 characters or more.')
+  await p.fill('#newPassword', 'quiet river')
+  await p.fill('#samePassword', 'quiet rivers')
+  await click('saveCopy')
+  assert.equal(await status(), 'The two passwords are different.')
+  await p.fill('#samePassword', 'quiet river')
+  await click('saveCopy')
+  await p.waitForFunction(() => window.file, null, { polling: 50, timeout: 8000 })
+  const [file, locked] = await p.evaluate(() => window.file)
+  assert.equal(locked, true)
+  assert.doesNotMatch(file, /kept close|giant/)
+  assert.equal(await p.inputValue('#newPassword'), '')
+
+  const next = await phone(t, '')
+  await next.evaluate((file) => {
+    window.restarts = 0
+    Object.assign(Android, { restart: () => window.restarts++, openCopy: () => window.copyReady(), takeCopy: () => window.chosen })
+    window.chosen = '{"sessions":[]}'
+    document.getElementById('comeBack').click()
+    document.getElementById('chooseCopy').click()
+    window.first = document.getElementById('copyStatus').textContent
+    window.chosen = file
+    document.getElementById('chooseCopy').click()
+  }, file)
+  assert.match(await next.evaluate(() => window.first), /isn’t a locked copy/)
+  await next.fill('#copyPassword', 'quiet lake')
+  await next.click('#unlockCopy')
+  await next.waitForFunction(() => /didn’t open it/.test(document.getElementById('copyStatus').textContent), null, { polling: 50, timeout: 8000 })
+  await next.fill('#copyPassword', 'quiet river')
+  await next.click('#unlockCopy')
+  await next.waitForFunction(() => document.getElementById('useCopy'), null, { polling: 50, timeout: 8000 })
+  assert.match(await next.locator('#details').innerText(), /7 sessions · 7 days practised/)
+  assert.equal(await next.evaluate(() => localStorage.sessions), undefined)
+  await next.click('#useCopy')
+  await next.waitForFunction(() => window.restarts === 1, null, { polling: 50, timeout: 8000 })
+  await next.reload()
+  assert.deepEqual(await next.evaluate(() => [JSON.parse(localStorage.sessions).length, JSON.parse(localStorage.path).character, document.getElementById('discovery').open]), [7, 'giant', false])
+})
+test('a hostile copy cannot run anything, and a full phone keeps what it had', async (t) => {
+  const evil = '<img src=x onerror="window.owned=1">'
+  const p = await phone(t, copyOf({ path: { ...practised.path, anchor: evil, start: evil }, sessions: [{ id: 0, time: 5, length: 60, name: evil, note: evil, rhythm: evil, practice: evil, character: evil, feeling: evil, source: evil }], preferences: { tone: evil, view: evil, bed: evil, card: evil }, savedRhythms: [{ key: evil, name: evil, tag: evil, pattern: [4, 0, 4, 0] }], letterRead: evil, rhythm: { id: evil } }))
+  for (const tab of ['practice', 'explore', 'sanctuary']) await p.evaluate((tab) => document.querySelector(`[data-tab=${tab}]`).click(), tab)
+  await p.waitForTimeout(200)
+  assert.deepEqual(await p.evaluate(() => [window.owned, document.querySelectorAll('img[src=x]').length]), [undefined, 0])
+  const kept = await p.evaluate((copy) => {
+    const before = JSON.stringify({ ...localStorage })
+    const real = Storage.prototype.setItem
+    let writes = 0
+    Storage.prototype.setItem = function (key, value) {
+      if (++writes === 2) throw new Error('full')
+      return real.call(this, key, value)
+    }
+    const done = bring(PranatmaFactory.vault.unpack(copy))
+    Storage.prototype.setItem = real
+    const after = { ...localStorage }
+    return [done, Object.entries(JSON.parse(before)).every(([k, v]) => after[k] === v)]
+  }, copyOf(practised))
+  assert.deepEqual(kept, [false, true])
+})
+test('an invite brings two phones to the same breath, and a late friend joins at the right place', async (t) => {
+  const setup = async (offset) => {
+    const p = await open(t)
+    await p.evaluate((offset) => {
+      // Each phone has its own running clock. Moving `skip` moves time for both the wall and the frames.
+      const real = Date.now
+      const base = Date.UTC(2026, 11, 30, 13, 7, 21) - real()
+      window.skip = offset
+      Date.now = () => real() + base + window.skip
+      window.sent = []
+      window.Android = { shareInvite: (text) => window.sent.push(text) }
+      document.querySelector('[data-tab=explore]').click()
+      document.getElementById('together').click()
+    }, offset)
+    return p
+  }
+  const click = (p, id) => p.evaluate((id) => document.getElementById(id).click(), id)
+  const text = (p, id) => p.evaluate((id) => document.getElementById(id).textContent, id)
+  const [host, guest] = [await setup(0), await setup(0)]
+  await host.selectOption('#sharedPractice', 'resonance')
+  await click(host, 'makeInvite')
+  await click(host, 'sendInvite')
+  const sent = await host.evaluate(() => window.sent[0])
+  assert.match(sent, /^Breathe with me at .+, my time\. .+, 5 minutes\. In Prāṇātma, open Explore, tap Breathe together and type [0-9A-Z]{3} [0-9A-Z]{3}\. https:\/\/pranatma\.com\/$/)
+  const code = sent.match(/type (\w{3} \w{3})/)[1]
+  await guest.fill('#inviteCode', '000 000')
+  assert.match(await text(guest, 'inviteStatus'), /doesn’t look right/)
+  await guest.fill('#inviteCode', code.toLowerCase())
+  for (const p of [host, guest]) {
+    assert.match(await text(p, 'untilStart'), /^5:3\d$/)
+    assert.equal(await p.evaluate(() => !!document.querySelector('#visual.active')), false)
+  }
+  // Leaving keeps the place on Explore. Coming back opens the same wait.
+  await click(guest, 'dismiss')
+  await guest.waitForFunction(() => / · /.test(document.getElementById('together').textContent), null, { polling: 50, timeout: 8000 })
+  await click(guest, 'together')
+  assert.match(await text(guest, 'untilStart'), /^5:3\d$/)
+  // The host begins on time. The guest looks up one minute and ten seconds in.
+  const begin = (p, seconds) => p.evaluate((s) => {
+    window.skip += Date.UTC(2026, 11, 30, 13, 13) + s * 1000 - Date.now()
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, seconds)
+  await begin(host, 0)
+  await begin(guest, 70)
+  await host.evaluate(() => window.frame(70000))
+  await guest.evaluate(() => window.frame(16))
+  const now = (p) => p.evaluate(() => [document.getElementById('phase').textContent, document.getElementById('number').textContent, document.getElementById('skipStep').hidden, localStorage.getItem('meeting')])
+  assert.deepEqual(await now(guest), await now(host))
+  assert.equal((await now(host))[3], 'null')
+  for (const p of [host, guest]) await p.evaluate(() => window.frame(300000))
+  const [a, b] = [await host.evaluate(() => JSON.parse(localStorage.sessions)[0]), await guest.evaluate(() => JSON.parse(localStorage.sessions)[0])]
+  // The start is read from the real clock, so it can land a millisecond late.
+  assert.deepEqual([a.practice, Math.round(a.length)], ['resonance', 300])
+  assert.ok(Math.abs(b.length - 230) < 2 && b.breaths < a.breaths, JSON.stringify([a, b]))
+})
+test('an invite that is nearly over is refused, a chosen time waits, and declining forgets it', async (t) => {
+  const p = await open(t)
+  const r = await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    const { together } = PranatmaFactory
+    const minute = Math.floor(Date.now() / 60000)
+    document.querySelector('[data-tab=explore]').click()
+    click('together')
+    const box = document.getElementById('inviteCode')
+    box.value = together.invite({ practice: 'bhramari', minutes: 5, start: (minute - 4) * 60000 })
+    box.oninput()
+    const over = document.getElementById('inviteStatus').textContent
+    document.querySelector('[data-wait="0"]').click()
+    click('makeInvite')
+    const still = !!document.getElementById('makeInvite')
+    const at = new Date(Date.now() + 3 * 3600000)
+    document.getElementById('sharedTime').value = String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0')
+    click('makeInvite')
+    const kept = together.open(JSON.parse(localStorage.meeting), Date.now()).start - Date.now()
+    click('leaveMeeting')
+    return [over, still, kept > 2.9 * 3600000 && kept <= 3 * 3600000, localStorage.meeting]
+  })
+  assert.deepEqual(r, ['That practice is already ending. Make a new invite below.', true, true, 'null'])
+})
+test('very large letters never push sound or settings off a small screen', async (t) => {
+  const p = await open(t)
+  await p.setViewportSize({ width: 320, height: 568 })
+  const r = await p.evaluate(async () => {
+    const name = document.getElementById('identity')
+    const seen = () => [name.classList.contains('slim'), document.getElementById('settings').getBoundingClientRect().right <= innerWidth, document.documentElement.scrollWidth <= innerWidth]
+    fitName()
+    const usual = seen()
+    const big = document.createElement('style')
+    big.textContent = '#identity:not(.slim) {font-size:52px}'
+    document.head.append(big)
+    fitName()
+    return [usual, seen()]
+  })
+  assert.deepEqual(r, [[false, true, true], [true, true, true]])
+})
+test('the host greets a return, an empty shelf, a finished practice and the cup, and never joins the breath', async (t) => {
+  const ago = (n) => new Date(Date.now() - n * 864e5).toLocaleDateString('en-CA')
+  const lines = (p) => p.evaluate(() => [...document.querySelectorAll('.host')].filter((el) => el.offsetParent).map((el) => el.textContent))
+  const back = await returning(t, { version: 3, active: [ago(4)], lessons: [ago(4)], advanced: [ago(4)] })
+  assert.deepEqual(await lines(back), ['Welcome back. One quiet breath is enough.'])
+  const recent = await returning(t, { version: 3, active: [ago(2)], lessons: [ago(2)], advanced: [ago(2)] })
+  assert.deepEqual(await lines(recent), [])
+  // Practising outside the path counts as being here.
+  await back.evaluate(() => { historyLog.unshift({ time: Date.now() - 864e5, length: 60 }); trail.home() })
+  assert.deepEqual(await lines(back), [])
+  await recent.evaluate(() => trail.beginNow('calm'))
+  assert.equal(await recent.locator('#sanctuary .host, #sanctuary img[src="guru.webp"]').count(), 0)
+  assert.deepEqual(await lines(recent), [])
+  await recent.evaluate(() => window.frame(61000))
+  assert.equal((await lines(recent)).length, 1)
+  const fresh = await returning(t, { spark: null })
+  await fresh.evaluate(() => shelf.show())
+  assert.deepEqual(await lines(fresh), ['Your first shield is one practice away.'])
+  const days = Array.from({ length: 21 }, (_, i) => ago(21 - i))
+  const done = await returning(t, { version: 3, active: days, lessons: days, advanced: days })
+  await done.evaluate(() => shelf.reveal(0))
+  assert.match((await lines(done)).join(), /You came back for all twenty-one/)
+  await done.evaluate(() => { sheet.close(); shelf.reveal(5) })
+  assert.deepEqual(await lines(done), [])
+})
+
+const store = () => {
+  window.asked = []
+  window.Android = {
+    pulse: () => {},
+    shop(action) {
+      if (action !== 'owned') window.asked.push(action)
+      if (action === 'buy') window.bought = true
+      if (action !== 'owned') setTimeout(() => window.shopNews(!!window.bought, '₹299.00', action === 'restore' && !window.bought ? 'empty' : ''), 0)
+      return !!window.bought
+    },
+  }
+}
+test('a path starts free, asks once its free days are walked, and opens for good with one payment', async (t) => {
+  const p = await returning(t, { character: 'giant', lessons: week, active: week, advanced: week, version: 3, paced: true })
+  await p.evaluate(store)
+  const click = (at) => p.evaluate((at) => document.querySelector(at).click(), at)
+  const path = () => p.evaluate(() => JSON.parse(localStorage.path))
+  await click('#showMap')
+  await click('#allPaths')
+  assert.equal(await p.locator('[data-way]').count(), 4)
+  assert.match(await p.locator('[data-way="sleep"]').innerText(), /First 3 days free/)
+  await click('[data-way="sleep"]')
+  assert.match(await p.locator('#details').innerText(), /first 3 days are free/)
+  await click('#walk')
+  assert.deepEqual([(await path()).path, (await path()).lessons, (await path()).kept.first.length], ['sleep', [], 7])
+  await p.evaluate((days) => {
+    localStorage.path = JSON.stringify({ ...JSON.parse(localStorage.path), lessons: days.slice(0, 3) })
+  }, week)
+  await p.reload()
+  await p.evaluate(store)
+  await click('#planDay')
+  const offer = await p.locator('#details').innerText()
+  assert.match(offer, /free days of Sleep/)
+  assert.match(offer, /No subscription\. Nothing renews/)
+  assert.doesNotMatch(offer, /today only|hurry|limited|last chance|% off|expires/i)
+  assert.equal(await p.evaluate(() => !!session), false)
+  await p.waitForFunction(() => document.getElementById('buyLife').textContent.includes('₹299.00'), null, { polling: 50, timeout: 5000 })
+  await click('#restoreLife')
+  await p.waitForFunction(() => /No purchase found/.test(document.getElementById('shopNote').textContent), null, { polling: 50, timeout: 5000 })
+  await click('#notNow')
+  // Saying no keeps everything: the first path is still where it was.
+  await click('#showMap')
+  await click('#allPaths')
+  await click('[data-way="first"]')
+  assert.match(await p.locator('#walk').innerText(), /Continue from day 8/)
+  await click('#dismiss')
+  await click('#showToday')
+  await click('#planDay')
+  await p.waitForFunction(() => !document.getElementById('buyLife').disabled, null, { polling: 50, timeout: 5000 })
+  await click('#buyLife')
+  await p.waitForFunction(() => !document.getElementById('sheet')?.open && !document.getElementById('buyLife')?.offsetParent, null, { polling: 50, timeout: 5000 })
+  await click('#planDay')
+  assert.equal(await p.evaluate(() => session?.entry?.path), 'sleep')
+  assert.deepEqual(await p.evaluate(() => window.asked.filter((a) => a === 'buy')), ['buy'])
+})
+test('without Google Play every free path still works and the offer says where to buy', async (t) => {
+  const p = await returning(t, { character: 'giant', version: 3, path: 'focus', paced: true, lessons: week.slice(0, 3), active: week, advanced: week })
+  await p.evaluate(() => document.getElementById('planDay').click())
+  assert.equal(await p.locator('#buyLife').isDisabled(), true)
+  assert.match(await p.locator('#shopNote').innerText(), /Android app/)
+})
+test('the first breath can be felt before any question, and it sets the starting pace', async (t) => {
+  const p = await open(t, { fresh: true })
+  assert.match(await p.locator('#discovery').innerText(), /No account/)
+  await p.evaluate(async () => {
+    const ember = document.getElementById('ember')
+    const hold = (type) => ember.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, isPrimary: true }))
+    hold('pointerdown')
+    window.frame(3000)
+    hold('pointerup')
+  })
+  assert.equal(await p.evaluate(() => document.getElementById('discovery').open), true)
+  assert.equal(await p.evaluate(() => localStorage.sessions ? JSON.parse(localStorage.sessions).length : 0), 0)
+})
+test('recommended setup returns every choice in one tap and keeps the person’s path', async (t) => {
+  const p = await returning(t, { character: 'giant', version: 3, paced: false, lessons: week, active: week, advanced: week })
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    el('settings').click()
+    el('soundPage').click()
+    el('bed').value = 'rain'
+    el('bed').oninput({ target: el('bed') })
+    el('dismiss').click()
+    el('settings').click()
+    const before = el('advise').hidden
+    el('advise').click()
+    return [before, el('advise').hidden, settings.bed, settings.voice, JSON.parse(localStorage.path).paced, JSON.parse(localStorage.path).lessons.length]
+  })
+  assert.deepEqual(r, [false, true, 'auto', 'fade', false, 7], 'breathing at your own pace is part of the path, so it stays')
+})
+test('the other paths are mentioned once, after the first week, and tomorrow is asked about after day one', async (t) => {
+  for (const [done, said, button] of [[0, false, 'goAhead'], [5, false, null], [6, true, 'morePaths'], [7, false, null]]) {
+    const p = await returning(t, { character: 'giant', version: 3, paced: true, anchor: done ? 'evening' : null, lessons: week.concat('2026-01-08').slice(0, done), active: week, advanced: week.concat('2026-01-08').slice(0, done) })
+    const r = await p.evaluate(() => {
+      const el = (id) => document.getElementById(id)
+      el('planOptions').click()
+      el('minute1').click()
+      el('beginPlan').click()
+      window.frame(60000)
+      el('done').click()
+      return !!el('morePaths')
+    })
+    assert.equal(r, said, 'after ' + done)
+    if (!button) continue
+    await p.evaluate((id) => document.getElementById(id).click(), button)
+    if (said) assert.equal(await p.locator('[data-way]').count(), 4)
+    else {
+      assert.match(await p.locator('#details').innerText(), /When does a quiet minute fit you/)
+      await p.evaluate(() => { document.querySelector('[data-anchor="tea"]').click(); document.getElementById('keepMoment').click() })
+      assert.equal(await p.evaluate(() => JSON.parse(localStorage.path).anchor), 'tea')
+    }
+  }
 })

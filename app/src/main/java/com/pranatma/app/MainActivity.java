@@ -12,7 +12,9 @@ import java.util.List;
 import android.os.*;
 import android.view.WindowManager;
 import android.webkit.*;
+import android.view.View;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.window.OnBackInvokedDispatcher;
 
 public class MainActivity extends Activity {
@@ -20,9 +22,11 @@ public class MainActivity extends Activity {
     private FrameLayout frame;
     private boolean recovering;
     private boolean foreground;
+    /** The only pages the app may hand to another app: its privacy page and single YouTube videos. */
+    private static final String OUTSIDE = "https://pranatma\\.com/privacy/|https://www\\.youtube\\.com/watch\\?v=[A-Za-z0-9_-]{11}";
     private static final long START_TIMEOUT_MS = 8000;
     private CountDownTimer minute;
-    private android.widget.TextView launchCover;
+    private android.view.View launchCover;
     private final Runnable startTimeout = () -> {
         if (launchCover == null || w == null || !foreground || isFinishing() || isDestroyed()) return;
         WebView stalled = w;
@@ -31,9 +35,16 @@ public class MainActivity extends Activity {
         stalled.destroy();
         showRecovery();
     };
+    private int[] safe = new int[4];
+    private boolean dayBars;
     private int pendingChoices;
     private static final int SAVE_CARD = 61;
     private Uri pendingCard;
+    private static final int SAVE_HISTORY = 62;
+    private byte[] pendingHistory;
+    private static final int OPEN_COPY = 63;
+    private volatile String openedCopy = "";
+    private static final java.util.concurrent.ExecutorService keeper = java.util.concurrent.Executors.newSingleThreadExecutor();
 
     private void cardError() {
         runOnUiThread(() -> android.widget.Toast.makeText(this,
@@ -58,22 +69,76 @@ public class MainActivity extends Activity {
         } catch (RuntimeException e) { cardError(); }
     }
 
+    private void historyNote(String text) {
+        runOnUiThread(() -> android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show());
+    }
+    @SuppressWarnings("deprecation")
+    private void askWhereToSave(byte[] history, String name) {
+        if (isFinishing() || isDestroyed()) return;
+        try {
+            pendingHistory = history;
+            startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json")
+                .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, name), SAVE_HISTORY);
+        } catch (RuntimeException e) { pendingHistory = null; historyNote("Couldn’t save the file."); }
+    }
+    /** The history goes straight from memory to the place the person picked. No copy is kept. */
+    private void writeHistory(Uri target) {
+        byte[] history = pendingHistory;
+        pendingHistory = null;
+        if (target == null) return;
+        if (history == null || !"content".equals(target.getScheme())) { historyNote("Couldn’t save the file. Please try again."); return; }
+        new Thread(() -> {
+            try (java.io.OutputStream output = getContentResolver().openOutputStream(target)) {
+                if (output == null) throw new java.io.IOException();
+                output.write(history);
+                output.flush();
+                historyNote("File saved.");
+            } catch (java.io.IOException | RuntimeException e) { historyNote("Couldn’t save the file. Please try again."); }
+        }).start();
+    }
+
+    /** The page asks for the text itself, so nothing from the file is ever run as code. */
+    private void readCopy(Uri source) {
+        if (source == null) return;
+        new Thread(() -> {
+            String text = "";
+            if ("content".equals(source.getScheme())) {
+                try (java.io.InputStream input = getContentResolver().openInputStream(source)) {
+                    if (input != null) text = Kept.text(input);
+                } catch (java.io.IOException | RuntimeException ignored) { /* The page says it could not be read. */ }
+            }
+            openedCopy = text;
+            runOnUiThread(() -> { if (w != null) w.evaluateJavascript("window.copyReady && window.copyReady()", null); });
+        }).start();
+    }
     @SuppressWarnings("deprecation")
     @Override protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
+        if (code == SAVE_HISTORY) { writeHistory(result == RESULT_OK && data != null ? data.getData() : null); return; }
+        if (code == OPEN_COPY) { readCopy(result == RESULT_OK && data != null ? data.getData() : null); return; }
         if (code != SAVE_CARD) return;
         Uri source = pendingCard;
         pendingCard = null;
         if (result != RESULT_OK || data == null || data.getData() == null) return;
-        if (source == null) { cardError(); return; }
+        Uri target = data.getData();
+        // The answering app chooses this address. A file path could point at our own storage.
+        if (source == null || !"content".equals(target.getScheme())) { cardError(); return; }
         new Thread(() -> {
             try (java.io.InputStream input = getContentResolver().openInputStream(source);
-                 java.io.OutputStream output = getContentResolver().openOutputStream(data.getData())) {
+                 java.io.OutputStream output = getContentResolver().openOutputStream(target)) {
                 if (input == null || output == null) throw new java.io.IOException();
                 byte[] buffer = new byte[16384];
                 for (int n; (n = input.read(buffer)) != -1;) output.write(buffer, 0, n);
             } catch (java.io.IOException | RuntimeException e) { cardError(); }
         }).start();
+    }
+
+    private Shop shop;
+    private Shop counter() {
+        if (shop == null) shop = new Shop(this, (owned, price, note) -> {
+            if (w != null) w.evaluateJavascript("window.shopNews && window.shopNews(" + owned + "," + org.json.JSONObject.quote(price) + "," + org.json.JSONObject.quote(note) + ")", null);
+        });
+        return shop;
     }
 
     class Bridge {
@@ -87,6 +152,71 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> presentCard(card, text, save));
             } catch (java.io.IOException | RuntimeException e) { cardError(); }
         }
+        /** An invite to breathe together, as plain words. The person picks who gets it. */
+        @JavascriptInterface public void shareInvite(String text) {
+            if (text == null || text.length() > 400) return;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                try {
+                    startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, text), "Invite someone"));
+                } catch (RuntimeException e) { historyNote("Couldn’t open sharing."); }
+            });
+        }
+        @JavascriptInterface public void saveHistory(String json, boolean locked) {
+            if (json == null || json.length() > 6000000 || !json.startsWith("{")) { historyNote("Couldn’t save the file."); return; }
+            byte[] history = json.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            runOnUiThread(() -> askWhereToSave(history, locked ? "pranatma-backup.json" : "pranatma-history.json"));
+        }
+        /** Progress as Android's backup will carry it. An empty copy replaces the one before it. */
+        @JavascriptInterface public void keepProgress(String json) {
+            java.io.File files = getFilesDir();
+            keeper.execute(() -> Kept.write(files, json));
+        }
+        @JavascriptInterface public String keptProgress() {
+            return Kept.read(getFilesDir());
+        }
+        @JavascriptInterface public void openCopy() {
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                try {
+                    startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
+                        .addCategory(Intent.CATEGORY_OPENABLE), OPEN_COPY);
+                } catch (RuntimeException e) { historyNote("Couldn’t open your files."); }
+            });
+        }
+        /** Hands over the chosen file once, then forgets it. */
+        @JavascriptInterface public String takeCopy() {
+            String text = openedCopy;
+            openedCopy = "";
+            return text;
+        }
+        /** Opens a fresh player over the progress that was just brought back. */
+        @JavascriptInterface public void restart() {
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed() || w == null) return;
+                WebView old = w;
+                w = null;
+                frame.removeView(old);
+                old.destroy();
+                attachPlayer(null);
+            });
+        }
+        @JavascriptInterface public void setThemeChrome(boolean light) {
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                dayBars = light;
+                showBarIcons();
+            });
+        }
+        /** The home screen card. WidgetState refuses anything outside its short list and bounds. */
+        @JavascriptInterface public void updateWidgetState(String characterName, String practiceTitle, int day, int totalDays,
+                int cycle, int activeDays, String accentHex, int look) {
+            BreathWidget.save(getApplicationContext(), characterName, practiceTitle, day, totalDays, cycle, activeDays, accentHex, look);
+        }
+        @JavascriptInterface public void clearCards() {
+            CardProvider.sweep(MainActivity.this, true);
+        }
         @JavascriptInterface public boolean soundAllowed() {
             android.media.AudioManager audio = getSystemService(android.media.AudioManager.class);
             return audio != null && audio.getRingerMode() == android.media.AudioManager.RINGER_MODE_NORMAL
@@ -97,6 +227,10 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void setTimes(int morning, int midday, int evening) {
             Reminders.times(MainActivity.this, morning, midday, evening);
+        }
+        /** Which daily moment to mention, and how many days reminders should stay quiet. */
+        @JavascriptInterface public void setReturn(int moment, int restDays) {
+            Reminders.returning(MainActivity.this, moment, restDays);
         }
         @JavascriptInterface public int routine() {
             android.appwidget.AppWidgetManager widgets = android.appwidget.AppWidgetManager.getInstance(MainActivity.this);
@@ -129,28 +263,58 @@ public class MainActivity extends Activity {
             });
         }
 
-        @JavascriptInterface public void pulse(String name) {
-            if (name == null || !name.matches("(single|double)(-soft|-strong)?")) return;
-            boolean soft = name.endsWith("-soft"), strong = name.endsWith("-strong");
-            int amplitude = soft ? 55 : strong ? 255 : VibrationEffect.DEFAULT_AMPLITUDE;
-            name = name.split("-")[0];
-            long[] timings;
-            if ("single".equals(name)) timings = new long[]{0, 28};
-            else if ("double".equals(name)) timings = new long[]{0, 22, 60, 22};
-            else return;
-            Vibrator v = getSystemService(Vibrator.class);
-            try {
-                if (v != null && v.hasVibrator()) {
-                    int[] levels = new int[timings.length];
-                    for (int k = 1; k < timings.length; k += 2) {
-                        levels[k] = amplitude;
-                        timings[k] = soft ? timings[k] / 2 : strong ? timings[k] * 2 : timings[k];
-                    }
-                    v.vibrate(VibrationEffect.createWaveform(timings, levels, -1));
-                }
-            } catch (SecurityException ignored) {
-                // A disabled optional capability must not stop the session.
+        /** Plays one named pattern. Returns false when this phone cannot vibrate. */
+        @JavascriptInterface public boolean pulse(String name) {
+            if ("stop".equals(name)) {
+                stopVibration();
+                return true;
             }
+            return Buzz.play(MainActivity.this, name);
+        }
+        /** Hands the running session to the service. An empty script means the session has ended. */
+        @JavascriptInterface public boolean carry(String title, String cues, int elapsed, int length, int volume, boolean running) {
+            if (title == null || title.length() > 80 || cues == null || cues.length() > 4000000
+                    || elapsed < 0 || length < 0 || volume < 0 || volume > 100) return false;
+            Script script = cues.isEmpty() ? null : Script.parse(cues);
+            if (script == null && !cues.isEmpty()) return false;
+            return onMain(false, () -> {
+                if (isDestroyed()) return false;
+                if (script == null) {
+                    SessionService.drop(MainActivity.this);
+                    return true;
+                }
+                return SessionService.carry(MainActivity.this, title, script, elapsed, length, volume / 100f, running);
+            });
+        }
+        /** "running", "paused", "done" or "none", then the elapsed milliseconds. */
+        /** The answer is the last one Google Play gave. News of a change arrives through shopNews. */
+        @JavascriptInterface public boolean shop(String action) {
+            if (action != null && !"owned".equals(action)) runOnUiThread(() -> { if (!isDestroyed()) counter().act(action); });
+            return getSharedPreferences("shop", MODE_PRIVATE).getBoolean("owned", false);
+        }
+        @JavascriptInterface public String carried() {
+            return onMain("none 0", SessionService::report);
+        }
+    }
+    /** Bridge calls arrive on another thread. The page waits a moment for the answer. */
+    private <T> T onMain(T otherwise, java.util.concurrent.Callable<T> work) {
+        java.util.concurrent.FutureTask<T> task = new java.util.concurrent.FutureTask<>(work);
+        runOnUiThread(task);
+        try {
+            return task.get(2, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+            return otherwise;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return otherwise;
+        }
+    }
+    private void stopVibration() {
+        try {
+            Vibrator v = Buzz.vibrator(this);
+            if (v != null) v.cancel();
+        } catch (RuntimeException ignored) {
+            // Nothing to stop.
         }
     }
     private void hint(String message) {
@@ -167,25 +331,86 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        getWindow().setStatusBarColor(Color.parseColor("#07090F"));
-        getWindow().setNavigationBarColor(Color.parseColor("#07090F"));
-        // Leave room for the status and navigation bars on edge-to-edge Android.
         frame = new FrameLayout(this);
         frame.setBackgroundColor(Color.parseColor("#07090F"));
-        if (Build.VERSION.SDK_INT >= 35) {
-            frame.setOnApplyWindowInsetsListener((view, insets) -> {
-                android.graphics.Insets bars = insets.getInsets(
-                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                frame.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-                return WindowInsets.CONSUMED;
-            });
-        }
+        drawBehindBars();
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         }
         setContentView(frame);
+        showBarIcons();
+        SessionService.listen(() -> {
+            if (w != null) w.evaluateJavascript("window.syncSession && window.syncSession()", null);
+        });
         attachPlayer(getIntent());
+    }
+
+    /** The landscape fills the whole screen. The page and native panels keep their controls inside the safe area. */
+    @SuppressWarnings("deprecation")
+    private void drawBehindBars() {
+        android.view.Window window = getWindow();
+        window.setStatusBarColor(Color.TRANSPARENT);
+        window.setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams layout = window.getAttributes();
+            layout.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30
+                ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            window.setAttributes(layout);
+        }
+        if (Build.VERSION.SDK_INT >= 29) {
+            window.setStatusBarContrastEnforced(false);
+            window.setNavigationBarContrastEnforced(false);
+        }
+        if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false);
+        frame.setOnApplyWindowInsetsListener((view, insets) -> {
+            int keyboard;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets bars = insets.getInsets(
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                keyboard = insets.getInsets(WindowInsets.Type.ime()).bottom;
+                safe = new int[]{bars.top, bars.right, bars.bottom, bars.left};
+            } else {
+                int bottom = insets.getSystemWindowInsetBottom(), bar = insets.getStableInsetBottom();
+                keyboard = bottom > bar ? bottom : 0;
+                safe = new int[]{insets.getSystemWindowInsetTop(), insets.getSystemWindowInsetRight(),
+                    Math.min(bottom, bar), insets.getSystemWindowInsetLeft()};
+                if (Build.VERSION.SDK_INT >= 28 && insets.getDisplayCutout() != null) {
+                    android.view.DisplayCutout cutout = insets.getDisplayCutout();
+                    safe = new int[]{Math.max(safe[0], cutout.getSafeInsetTop()), Math.max(safe[1], cutout.getSafeInsetRight()),
+                        Math.max(safe[2], cutout.getSafeInsetBottom()), Math.max(safe[3], cutout.getSafeInsetLeft())};
+                }
+            }
+            if (keyboard > 0) safe[2] = 0; // The keyboard already covers the navigation bar.
+            frame.setPadding(0, 0, 0, keyboard);
+            sendInsets();
+            return Build.VERSION.SDK_INT >= 30 ? WindowInsets.CONSUMED : insets.consumeSystemWindowInsets();
+        });
+    }
+    private void sendInsets() {
+        View panel = frame.findViewById(R.id.recovery);
+        if (panel != null) panel.setPadding(safe[3], safe[0], safe[1], safe[2]);
+        if (w == null) return;
+        float density = getResources().getDisplayMetrics().density;
+        StringBuilder sizes = new StringBuilder();
+        for (int px : safe) sizes.append(sizes.length() == 0 ? "" : ",").append(px / density);
+        w.evaluateJavascript("window.setInsets && window.setInsets(" + sizes + ")", null);
+    }
+    /** Dark icons over the day landscape. Light icons over dusk, the launch cover and the recovery screen. */
+    @SuppressWarnings("deprecation")
+    private void showBarIcons() {
+        boolean dark = dayBars && w != null && launchCover == null;
+        View decor = getWindow().getDecorView();
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController bars = decor.getWindowInsetsController();
+            int icons = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            if (bars != null) bars.setSystemBarsAppearance(dark ? icons : 0, icons);
+        } else {
+            decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | (dark ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0));
+        }
     }
     private void attachPlayer(Intent intent) {
         try {
@@ -208,6 +433,7 @@ public class MainActivity extends Activity {
             @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
                 if (view != w) return true;
                 dismissCover();
+                SessionService.drop(MainActivity.this);
                 w = null;
                 frame.removeView(view);
                 view.destroy();
@@ -228,11 +454,11 @@ public class MainActivity extends Activity {
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 if (request.isForMainFrame() && request.hasGesture()
-                        && "https://pranatma.com/privacy/".equals(request.getUrl().toString())) {
+                        && request.getUrl().toString().matches(OUTSIDE)) {
                     try {
                         startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl()));
                     } catch (android.content.ActivityNotFoundException | SecurityException ignored) {
-                        android.widget.Toast.makeText(MainActivity.this, "Open pranatma.com/privacy/ in your browser",
+                        android.widget.Toast.makeText(MainActivity.this, "Open " + request.getUrl().getHost() + " in your browser",
                                 android.widget.Toast.LENGTH_LONG).show();
                     }
                 }
@@ -240,16 +466,13 @@ public class MainActivity extends Activity {
             }
         });
         frame.addView(w);
-        launchCover = new android.widget.TextView(this);
-        android.widget.TextView title = launchCover;
-        title.setText(R.string.widget_title);
-        title.setGravity(android.view.Gravity.CENTER);
-        title.setTextSize(28);
-        title.setTextColor(0xffffdfa0);
-        title.setTypeface(android.graphics.Typeface.SERIF);
-        title.setBackgroundColor(0xff07090f);
-        title.setClickable(true);
-        frame.addView(title);
+        // The same lotus, in the same place, as the picture Android shows before the app exists.
+        launchCover = new android.view.View(this);
+        launchCover.setBackgroundResource(R.drawable.launch);
+        launchCover.setClickable(true);
+        frame.addView(launchCover);
+        dayBars = false;
+        showBarIcons();
         if (foreground) watchStart(w);
         load(intent);
         w.post(this::registerShortcuts);
@@ -270,17 +493,30 @@ public class MainActivity extends Activity {
                 frame.postDelayed(() -> checkPlayer(view), 150);
                 return;
             }
+            sendInsets();
             view.postVisualStateCallback(1, new WebView.VisualStateCallback() {
                 @Override public void onComplete(long requestId) {
-                    if (view == w && !isDestroyed()) dismissCover();
+                    if (view == w && !isDestroyed()) unveil();
                 }
             });
         });
+    }
+    // The still lotus melts away as the page's own opening begins, so there is no cut between them.
+    private void unveil() {
+        android.view.View cover = launchCover;
+        if (cover == null) return;
+        frame.removeCallbacks(startTimeout);
+        launchCover = null;
+        showBarIcons();
+        w.evaluateJavascript("window.unveil && window.unveil()", null);
+        cover.setClickable(false);
+        cover.animate().alpha(0f).setDuration(450).withEndAction(() -> frame.removeView(cover));
     }
     private void dismissCover() {
         frame.removeCallbacks(startTimeout);
         if (launchCover != null) frame.removeView(launchCover);
         launchCover = null;
+        showBarIcons();
     }
 
     // This screen must work even if the WebView provider cannot be created.
@@ -288,6 +524,7 @@ public class MainActivity extends Activity {
         dismissCover();
         android.view.View panel = getLayoutInflater().inflate(R.layout.recovery, frame, false);
         frame.addView(panel);
+        sendInsets();
         android.widget.Button start = panel.findViewById(R.id.quiet_minute);
         start.setOnClickListener(v -> {
             if (minute != null) {
@@ -322,9 +559,12 @@ public class MainActivity extends Activity {
     @Override protected void onPause() {
         foreground = false;
         frame.removeCallbacks(startTimeout);
+        stopVibration();
         stopMinute();
+        SessionService.away(this, true);
         if (w != null) {
-            w.evaluateJavascript("window.pausePractice && window.pausePractice()", null);
+            // The page stops its own cues here. The service carries a running session on.
+            w.evaluateJavascript("window.pausePractice && window.pausePractice(true)", null);
             w.onPause();
         }
         super.onPause();
@@ -332,10 +572,18 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         foreground = true;
+        SessionService.away(this, false);
         if (w == null) return;
         w.onResume();
         if (launchCover != null) watchStart(w);
         w.evaluateJavascript("window.refreshWidget && window.refreshWidget()", null);
+        w.evaluateJavascript("window.syncSession && window.syncSession(true)", null);
+    }
+    @Override protected void onDestroy() {
+        if (shop != null) shop.close();
+        SessionService.listen(null);
+        SessionService.drop(this);
+        super.onDestroy();
     }
     // API 26–32 need the old callback. API 33+ uses the registered dispatcher above.
     @android.annotation.SuppressLint("GestureBackNavigation")
@@ -375,17 +623,29 @@ public class MainActivity extends Activity {
 
     // Return only known constants. Never interpolate external intent text into JavaScript.
     private String section(Intent intent) {
-        String value = intent == null ? null : intent.getStringExtra("section");
+        String value;
+        try {
+            value = intent == null ? null : intent.getStringExtra("section");
+        } catch (RuntimeException unreadable) { return null; }
         for (String name : SECTIONS) if (name.equals(value)) return name;
         for (String name : Reminders.ROUTES) if (name.equals(value)) return name;
+        for (String name : Reminders.BEGIN) if (name.equals(value)) return name;
         return null;
     }
 
+    // Any app can open this activity, and unknown parcelled extras throw when read.
+    private static int preset(Intent i) {
+        try {
+            return i == null ? -1 : i.getIntExtra("preset", -1);
+        } catch (RuntimeException unreadable) { return -1; }
+    }
+
     void load(Intent i) {
-        int p = i == null ? -1 : i.getIntExtra("preset", -1);
+        int p = preset(i);
         String name = section(i);
         if ("minute".equals(name) || "lights-low".equals(name)) name = "practice=" + name;
-        String fragment = name != null ? "#" + name : (p >= 0 && p < 6 ? "#preset=" + p : "");
+        else if (name != null && name.startsWith("begin-")) name = name.replace('-', '=');
+        String fragment = name != null ? "#" + name : (p >= 0 && p < 7 ? "#preset=" + p : "");
         w.loadUrl("file:///android_asset/index.html?t=" + System.nanoTime() + (recovering ? "&recovery=1" : "") + fragment);
     }
     @Override protected void onNewIntent(Intent i) {
@@ -393,11 +653,11 @@ public class MainActivity extends Activity {
         setIntent(i);
         if (w == null) return;
         // Reopening the app must not reload the player or discard a paused practice.
-        int p = i == null ? -1 : i.getIntExtra("preset", -1);
+        int p = preset(i);
         String name = section(i);
         if (name != null) {
             w.evaluateJavascript("window.openSection && window.openSection('" + name + "')", null);
-        } else if (p >= 0 && p < 6) {
+        } else if (p >= 0 && p < 7) {
             w.evaluateJavascript("window.openPreset && window.openPreset(" + p + ")", null);
         }
     }

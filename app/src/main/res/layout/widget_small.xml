@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_bg">
+    <ImageView android:id="@+id/scene" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitXY" android:importantForAccessibility="no" android:contentDescription="@null"/>
+    <LinearLayout android:id="@+id/card" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:gravity="center" android:orientation="horizontal" android:baselineAligned="false"
+        android:paddingStart="4dp" android:paddingEnd="4dp" android:background="@drawable/widget_press">
+        <FrameLayout android:id="@+id/orb_place" android:layout_width="48dp" android:layout_height="48dp"/>
+        <FrameLayout android:id="@+id/words_place" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="6dp"/>
+        <ImageView android:id="@+id/go" android:layout_width="48dp" android:layout_height="48dp"
+            android:layout_marginStart="4dp" android:src="@drawable/ic_go" android:padding="15dp"
+            android:background="@drawable/widget_go" android:contentDescription="@string/widget_begin"/>
+    </LinearLayout>
+</FrameLayout>

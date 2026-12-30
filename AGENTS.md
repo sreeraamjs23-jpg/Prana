@@ -6,7 +6,7 @@ Read TASTE.md, FACTORY_BLUEPRINT.md and REFERENCE_REPOS.md at the start of each 
 
 - The founder owns taste, product direction, scope exceptions, publication and spending. Exercise engineering judgment. Point out tradeoffs and recommend a decision. Ask only when a material choice remains. Aim for a two-hour weekly founder budget.
 - The founder approved the blueprint. Only execute the current authorized milestone. Pause after **each** milestone for one taste check and permission to continue.
-- Three V1 features per app. A fourth needs an explicit override. All features free forever. Infrastructure ceiling $0/month. Never start trials, add billing, require accounts, transmit private data, publish or push without authorization.
+- Three V1 features per app. A fourth needs an explicit override. Everything free on 30 December 2026 stays free. The one sale is `lifetime_paths`, once, for every path. Never add subscriptions, timed trials, urgency or guilt. Infrastructure ceiling $0/month. Never require accounts, transmit private data, publish or push without authorization.
 - Verify the current worktree, tools, commands, paths, versions, licenses and source claims. Preserve unrelated changes. No automatic repo-wide migrations. A feature branch is not a release.
 
 ## Small verifiable changes
@@ -21,7 +21,7 @@ Use the analysis, UX, architecture and acceptance sections of the blueprint as t
 
 ## Verified Factory Core checks
 
-Use a POSIX shell, Node 24, npm, JDK 21, unzip, Android SDK platform 36, build-tools 36.0.0 and platform-tools. Set JAVA_HOME and ANDROID_HOME and put the build tools on PATH. Set CHROMIUM_PATH if Chromium is outside /usr/bin and the Playwright cache. Use the committed Gradle wrapper. Never build the loose root Java/XML copies.
+Use a POSIX shell, Node 24, npm, JDK 21, unzip, Android SDK platform 36, build-tools 36.0.0 and platform-tools. Set JAVA_HOME and ANDROID_HOME and put the build tools on PATH. Set CHROMIUM_PATH if Chromium is outside /usr/bin and the Playwright cache. Use the committed Gradle wrapper.
 
 ```sh
 set -e

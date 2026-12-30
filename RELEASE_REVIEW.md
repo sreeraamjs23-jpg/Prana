@@ -4,12 +4,12 @@
 
 ## Build evidence
 
-The Play candidate uses `com.pranatma.app`, version 2.1.0 (15), minimum API 26, target API 36. Debug uses `com.pranatma.app.preview`. This is a new package. Earlier installations and their private histories remain separate.
+The Play candidate uses `com.pranatma.app`, version 2.2.0 (18), minimum API 26, target API 36. Debug uses `com.pranatma.app.preview`. This is a new package. Earlier installations and their private histories remain separate.
 
 - The release kit contains the signed AAB, a universal device APK generated from that bundle, and separate private signing material. Never add them to this repository. Back up the upload key and its password separately. Let Google manage the app signing key. The distribution signature may differ from the sideload signature, so test from Play using a clean profile.
 - Check eligibility before the first upload. [Google’s account requirements](https://support.google.com/googleplay/android-developer/answer/13634885) require an organization account for health apps. The [health app categories](https://support.google.com/googleplay/android-developer/answer/13996367) cover wellness tracking. Confirm the right enrollment with Play support. Declare the relaxation functionality accurately.
 - Android lint reports a newer Gradle version and the use of JavaScript in WebView. Review any upgrade independently. JavaScript runs the local player. The WebView blocks network loads, external navigation, arbitrary file access and content access. The native bridge handles bounded vibration, sound checks, local reminder times and choices, widget pinning and export of a user-selected invitation. A private provider grants temporary read access to one PNG.
-- The manifest requests vibration, notification and boot permissions. The reminder receiver is private and accepts only scheduled events, clock changes, boot and app upgrades. Backups and device transfer of app state are disabled. The exported launcher and widget accept bounded preset choices. A shortcut must never start a practice automatically.
+- The manifest requests Google Play billing, vibration, notification, boot, wake lock and media foreground service permissions. Google Play asks for a foreground service declaration under App content, with a description and a short video of a session continuing with the screen off. The reminder receiver is private and accepts only scheduled events, clock changes, boot and app upgrades. Android’s encrypted backup may carry one progress file. Check how the Data safety form treats it before release. The exported launcher and widget accept bounded preset choices. A shortcut must never start a practice automatically.
 
 Gradle builds an unsigned bundle. The private candidate was signed separately and validated with bundletool. Never distribute the debug APK or upload the unsigned bundle to Play. Verify the publisher account, package ID, signing, store listing, app access and privacy contact. See LAUNCH.md for the web and app checklists.
 
@@ -36,3 +36,11 @@ Read PILOT.md and use a private copy of PILOT_BLANK.csv. Report each of the two 
 ## Verified in this workspace
 
 All 112 automated checks passed, including 35 logic and Android contract checks, 62 offline browser scenarios, two APK checks and 13 website checks. A history regression test retained 122 sessions across reload, including a newly completed Studio practice and its optional feeling. The test suite covers phone and landscape layout, gesture cancellation, one-tap pause, Back, preset interruption, next-day refresh and intentional deletion. The earlier web upgrade rehearsal covered the previous branding. No physical Android installation or performance measurement has been completed.
+
+## Final checks · 30 December 2026
+
+254 tests, lint, types, Android lint and both builds pass. The debug APK is 3.3 MB and the release bundle 3.2 MB. The player opens on Chromium 83 and 92. No known dependency advisories. Six permissions, none for the internet.
+
+Every main screen was opened at 320×568, 390×844, 844×390, 800×1280 and 1280×800, with text at 100, 150 and 200 percent. Controls stay on screen. On the smallest phone at 200 percent, the pause labels and Begin practice are still crowded. With the CPU slowed four times, median script time per frame was 3.8 ms for Bloom, 1.7 for Wave and 1.3 for Orb.
+
+Nothing here replaces a real phone. Still open: background playback, haptics, widgets, reminders, TalkBack, a Google backup and restore, and the Vivo Y31 5G startup.

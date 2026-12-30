@@ -1,6 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { characters } from '../app/discovery.mts'
 
 const read = (file) => readFileSync(file, 'utf8')
 
@@ -15,53 +19,96 @@ test('Android build uses generated web assets, same CLI and CI project', () => {
 
 test('Android bridge exposes bounded pulse and routine methods and blocks external navigation', () => {
   const src = read('app/src/main/java/com/pranatma/app/MainActivity.java')
-  assert.equal(src.match(/@JavascriptInterface/g)?.length, 7)
+  assert.equal(src.match(/@JavascriptInterface/g)?.length, 21)
+  assert.match(src, /void saveHistory[\s\S]*?length\(\) > 6000000/)
+  assert.match(src, /private void writeHistory[\s\S]*?"content"\.equals\(target\.getScheme\(\)\)/)
   assert.match(src, /Intent.ACTION_SEND[\s\S]*Intent.EXTRA_STREAM[\s\S]*Intent.EXTRA_TEXT/)
   assert.match(src, /FLAG_GRANT_READ_URI_PERMISSION/)
   assert.match(read("app/src/main/AndroidManifest.xml"), /CardProvider[\s\S]*android:exported="false"[\s\S]*android:grantUriPermissions="true"/)
   assert.match(read("app/src/main/java/com/pranatma/app/CardProvider.java"), /MODE_READ_ONLY/)
-  assert.match(src, /void pulse\(String/)
+  assert.match(src, /boolean pulse\(String/)
   assert.doesNotMatch(src, /JSONArray/)
   assert.match(src, /setAllowFileAccess\(false\)/)
   assert.match(src, /setAllowContentAccess\(false\)/)
   assert.match(src, /setBlockNetworkLoads\(true\)/)
-  assert.match(src, /shouldOverrideUrlLoading[\s\S]*?request\.hasGesture\(\)[\s\S]*?https:\/\/pranatma\.com\/privacy\/[\s\S]*?return true/)
+  assert.match(src, /shouldOverrideUrlLoading[\s\S]*?request\.hasGesture\(\)[\s\S]*?matches\(OUTSIDE\)[\s\S]*?return true/)
+  const outside = new RegExp('^(?:' + JSON.parse(src.match(/String OUTSIDE = (".*")/)[1]) + ')$')
+  for (const link of ['https://pranatma.com/privacy/', 'https://www.youtube.com/watch?v=H7g1BMalpdw']) assert.match(link, outside)
+  for (const link of ['https://www.youtube.com/@channel', 'https://www.youtube.com/watch?v=H7g1BMalpdw&x=1', 'http://www.youtube.com/watch?v=H7g1BMalpdw', 'https://www.youtube.com.evil.example/watch?v=H7g1BMalpdw', 'https://pranatma.com/']) assert.doesNotMatch(link, outside)
   const manifest = read('app/src/main/AndroidManifest.xml')
   assert.deepEqual(
     [...manifest.matchAll(/uses-permission android:name="([^"]+)"/g)].map((m) => m[1]),
-    ['android.permission.VIBRATE', 'android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED'],
+    ['android.permission.VIBRATE', 'android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED',
+      'android.permission.WAKE_LOCK', 'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK', 'com.android.vending.BILLING'],
   )
+  for (const name of ['INTERNET', 'ACCESS_NETWORK_STATE']) assert.match(manifest, new RegExp('uses-permission tools:node="remove" android:name="android.permission.' + name + '"'))
 })
 
-test('new and legacy Back handlers coexist, WebView state stays out of Android backups', () => {
+test('one purchase, once: Google Play keeps the record, and an unclear answer never takes the paths away', () => {
+  const shop = read('app/src/main/java/com/pranatma/app/Shop.java')
+  assert.match(shop, /LIFETIME = "lifetime_paths"/)
+  assert.doesNotMatch(shop, /ProductType\.SUBS|consumeAsync|https?:/)
+  assert.match(shop, /acknowledgePurchase\(/)
+  assert.match(shop, /PurchaseState\.PENDING\) waiting = true/)
+  assert.match(shop, /getResponseCode\(\) != BillingResponseCode\.OK\) \{ say\("offline"\); return; \}\s*String note = settle\(purchases, true\)/)
+  assert.match(shop, /if \(mine \|\| complete\) kept\.edit\(\)\.putBoolean\("owned", mine\)/)
+  // Only a debuggable build may open the paths without Google Play.
+  assert.match(shop, /FLAG_DEBUGGABLE\) != 0\) \{\s*if \("buy"/)
+  assert.equal(shop.match(/putBoolean\("owned"/g).length, 3)
+  const gradle = read('app/build.gradle')
+  assert.match(gradle, /exclude group: 'com\.google\.android\.datatransport'/)
+})
+
+test('new and legacy Back handlers coexist, and only the progress copy joins an Android backup', () => {
   const src = read('app/src/main/java/com/pranatma/app/MainActivity.java')
   assert.match(src, /registerOnBackInvokedCallback\([\s\S]+?this::handleBack/)
   assert.match(src, /SDK_INT < 33\) handleBack\(\)/)
   const manifest = read('app/src/main/AndroidManifest.xml')
-  assert.match(manifest, /allowBackup="false"/)
-  assert.match(manifest, /fullBackupContent="false"/)
+  // One small file may travel. The web view's own storage, prepared pictures and preferences never do.
+  assert.match(manifest, /allowBackup="true"/)
+  assert.match(manifest, /fullBackupContent="@xml\/backup_rules"/)
   assert.match(manifest, /dataExtractionRules="@xml\/data_extraction_rules"/)
-  const rules = read('app/src/main/res/xml/data_extraction_rules.xml')
-  for (const channel of ['cloud-backup', 'device-transfer']) {
-    const policy = rules.split('<' + channel + '>')[1].split('</' + channel + '>')[0]
-    for (const domain of ['root', 'file', 'database', 'sharedpref', 'external']) {
-      assert.ok(policy.includes('exclude domain="' + domain + '" path="."'), domain)
-    }
+  const rules = (path) => [...read('app/src/main/res/' + path).matchAll(/<(include|exclude|cloud-backup|device-transfer) ?([^>]*?)\s*\/?>/g)].map((m) => (m[1] + ' ' + m[2]).trim())
+  const one = 'include domain="file" path="backup/progress.json"'
+  assert.deepEqual(rules('xml/data_extraction_rules.xml'), ['cloud-backup disableIfNoEncryptionCapabilities="true"', one, 'device-transfer', one])
+  assert.deepEqual(rules('xml-v28/backup_rules.xml'), [one + ' requireFlags="clientSideEncryption"', one + ' requireFlags="deviceToDeviceTransfer"'])
+  assert.deepEqual(rules('xml/backup_rules.xml'), ['root', 'file', 'database', 'sharedpref', 'external'].map((d) => `exclude domain="${d}" path="."`))
+  const kept = read('app/src/main/java/com/pranatma/app/Kept.java')
+  assert.match(kept, /FOLDER = "backup", NAME = "progress\.json"/)
+  assert.match(src, /void readCopy[\s\S]*?"content"\.equals\(source\.getScheme\(\)\)/)
+})
+test('the phone keeps one whole copy, replaces it in one step, and refuses anything else', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kept-'))
+  try {
+    writeFileSync(join(dir, 'Try.java'), `package com.pranatma.app;
+public class Try { public static void main(String[] a) throws Exception {
+  java.io.File files = new java.io.File(a[0]);
+  System.out.println("[" + Kept.read(files) + "]");
+  System.out.println(Kept.write(files, "{\\"note\\":\\"शांत 🌙\\"}") + " " + Kept.read(files).equals("{\\"note\\":\\"शांत 🌙\\"}"));
+  System.out.println(Kept.write(files, null) + " " + Kept.write(files, "[]") + " " + Kept.write(files, "{" + " ".repeat(Kept.LIMIT)) + " " + Kept.read(files).length());
+  System.out.println(Kept.write(files, "{}") + " " + Kept.read(files) + " " + String.join(",", files.list()));
+  try { Kept.text(new java.io.ByteArrayInputStream(new byte[Kept.LIMIT * 3 + 1])); } catch (java.io.IOException e) { System.out.println(e.getMessage()); }
+} }`)
+    execFileSync('javac', ['-encoding', 'UTF-8', '-d', dir, resolve('app/src/main/java/com/pranatma/app/Kept.java'), join(dir, 'Try.java')])
+    const out = execFileSync('java', ['-cp', dir, 'com.pranatma.app.Try', mkdtempSync(join(dir, 'files-'))], { encoding: 'utf8' })
+    assert.deepEqual(out.trim().split('\n'), ['[]', 'true true', 'false false false 18', 'true {} backup', 'Too long'])
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
   }
 })
 test('updated widget uses new IDs for replaced presets and recognises old intents', () => {
   const src = read('app/src/main/java/com/pranatma/app/BreathWidget.java')
-  assert.match(src, /PRESETS = \{4, 5, 2, 3\}/)
+  assert.match(src, /PRESETS = \{4, 5, 6, 2, 3\}/)
   assert.match(src, /putExtra\("preset", PRESETS\[i\]\)/)
-  assert.match(read('app/src/main/java/com/pranatma/app/MainActivity.java'), /p >= 0 && p < 6/)
-  assert.doesNotMatch(read('app/src/main/res/values/strings.xml'), /Box|7.8 Relax/)
+  assert.match(read('app/src/main/java/com/pranatma/app/MainActivity.java'), /p >= 0 && p < 7/)
+  assert.doesNotMatch(read('app/src/main/res/values/strings.xml'), /7.8 Relax/)
 })
 
 test('Android re-entry preserves the running WebView, forwarding only bounded widget IDs', () => {
   const src = read('app/src/main/java/com/pranatma/app/MainActivity.java')
   const resume = src.slice(src.indexOf('void onNewIntent'))
   assert.doesNotMatch(resume, /\bload\(|loadUrl/)
-  assert.match(resume, /p >= 0 && p < 6/)
+  assert.match(resume, /p >= 0 && p < 7/)
   assert.match(resume, /window\.openPreset/)
 })
 test('pocket launcher uses explicit destinations and handles fresh and running shortcuts', () => {
@@ -123,4 +170,200 @@ test('startup requires player acknowledgement and a drawn frame or offers native
   assert.match(src, /if \(recovering\).*LAYER_TYPE_SOFTWARE/)
   assert.match(src, /onPause\(\)[\s\S]*?stopMinute\(\)/)
   assert.doesNotMatch(src, /clearData\(|clearCache\(|deleteAllData\(/)
+})
+
+// Runs the real Java patterns, which use no Android classes.
+function touch(names) {
+  const dir = mkdtempSync(join(tmpdir(), 'touch-'))
+  try {
+    writeFileSync(join(dir, 'Print.java'), `package com.pranatma.app;
+public class Print { public static void main(String[] names) {
+  for (String name : names) for (boolean control : new boolean[]{false, true}) {
+    Touch t = Touch.of(name, control);
+    System.out.println(t == null ? "null" : "[" + java.util.Arrays.toString(t.timings) + "," + java.util.Arrays.toString(t.levels) + "]");
+  } } }`)
+    execFileSync('javac', ['-d', dir, resolve('app/src/main/java/com/pranatma/app/Touch.java'), join(dir, 'Print.java')])
+    const lines = execFileSync('java', ['-cp', dir, 'com.pranatma.app.Print', ...names], { encoding: 'utf8' }).trim().split('\n').map((x) => JSON.parse(x))
+    return names.map((name, i) => ({ name, motor: lines[i * 2], fine: lines[i * 2 + 1] }))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+const felt = ([timings, levels]) => timings.filter((_, i) => levels[i] > 0)
+test('vibration patterns are bounded, swell on the inhale, fade on the exhale and differ by character', () => {
+  const ids = characters.map((c) => c.id)
+  const breaths = ['inhale', 'exhale'].flatMap((n) => [n, ...ids.map((id) => n + ':' + id)])
+  const names = [...breaths, 'hold', 'pause', 'step', 'turn', 'complete', 'tap', 'tick', 'notch'].flatMap((n) => [n + '-soft', n, n + '-strong'])
+  const all = touch(names)
+  for (const { name, motor, fine } of all)
+    for (const [timings, levels] of [motor, fine]) {
+      assert.equal(timings.length, levels.length)
+      assert.ok(timings.every((n) => n >= 0) && levels.every((n) => n >= 0 && n <= 255), name)
+      assert.ok(timings.reduce((a, b) => a + b, 0) <= 1000, name + ' is short enough to end inside a breath')
+      assert.ok(felt([timings, levels]).length > 0)
+    }
+  const get = (name) => all.find((x) => x.name === name)
+  for (const name of breaths) {
+    const { motor, fine } = get(name)
+    const lengths = felt(motor)
+    const levels = fine[1].filter(Boolean)
+    const ordered = (list) => list.every((n, i) => !i || (name.startsWith('inhale') ? n >= list[i - 1] : n <= list[i - 1]))
+    assert.ok(ordered(lengths) && ordered(levels), name)
+    assert.ok(Math.min(...lengths) >= 45 && Math.max(...lengths) <= 80, name + lengths)
+    assert.ok(new Set(levels).size >= 3)
+    const strong = felt(get(name + '-strong').motor)
+    assert.ok(Math.min(...strong) >= 70 && Math.max(...strong) <= 130, name + strong)
+    assert.ok(Math.max(...get(name + '-soft').fine[1]) < Math.max(...levels))
+    assert.ok(Math.max(...levels) < Math.max(...get(name + '-strong').fine[1]))
+  }
+  for (const kind of ['motor', 'fine'])
+    for (const phase of ['inhale', 'exhale'])
+      assert.equal(new Set(ids.map((id) => JSON.stringify(get(phase + ':' + id)[kind]))).size, ids.length)
+  assert.notDeepEqual(get('turn').motor, get('complete').motor)
+})
+test('unknown vibration names, characters and timings are refused', () => {
+  const bad = ['single', 'inhale:', 'inhale:robot', 'hold:spark', 'inhale-loud', 'inhale-soft-strong', '[9999]', 'INHALE', 'inhale\n', 'stop']
+  for (const { name, motor, fine } of touch(bad)) assert.deepEqual([motor, fine], [null, null], name)
+})
+test('vibration uses current Android services, stops with the activity and never throws', () => {
+  const src = read('app/src/main/java/com/pranatma/app/Buzz.java') + read('app/src/main/java/com/pranatma/app/MainActivity.java')
+  assert.match(src, /SDK_INT >= 31[\s\S]{0,120}VibratorManager/)
+  assert.match(src, /hasAmplitudeControl\(\)/)
+  assert.match(src, /catch \(RuntimeException/)
+  assert.match(src.slice(src.indexOf('void onPause')), /^[\s\S]{0,300}stopVibration\(\)/)
+})
+
+test('the player draws behind the system bars and keeps native screens clear of them', () => {
+  const src = read('app/src/main/java/com/pranatma/app/MainActivity.java')
+  assert.match(src, /SDK_INT >= 28[\s\S]{0,200}LAYOUT_IN_DISPLAY_CUTOUT_MODE/)
+  assert.match(src, /setDecorFitsSystemWindows\(false\)/)
+  assert.match(src, /SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR/)
+  assert.match(src, /setSystemBarsAppearance\(/)
+  assert.match(src, /void setThemeChrome\(boolean/)
+  assert.match(src, /window\.setInsets/)
+  assert.match(src, /adjustResize|Type\.ime\(\)/)
+})
+test('a chosen rest quiets reminders for at most two weeks, and the page can only name a known moment', () => {
+  const bridge = read('app/src/main/java/com/pranatma/app/MainActivity.java')
+  const reminder = read('app/src/main/java/com/pranatma/app/Reminders.java')
+  assert.match(bridge, /void setReturn\(int moment, int restDays\)/)
+  assert.match(reminder, /moment < 0 \|\| moment > 3 \|\| days < 0 \|\| days > 14\) return/)
+  assert.match(reminder, /toEpochDay\(\) < prefs\(context\)\.getLong\("rest", 0\)\) return/)
+})
+
+// Runs the real Java that reads and draws the cues of a background session.
+function scripts(texts) {
+  const dir = mkdtempSync(join(tmpdir(), 'script-'))
+  try {
+    writeFileSync(join(dir, 'Print.java'), `package com.pranatma.app;
+public class Print { public static void main(String[] texts) {
+  for (String text : texts) {
+    Script s = Script.parse(text);
+    if (s == null) { System.out.println("null"); continue; }
+    StringBuilder tones = new StringBuilder();
+    for (Script.Cue cue : s.cues) if (cue.parts != null) {
+      short[] pcm = Script.draw(cue);
+      int peak = 0; long left = 0, right = 0;
+      for (int i = 0; i < pcm.length; i++) { peak = Math.max(peak, Math.abs(pcm[i])); if (i % 2 == 0) left += Math.abs(pcm[i]); else right += Math.abs(pcm[i]); }
+      tones.append(tones.length() == 0 ? "" : ",").append("[" + pcm.length / 2 + "," + peak + "," + left + "," + right + "," + Math.abs(pcm[0]) + "," + Math.abs(pcm[pcm.length - 1]) + "]");
+    }
+    System.out.println("{\\"cues\\":" + s.cues.size() + ",\\"next\\":" + s.next(4500) + ",\\"words\\":\\"" + s.words(4500) + "\\",\\"tones\\":[" + tones + "]}");
+  } } }`)
+    const java = 'app/src/main/java/com/pranatma/app/'
+    execFileSync('javac', ['-d', dir, resolve(java + 'Touch.java'), resolve(java + 'Script.java'), resolve(java + 'Bed.java'), join(dir, 'Print.java')])
+    return execFileSync('java', ['-cp', dir, 'com.pranatma.app.Print', ...texts], { encoding: 'utf8' }).trim().split('\n').map((x) => JSON.parse(x))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+test('the phone reads session cues, draws gentle tones, and refuses anything out of range', () => {
+  const [good, silent, ...bad] = scripts([
+    '0|s|Inhale\n0|f|inhale:spark-soft\n0|t|392,0,0.04,3.2,0.22,0;1081.92,0,0.04,3.2,0.047,0\n4000|s|Exhale left\n4000|n|588,0,0.55,3.2,0.16,-0.85\n8000|f|complete',
+    '',
+    '0|d|0.5', '0|d|2/p110,1,0,0,0,0,0', '0|d|0.5/p1', '0|b|2,4', '0|b|1', '0|v|../secret.opus,1', '0|v|voice/x.mp3,1', '0|v|voice/inhale_1.opus,5',
+    '0|s|', '0|x|hi', '0|f|earthquake', '5|s|A\n4|s|B', '0|t|392,0,0.04,3.2,9,0', '0|t|392,0,0.04,99,0.2,0', '0|t|NaN,0,0.04,3,0.2,0', '0|t|392', 'hello', '-1|s|A', '0|s|' + 'x'.repeat(41),
+  ])
+  assert.deepEqual([good.cues, good.next, good.words], [6, 5, 'Exhale left'])
+  assert.deepEqual(silent.cues, 0)
+  const [bowl, ocean] = good.tones
+  assert.equal(bowl[0], 141120)
+  for (const [, peak, , , first, last] of good.tones) {
+    assert.ok(peak > 500 && peak < 16000, 'peak ' + peak)
+    assert.ok(first < 40 && last < 40, 'no click at the ends')
+  }
+  assert.ok(Math.abs(bowl[2] / bowl[3] - 1) < 0.01, 'centred')
+  assert.ok(ocean[2] > ocean[3] * 3, 'leans to the left nostril')
+  assert.ok(bad.every((x) => x === null), JSON.stringify(bad))
+})
+test('a session runs in a media service with player controls and survives a dark screen', () => {
+  const src = read('app/src/main/java/com/pranatma/app/SessionService.java')
+  const main = read('app/src/main/java/com/pranatma/app/MainActivity.java')
+  const manifest = read('app/src/main/AndroidManifest.xml')
+  assert.match(manifest, /<service android:name="\.SessionService"\s+android:exported="false"\s+android:foregroundServiceType="mediaPlayback"/)
+  assert.match(src, /startForeground\(NOTICE, notice\(\), ServiceInfo\.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK\)/)
+  assert.match(src, /MediaStyle\(\)\.setMediaSession/)
+  assert.match(src, /onPlay\(\)[\s\S]*onPause\(\)[\s\S]*onStop\(\)/)
+  assert.match(src, /PARTIAL_WAKE_LOCK/)
+  assert.match(src, /awake\.release\(\)/)
+  assert.match(src, /MODE_IN_CALL/)
+  assert.match(src, /ACTION_AUDIO_BECOMING_NOISY/)
+  assert.doesNotMatch(src, /FLAG_MUTABLE/)
+  assert.match(main.slice(main.indexOf('void onPause')), /^[\s\S]{0,400}SessionService\.away\(this, true\)/)
+  assert.match(main, /void onDestroy\(\)[\s\S]{0,120}SessionService\.drop\(this\)/)
+})
+test('reminders offer today’s practice and one minute as buttons that begin at once', () => {
+  const src = read('app/src/main/java/com/pranatma/app/Reminders.java')
+  assert.match(src, /BEGIN = \{"begin-today", "begin-minute"\}/)
+  assert.match(src, /addAction\(begin\(context, 0, "Begin today"\)\)\s+\.addAction\(begin\(context, 1, "One minute"\)\)/)
+})
+
+test('one lotus carries the launch from Android into the app without a cut', () => {
+  const manifest = read('app/src/main/AndroidManifest.xml'), activity = read('app/src/main/java/com/pranatma/app/MainActivity.java')
+  assert.match(manifest, /android:theme="@style\/Launch"/)
+  assert.match(read('app/src/main/res/values-v31/styles.xml'), /windowSplashScreenBackground">@color\/night[\s\S]+windowSplashScreenAnimatedIcon">@drawable\/ic_fg/)
+  assert.match(read('app/src/main/res/drawable/launch.xml'), /@color\/night[\s\S]+288dp[\s\S]+@drawable\/ic_fg/)
+  assert.match(activity, /setBackgroundResource\(R\.drawable\.launch\)/)
+  assert.match(activity, /window\.unveil && window\.unveil\(\)/)
+})
+
+test('the widget keeps only a checked character, day and counts, and every value is bounded', () => {
+  const widget = read('app/src/main/java/com/pranatma/app/BreathWidget.java')
+  assert.match(widget, /getSharedPreferences\("widget_state", Context\.MODE_PRIVATE\)/)
+  assert.match(widget, /if \(!WidgetState\.valid\([^)]*\)\) return;\s+SharedPreferences\.Editor edit = prefs\(c\)\.edit\(\)\.clear\(\)/)
+  assert.deepEqual([...widget.matchAll(/put(?:String|Int)\("(\w+)"/g)].map((m) => m[1]).sort(), ['accent', 'active', 'cycle', 'day', 'look', 'name', 'title'])
+  assert.match(widget, /FLAGS = PendingIntent\.FLAG_IMMUTABLE \| PendingIntent\.FLAG_UPDATE_CURRENT/)
+  for (const call of widget.match(/PendingIntent\.get\w+\([\s\S]*?\);/g)) assert.match(call, /FLAGS/)
+  const dir = mkdtempSync(join(tmpdir(), 'widget-'))
+  try {
+    writeFileSync(join(dir, 'Print.java'), `package com.pranatma.app;
+public class Print {
+  static boolean ok(String n, String t, int d, int of, int c, int a, String hex, int look) { return WidgetState.valid(n, t, d, of, c, a, hex, look); }
+  public static void main(String[] a) {
+    String x = "#80cfff";
+    boolean[] r = { ok("Agni", "Let the day go quiet", 4, 21, 1, 12, x, 0), ok("Śānti", "Reset, with a sigh", 21, 21, 999, 0, x, 2), ok("", "", 1, 21, 1, 0, x, 1), false,
+      ok("Priya", "Fine", 4, 21, 1, 12, x, 0), ok(null, "Fine", 4, 21, 1, 12, x, 0), ok("Agni", null, 4, 21, 1, 12, x, 0), ok("Agni", "a@b.com", 4, 21, 1, 12, x, 0),
+      ok("Agni", "<b>", 4, 21, 1, 12, x, 0), ok("Agni", "x".repeat(49), 4, 21, 1, 12, x, 0), ok("Agni", "Fine", 0, 21, 1, 12, x, 0), ok("Agni", "Fine", 22, 21, 1, 12, x, 0),
+      ok("Agni", "Fine", 4, 22, 1, 12, x, 0), ok("Agni", "Fine", 4, 21, 0, 12, x, 0), ok("Agni", "Fine", 4, 21, 1, -1, x, 0), ok("Agni", "Fine", 4, 21, 1, 12, "red", 0),
+      ok("Agni", "Fine", 4, 21, 1, 12, "#80cfff;", 0), ok("Agni", "Fine", 4, 21, 1, 12, x, 3) };
+    StringBuilder out = new StringBuilder();
+    for (boolean v : r) out.append(v ? 1 : 0);
+    int[][] s = {{110, 48}, {250, 60}, {250, 118}, {320, 239}, {320, 240}, {0, 0}};
+    for (int[] z : s) out.append(' ').append(WidgetState.kind(z[0], z[1]));
+    System.out.println(out + " " + WidgetState.light(0, 12) + WidgetState.light(0, 20) + WidgetState.light(1, 20) + WidgetState.light(2, 12) + " " + String.join(",", WidgetState.NAMES));
+  }
+}`)
+    execFileSync('javac', ['-encoding', 'UTF-8', '-d', dir, resolve('app/src/main/java/com/pranatma/app/WidgetState.java'), join(dir, 'Print.java')])
+    const out = execFileSync('java', ['-Dstdout.encoding=UTF-8', '-Dfile.encoding=UTF-8', '-cp', dir, 'com.pranatma.app.Print'], { encoding: 'utf8' }).trim()
+    assert.equal(out, '111000000000000000 0 0 1 1 2 1 truefalsetruefalse ' + characters.map((c) => c.name).join())
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+test('one breath on the widget is four seconds in, six out, has no hold and always comes back to rest', () => {
+  const steps = [...read('app/src/main/res/anim/breath_orb.xml').matchAll(/fromXScale="([\d.]+)" android:toXScale="([\d.]+)"[\s\S]*?startOffset="(\d+)" android:duration="(\d+)"/g)].map((m) => m.slice(1).map(Number))
+  assert.deepEqual(steps.slice(1, 3).map((s) => s.slice(2)), [[500, 4000], [4500, 6000]])
+  assert.ok(Math.abs(steps.reduce((n, s) => n * s[1], 1) - 1) < 0.001)
+  const widget = read('app/src/main/java/com/pranatma/app/BreathWidget.java')
+  assert.match(widget, /ANIMATOR_DURATION_SCALE/)
+  assert.doesNotMatch(widget, /setExact|WakeLock|startActivity|Vibrat/)
 })

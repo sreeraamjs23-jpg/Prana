@@ -91,6 +91,9 @@ const kicker = (t) => `<div class="kicker">${t}</div>`
 const playLink = '<a class="button" href="../app/">Android app · December 2026 target</a>'
 const escape = (s) => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
 const urls = []
+// Same-origin files only. The launch list is the single outside connection.
+const policy =
+  "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src https://launch.pranatma.com; form-action https://launch.pranatma.com; base-uri 'none'"
 function page(slug, title, description, body, extras = []) {
   const p = slug ? '../' : './',
     url = link(slug ? slug + '/' : '')
@@ -145,7 +148,7 @@ function page(slug, title, description, body, extras = []) {
   save(
     (slug ? slug + '/' : '') + 'index.html',
     `<!doctype html><html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${escape(title)}</title><meta name="description" content="${escape(description)}">
 ${!slug && verification ? `<meta name="google-site-verification" content="${verification}">` : ''}
 <link rel="alternate" type="text/plain" title="All written guides" href="${p}llms-full.txt">
@@ -256,7 +259,7 @@ page(
 <p class="timer-link">Another pace? <a href="./breathing-timer/">Set the breathing timer</a>.</p></div></section>
 ${companions('./')}
 <section class="wrap invitation">
-<div><h2>From one minute to 21 days</h2><p>Try a daily lesson, look back at your practice history and pick up where you left off. Your practice stays on your phone.</p><a href="./21-day-journey/">How My Path works</a> · <a href="./privacy/">Privacy</a></div>
+<div><h2>From one minute to 21 days</h2><p>Try a daily lesson, look back at your practice history and pick up where you left off. Your practice stays private to you.</p><a href="./21-day-journey/">How My Path works</a> · <a href="./privacy/">Privacy</a></div>
 <a class="button" href="./app/">Preview the Android app ${icon('arrow')}</a></section>
 <section class="wrap section faq" id="faq"><h2>Common questions</h2>${questions(faq)}<p>Practise seated somewhere safe. Never while driving or in water. <a href="./safety/">Read the safety guide</a>.</p></section>${spotlight}${player}`,
   [
@@ -377,17 +380,23 @@ info(
   'Privacy policy',
   'Privacy policy',
   'Prāṇātma keeps your Android practice on your device. The website timer runs in your browser without saving your sessions.',
-  `<p>Effective 21 December 2026 · Android app and pranatma.com</p>
+  `<p>Effective 30 December 2026 · Android app and pranatma.com</p>
   <h2>What stays on your phone?</h2>
-  <p>Prāṇātma works offline without an account. Your character, practice preferences, custom rhythms, sound, vibration and visual settings help the app remember your choices. The quiz and optional touch timer help suggest a starting practice. Individual answers and exhale timings are discarded after discovery.</p>
-  <p>History stores the practice, source, date, duration, rhythm and any feelings or reflections you enter. Completed lessons and practice dates determine your 21-day progress, weekly guidance, palettes, shields and Constellation Cup. Records have no automatic expiry. Anyone who can unlock your phone may see them.</p>
+  <p>Prāṇātma works offline without an account. Your character, practice preferences, custom rhythms, sound, vibration and visual settings help the app remember your choices. The two quick questions and optional breath matching help suggest a starting practice. Individual answers and breath timings are discarded after discovery. If you match your breath, the app keeps two rounded starting counts.</p>
+  <p>History stores the practice, source, date, duration, breath count, rhythm and any feelings or reflections you enter. Completed lessons and practice dates determine your 21-day progress, weekly guidance, palettes, shields and Constellation Cup. Records have no automatic expiry. Anyone who can unlock your phone may see them.</p>
   <h2>Permissions and device access</h2>
-  <p>The Android app has no internet permission. It does not send us your practice or health information, access Health Connect, or request your camera, microphone, contacts or location. It uses no advertising ID, ads, analytics SDK or cloud backup. We do not sell personal data.</p>
-  <p>Vibration provides tactile cues. Optional notifications use schedules stored on your phone. Android can restore reminders after a restart. You can turn them off in Settings. A reminder may appear on your lock screen. The home screen widget uses local time to suggest a break. Neither displays your reflections.</p>
+  <p>The Android app has no internet permission. It does not send us your practice or health information, access Health Connect, or request your camera, microphone, contacts or location. It uses no advertising ID, ads or analytics SDK. We do not sell personal data.</p>
+  <p>Vibration provides tactile cues. Optional notifications use schedules stored on your phone. Android can restore reminders after a restart. You can turn them off in Settings. A reminder may appear on your lock screen. The home screen widget shows your character, path day, cycle, active days and today’s practice title. Neither displays your reflections or feelings.</p>
+  <h2>Buying the extra paths</h2>
+  <p>Google Play handles the one optional payment and the receipt under its own terms. The app keeps only whether your Google account owns the paths. We never see your card. Google gives us an order record, as it does for every app.</p>
+  <h2>Phone backup and locked copies</h2>
+  <p>On Android 9 and later, Android’s own backup can carry one copy of your progress, settings, sessions, feelings and reflections in the private backup of your Google account. The app allows this only when your phone can encrypt the backup with your screen lock. Google provides the service under its own terms and we cannot see the copy. It returns when you install the app on a phone using the same account. Turn it off in Settings → Keep my progress. The next backup is then empty.</p>
+  <p>You can also save a copy locked with your own password to a place you pick. We never receive the file or the password, and cannot recover either.</p>
   <h2>When you share or save</h2>
-  <p>The app creates cards locally. An invitation can show your character and path day. Award cards show your shield or trophy and progress. Cards exclude your notes, feelings, quiz answers and session times. When you choose to share, the receiving app may get the image, invitation text and public link. Downloads, clipboard copies and messages can remain outside the app after a reset.</p>
+  <p>A Breathe together invite holds a practice, a length and a start time. It has no name or practice history, and goes only through the app you choose.</p>
+  <p>The app creates cards locally. A session card shows its length, technique and counts. Week and journey cards show total time, sessions, days and shields. Award cards show your shield or trophy and progress. Cards can show your character. They exclude your notes, feelings, quiz answers, dates and clock times. Export my history saves a file with all your sessions, feelings and reflections to the place you pick. When you choose to share, the receiving app may get the image, invitation text and public link. Downloads, clipboard copies and messages can remain outside the app after a reset.</p>
   <h2>How do I delete my data?</h2>
-  <p>Open Settings → Reset local data → Erase local data. This clears history, reflections, progress, preferences and legacy hold records and disables reminders on that installation. We cannot retrieve or restore those records. Remove widgets from your home screen separately.</p>
+  <p>Open Settings → Reset local data → Erase local data. This clears history, reflections, progress, preferences and legacy hold records and disables reminders on that installation. The next phone backup is then empty. Locked copies and exports you saved elsewhere stay until you delete them. We cannot retrieve or restore any of these records. Remove widgets from your home screen separately.</p>
   <h2>Website and external links</h2>
   <p>The web timer does not send us breathing counts. Clear site data in your browser to remove cached files and any records from earlier web versions. Opening this page from Android uses your browser. Our hosting providers, OpenAI Sites and Cloudflare, may process IP addresses, requested pages and browser details for delivery and security. Cloudflare may set a short-lived security cookie.</p>
   <p>Website sharing offers the public link and page text without practice records. Google Play, social networks and other external services handle activity under their own policies.</p>
@@ -401,14 +410,14 @@ info(
   'Terms of use',
   'Terms of use',
   'Effective 20 December 2026',
-  `<p>Prāṇātma is a free breathing guide for adults. By using the website, you agree to these terms.</p>
+  `<p>Prāṇātma is a breathing guide for adults. The website and your first 21-day path are free. Extra paths in the Android app need one optional payment through Google Play, whose refund rules apply. By using the website, you agree to these terms.</p>
  <h2>Practise with care</h2><p>Our exercises are for general education and wellbeing. They cannot diagnose or treat a condition. Avoid driving, water and machinery during practice. Stop if you feel unwell. Read <a href="../safety/">the safety guide</a> before you begin.</p>
  <h2>Fair use</h2><p>Use the exercises for personal practice and share links freely. Please respect the rights of the creators of the text, artwork and recordings. Do not disrupt the service, misuse the form or sign up anyone else.</p>
  <h2>Availability</h2><p>Features may change and service can be interrupted. The Android release window is an estimate. We will post changes to these terms here with an updated effective date.</p>
  <p>Read the <a href="../privacy/">privacy policy</a> or contact ${contact}.</p>`,
 )
 const screens = [
-  ['today', 'My Path', 'Day two of the Racing Spark journey with a five-minute lesson'],
+  ['today', 'My Path', 'Day two of the Agni journey with a five-minute lesson'],
   ['play', 'Bloom', 'Live Bloom breathing guidance showing an inhale and a countdown'],
   ['map', '21 days', 'Three chapters of the 21-day practice plan'],
   ['history', 'History', 'Sample breathing history showing session lengths and reflections'],

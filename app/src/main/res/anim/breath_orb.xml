@@ -1,0 +1,15 @@
+<!-- Settle, 4 seconds in, 6 seconds out, no hold, then back to the resting size. Scales multiply. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@android:interpolator/linear" android:fillAfter="true" android:shareInterpolator="false">
+    <scale android:fromXScale="1" android:toXScale="0.72" android:fromYScale="1" android:toYScale="0.72"
+        android:pivotX="50%" android:pivotY="50%" android:startOffset="0" android:duration="500"
+        android:interpolator="@android:interpolator/accelerate_decelerate"/>
+    <scale android:fromXScale="1" android:toXScale="1.3889" android:fromYScale="1" android:toYScale="1.3889"
+        android:pivotX="50%" android:pivotY="50%" android:startOffset="500" android:duration="4000"
+        android:interpolator="@android:interpolator/accelerate_decelerate"/>
+    <scale android:fromXScale="1" android:toXScale="0.72" android:fromYScale="1" android:toYScale="0.72"
+        android:pivotX="50%" android:pivotY="50%" android:startOffset="4500" android:duration="6000"
+        android:interpolator="@android:interpolator/accelerate_decelerate"/>
+    <scale android:fromXScale="1" android:toXScale="1.3889" android:fromYScale="1" android:toYScale="1.3889"
+        android:pivotX="50%" android:pivotY="50%" android:startOffset="10600" android:duration="700"
+        android:interpolator="@android:interpolator/accelerate_decelerate"/>
+</set>

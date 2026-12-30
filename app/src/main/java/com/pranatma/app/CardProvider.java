@@ -20,16 +20,20 @@ public final class CardProvider extends ContentProvider {
     static Uri store(Context context, byte[] png) throws IOException {
         File dir = new File(context.getCacheDir(), "cards");
         if (!dir.mkdirs() && !dir.isDirectory()) throw new IOException();
-        File[] old = dir.listFiles();
-        if (old != null) for (File f : old) {
-            if (expired(f) && !f.delete()) f.deleteOnExit();
-        }
+        sweep(context, false);
         File file = new File(dir, UUID.randomUUID() + ".png");
         try (FileOutputStream out = new FileOutputStream(file)) {
             out.write(png);
         }
         return new Uri.Builder().scheme("content").authority(context.getPackageName() + ".cards")
             .appendPath(file.getName()).build();
+    }
+    /** Cards name a character and a path day, so they never outlive their use. */
+    static void sweep(Context context, boolean all) {
+        File[] cards = new File(context.getCacheDir(), "cards").listFiles();
+        if (cards != null) for (File f : cards) {
+            if ((all || expired(f)) && !f.delete()) f.deleteOnExit();
+        }
     }
     private static boolean expired(File file) {
         return System.currentTimeMillis() - file.lastModified() > LIFETIME;
@@ -40,7 +44,10 @@ public final class CardProvider extends ContentProvider {
         File file = new File(new File(getContext().getCacheDir(), "cards"), name);
         return file.isFile() && !expired(file) ? file : null;
     }
-    @Override public boolean onCreate() { return true; }
+    @Override public boolean onCreate() {
+        new Thread(() -> sweep(getContext(), false)).start();
+        return true;
+    }
     @Override public String getType(Uri uri) { return "image/png"; }
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         File file = resolve(uri);

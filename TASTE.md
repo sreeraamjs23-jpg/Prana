@@ -2,10 +2,10 @@
 
 ## Keep the place people already know
 
-Keep the dawn and dusk landscapes, amber silk, lotus, fine progress dial, original orb animation and scrolling wave. Offer five Bloom colours and Wave. Retired Classic selections migrate to Amber Bloom. The UI should feel like a familiar place at a different hour each day.
+Keep the dawn and dusk landscapes, following the time of day unless the person fixes one, amber silk, lotus, fine progress dial, layered orb with one motion per character, and scrolling wave. Offer five Bloom colours and Wave. Retired Classic selections migrate to Amber Bloom. The UI should feel like a familiar place at a different hour each day.
 
 - Android phone first. The web version uses the same controls, with keyboard access and a bounded reading width. Respect system bars, safe areas, orientation, text enlargement and thumb reach. Start at 320 × 568 and include landscape and tablet checks.
-- Home opens on one invitation, e.g. “Day 4 · The Lunar Brake”. Show the practice, actual duration and **Begin** together. Put **Explore all practices** in the first viewport. Keep rhythm adjustment in reach. During a round, reserve the centre for one verb, count and side. Show pause and end at all times.
+- Home opens on one invitation, e.g. “Day 4 · The Lunar Brake”. Show the practice, actual duration and **Begin** together. Put **Techniques** in the first viewport. Keep rhythm adjustment in reach. During a round, reserve the centre for one verb, count and side. Show pause and end at all times.
 - Keep Lora for names and DM Sans for controls and tabular counts. Check Sanskrit diacritics and fallbacks. Warm ivory on ink with one amber action. Each portrait gets one secondary colour. Preserve the landscape's depth. Test text contrast over its lightest area. No stacked glass panels, leaderboard, floating badges, or competing ambient effects.
 - Write for someone taking a break. “Let the next breath come on its own.” “Try a shorter count.” “Welcome back.” Never diagnose, label someone broken, promise a cure, shame a gap or imply commercial endorsement. Explain unfamiliar Sanskrit on first use. Chants are opt-in, with quiet alternatives.
 

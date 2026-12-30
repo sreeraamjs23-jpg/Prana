@@ -10,7 +10,29 @@
 
 **Vethathiri Maharishi.** The World Community Service Centre’s [SKY Yoga overview](https://www.vethathiri.edu.in/pages/sky-yoga) describes exercises, meditation, introspection and teacher-guided initiation. Prāṇātma draws on the theme of introspection by inviting a short, non-scored reflection at the end. It does not reproduce an initiation, teach advanced Kundalini exercises or attribute a breath ratio to Maharishi.
 
-**Other rhythms.** Equal breathing, a longer exhale and 5.5-second resonance pacing are selectable options. The names and timings are guides. No physiological measurement is made, and the app cannot determine an individual resonance frequency. The daily path has no holds. Box and 4-7-8 are separate opt-in presets. They introduce holds and need independent safety review. Choose Own pace to stop counts, or end at any time. No automatic increases are used. Older session names may still appear in history.
+**Other rhythms.** Equal breathing, a longer exhale and 5.5-second resonance pacing are selectable options. The names and timings are guides. No physiological measurement is made, and the app cannot determine an individual resonance frequency. The daily path has no holds unless a person asks for the deeper version of a session. It adds up to four rounds with holds and is never remembered. Hold-free mode in Settings removes every hold. Box, 4-7-8, Triangle, one-one-two and custom Studio rhythms may include holds. They are opt-in, show a caution and need independent safety review. Chandra Bhedī, Sūrya Bhedī, Ujjāyī, Śītalī, Śītkārī and Nādānusandhāna are described in their traditional terms only. Their instructions and the hand positions need a qualified teacher's review before release. Choose Own pace to stop counts, or end at any time. No automatic increases are used. Older session names may still appear in history.
+
+## Hand photos
+
+The nine hand photos are real photographs, cropped, slightly desaturated and warmed. No hand was altered. The [Pexels licence](https://www.pexels.com/license/) and [Unsplash licence](https://unsplash.com/license) allow use and changes in an app without credit. The practice guide credits them anyway. They are bundled in the app, so nothing is downloaded.
+
+| File | Photographer | Source |
+| --- | --- | --- |
+| mudra-vishnu | Charanjeet Dhiman | [Unsplash](https://unsplash.com/photos/young-woman-practicing-alternate-nostril-breathing-outdoors-cScigHl7AWg) |
+| mudra-yoni | Ajan Yogi | [Pexels 9271141](https://www.pexels.com/photo/9271141/) |
+| mudra-chin | JNK Patel | [Pexels 13943905](https://www.pexels.com/photo/13943905/) |
+| mudra-jnana | Cup of Couple | [Pexels 6633936](https://www.pexels.com/photo/6633936/) |
+| mudra-kali | Polina Kovaleva | [Pexels 6019766](https://www.pexels.com/photo/6019766/) |
+| mudra-anjali | Vlada Karpovich | [Pexels 4534577](https://www.pexels.com/photo/4534577/) |
+| mudra-hridaya | Guigo Lopes | [Pexels 13675388](https://www.pexels.com/photo/13675388/) |
+| mudra-udara | Anastasia Shuraeva | [Pexels 8795388](https://www.pexels.com/photo/8795388/) |
+| mudra-chakra | Polina Kovaleva | [Pexels 6019761](https://www.pexels.com/photo/6019761/) |
+
+Viṣṇu Mudrā belongs with the nostril practices. The other pairings are app choices and need a qualified teacher's review before release. The people shown do not endorse the app.
+
+## The Guru
+
+`guru.webp` is cropped from an AI-generated painting supplied by the founder. He is an original character, not a likeness of a real teacher, and carries no sect markings. He appears after three or more days away, on an empty shelf, when a practice ends and beside the Day 21 cup. He never appears while someone is breathing, and he makes no health or lineage claims.
 
 ## How strong is the evidence?
 
@@ -22,7 +44,7 @@ Follow your own pace. Sit comfortably, soften the shoulders and avoid forcing ai
 
 ## Character discovery
 
-The six characters, their illustrated motifs and suggested timings are original design choices. They offer a story about what someone wants from practice. They do not diagnose health, temperament or nervous system activity. A touch measures how long a control was pressed. There is no breath sensor, capacity score or medical interpretation. Self-paced completion is marked by the person practising.
+The six characters, their illustrated motifs and suggested timings are original design choices. Their names are Sanskrit words. The characters and counts are not a traditional set. They offer a story about what someone wants from practice. They do not diagnose health, temperament or nervous system activity. A touch measures how long a control was pressed. There is no breath sensor, capacity score or medical interpretation. Self-paced completion is marked by the person practising.
 
 ## Motion and interface
 

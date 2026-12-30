@@ -2,9 +2,9 @@
 
 **Ready for a device run. No physical results recorded.** Use a dedicated Android 8+ test phone with a current System WebView. Use the Play internal track if available. Earlier preview packages are separate. Only use a test profile. Record build, model, OS, WebView version, refresh rate, renderer and text scale. Leave names and serial numbers out.
 
-## Vivo Y31 5G · 2.1.2 upgrade check
+## Vivo Y31 5G · 2.2.0 upgrade check
 
-- Keep the original installation and data. Use the same distribution channel and signing identity. A Play installation should receive code 17 through the Play test track.
+- Keep the original installation and data. Use the same distribution channel and signing identity. A Play installation should receive code 18 through the Play test track.
 - Launch offline after a full stop. Check that the title opens into labelled controls or character discovery. In Studio, open Settings, return, begin, pause and resume. Check a previous reflection and the shelf. Repeat after locking and unlocking the phone.
 - A shell showing just the dial and icons is a failure. If the Android recovery panel appears after eight seconds, test the quiet minute, background the phone to stop it, then try simple mode. Expect system text, no moving canvas and a manual start. The fallback minute does not write to History.
 - Record which screen appeared and whether Settings responded. Include version code, Android and WebView versions. Avoid collecting personal history in screenshots.
@@ -13,34 +13,53 @@
 
 1. Use a new test profile. Verify com.pranatma.app and the lotus icon. Start offline, complete a trial and a Studio practice. Choose Wave and an evening anchor.
 2. Close the app and reopen it. Confirm the character, anchor, Wave and history. Long press the launcher icon after first launch. Try My Path, Studio and Explore. During practice, each must leave your current practice paused and intact.
-3. Open History and tap Revisit. Studio opens a draft. A replay of a prior lesson must not advance the next day. Check the widget’s four entry points and confirm none starts breathing automatically.
+3. Open Journey and tap Revisit. Studio opens a draft. A replay of a prior lesson must not advance the next day. Add the widget at 2x1, 4x2 and 4x3, in light and dark. Tap the character: it must take one breath without opening the app, then rest, and must not replay after a rotation a minute later. Equal, Long out and Box must wait for Begin. The gold button and Calm 1m begin at once.
 
 4. Open Safety info on the welcome page and under Settings → Practice. Check the Privacy policy link opens only the public policy in a separate browser. Verify Back restores Prāṇātma. Offline, check that Privacy & safety remains readable.
 
 5. On a real launcher, test pin acceptance, cancellation and unsupported pinning. Check the return from Android. Choose only morning and evening, then test notification denial and grant, clock change and restart. Check that only selected slots post and that a tap opens the correct destination without auto-starting. Reset must cancel pending reminders.
-6. Write and save a private reflection. Reopen History, check its exact text, and verify it never appears in invitations or reminders. After Day 21, check the rotating practice and confirm all 21 lessons remain complete.
+6. Write and save a private reflection. Reopen Journey, check its exact text, and verify it never appears on a card or in reminders. After Day 21, check the rotating practice and confirm all 21 lessons remain complete.
+
+### Release 2.2 checks
+
+- On the welcome page, hold the light while you breathe in and let go as you breathe out. Check the voice, the tanpura and the mute button, and that holding never selects text or opens a menu.
+- Finish day 1 and check that See tomorrow asks for a time and then offers the reminder. The reminder must play one soft bowl, also after updating from a version with silent reminders, and stay silent in Do Not Disturb.
+- Open 21 days → Choose a path. Start Sleep, leave it, return to the first path and check that both places are kept. Day 4 must show the price for your country from Google Play.
+- Follow "The one purchase" in LAUNCH.md with a licence tester account.
+- Listen to day 4 of Agni: "Catch the light. Ride it home."
 
 ### Release 2.1 checks
 
 - Finish a lesson and check in. Verify one shield, a private note and an optional award preview. Confirm Day 21 gives both the last shield and the cup. Repeat the path, check the shelf and verify that Reset clears it.
 
-- Check the entry chime in normal, silent, vibrate-only and muted modes. Tap the splash. Check both character routes, Back, large text, a cutout and rotation.
+- Check the entry chime in normal, silent, vibrate-only and muted modes. Watch a cold start: the system lotus must melt into the opening without a flash, a jump or a cut, then flow into the page after about 3.5 seconds. Tap the opening and check the app appears at once. Check Find my rhythm, a guide on the ring, Choose a character and Just breathe, Back, large text, a cutout and rotation.
 - Pin and resize Quick Breath. Check morning, midday and evening images and all four shortcuts. Set a time, expand a notification, use its practice action, then defer another once. Delivery is approximate. Toggle reminders off and confirm no repeat after restart.
-- From Explore check the five-second countdown, Skip settling in, Box and 4-7-8. Verify holds visually without attempting them. Tap Own pace during a hold and ensure all count and haptic cues stop. Check reduced motion and the eyes-closed option separately.
-- Preview an invitation. Verify only the character and path day appear. Cancel the chooser, save the PNG via Files and test the image, caption and URL in a compatible app with a test profile. Never send real history.
+- From Explore check the five-second countdown, Start now, Box and 4-7-8. Verify holds visually without attempting them. Tap Own pace during a hold and ensure all count and haptic cues stop. Tap Step Down during a hold and confirm the count softens, then restarts with an inhale. Save, favourite, edit and delete a Studio rhythm with the keyboard open. Check reduced motion and the eyes-closed option separately.
+- On the reveal, use Match my breath with a thumb, then again by tapping. Check the counts feel close to your own breath and nothing selects or opens a menu while you hold.
+- Finish a first practice. Add a reminder should appear on Today only then, and disappear after a choice.
+- Tap Share after a session, on a shield, in Journey and in the Sunday letter. The chooser should open in about a second each time. Verify only the words on the card and your character appear. Cancel the chooser, try Dusk and Dawn, save the PNG via Files and test the image, caption and URL in a compatible app with a test profile. Never send real history.
+- Use Settings → Export my history. Cancel once, then save through Files. Open the JSON and check every session is there.
+- Settings → Keep my progress. Save a locked copy to Files, erase local data, then use Been here before? on the welcome page. Try a wrong password first. Your character, sessions and shields should return after the opening, with controls clear of the system bars.
+- With two phones, make a Breathe together invite for two minutes ahead, send it, and type it on the other. Both should begin within about a second. Leave one phone locked past the start, then unlock it: it should join at the same count.
+- Set Android’s font size and display size to the largest. Check sound, settings and Begin stay on screen everywhere.
+- Phone backup needs Android 9 or later, a screen lock and backup switched on. With the phone connected, run `adb shell bmgr backupnow com.pranatma.app` (add `.preview` for a debug build), uninstall, then install the same build from the same source. Your path should be there on first open and reminders should be offered again. Repeat with Phone backup off and after a reset. Both must open as new.
 
 ## 2 · Follow a real day
 
 - Choose the one-minute option for today. Complete it and choose Calmer. The path advances once if this is the first lesson today.
 - In Studio, choose a comfortable rhythm, finish and choose Same. A second entry should appear without advancing the path. Repeat in Explore with One quiet minute and skip feedback.
-- Open History through the portrait. Filter each source, reload, then check that the entries, time, duration and chosen feelings match. Confirm that previewing an invitation excludes them.
+- Open Journey through the portrait. Filter each source, reload, then check that the entries, time, duration and chosen feelings match. Confirm that no card contains a feeling.
 - Open Anulom Vilom in Studio and Explore. Before any cue, confirm left-in, right-out, right-in, left-out and the blocked-nose precaution. Review the humming precaution. No one needs to perform a technique to test this screen.
 
 ## 3 · Senses and interruptions
 
 - Try Amber, Rose, Violet, Lagoon and Jade at low and normal brightness in both themes. Check contrast, no clipped glow, no count jump when changing views, and stillness with reduced motion.
-- Preview all eight cues at low volume. Verify sound off and Quiet practice. Try vibration Off, Minimal, Medium and Maximum. Note whether the handset supports amplitude control. Check one pulse on inhale and two on exhale.
-- Pause at a turn. Try screen lock, app switch, headphones disconnect, incoming call, the home widget and Back twice. Check that progress stays paused, no cues continue and resume is deliberate. End from dim mode. An abandoned session should earn no credit.
+- In Settings → Sound, tap Listen with each background and cue at low volume, on the phone speaker and with earphones. The tanpura must open as you breathe in, never crackle, and carry on at the same loudness when the screen locks and unlocks. Listen for the join every 12 seconds. Try the bowl and Om.
+- Preview all ten cues at low volume. Verify sound off and Quiet practice. Try vibration Off, Minimal, Medium and Maximum. Note whether the handset supports amplitude control. With eyes closed, check that the inhale builds, the exhale fades, a hold is a soft heartbeat and a pause is one low tick. Compare Settings → Sound → Test for two characters. Pause during a pattern and check it stops at once. Repeat on a budget phone without amplitude control.
+- Set Appearance to Automatic, Light and Dark. Check that the landscape fills behind the notch and gesture bar, bar icons stay readable, no control sits under a bar in either orientation, and the reflection box stays above the keyboard.
+- Start a five-minute lesson with sound and vibration, then lock the screen for the whole session. Cues must stay on time and the closing notice must appear. Repeat with another app open, with battery saver on, and with a maker's battery limits (Vivo, Xiaomi, Samsung). Use Pause, Resume and End practice from the notification, lock screen and headphones, then reopen the app and check it agrees. Leave it paused for ten minutes. Unplug headphones and take a call: both must pause it. Swipe the app away: it must end.
+- Tap Begin today and One minute on a reminder, with the app closed and open. Open one YouTube link with and without the YouTube app.
+- Pause at a turn. Try the home widget and Back twice. Check that progress stays paused and resume is deliberate. End from dim mode. An abandoned session should earn no credit.
 - With TalkBack, large text and landscape, use the button equivalents for each gesture. Confirm the sheet title, source filter, colour names and selected feeling are announced. Check the square stop button stays reachable.
 
 ## 4 · Measure and decide

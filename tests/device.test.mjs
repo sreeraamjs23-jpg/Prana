@@ -2,34 +2,41 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { pulse, bindLifecycle } from '../packages/device/browser.ts'
 
-test('only named pulses cross the Android boundary and the browser never duplicates them', () => {
+test('only named patterns cross the Android boundary and the browser never duplicates them', () => {
   const calls = []
   const host = {
-    Android: { pulse: (p) => calls.push(p) },
+    Android: { pulse: (p) => { calls.push(p) } },
     navigator: { vibrate: () => calls.push('web') },
   }
-  pulse(host, 'single')
-  pulse(host, 'double')
-  pulse(host, '[9999999]')
-  assert.deepEqual(calls, ['single', 'double'])
+  assert.equal(pulse(host, 'inhale'), true)
+  assert.equal(pulse(host, 'exhale', 'strong', 'giant'), true)
+  pulse(host, 'inhale', 'normal', '[9999]')
+  pulse(host, 'hold', 'soft', 'spark')
+  pulse(host, 'pause', 'loudest')
+  pulse(host, 'stop', 'strong')
+  for (const bad of ['[9999999]', 'single', 'constructor', '', null]) assert.equal(pulse(host, bad), false)
+  assert.deepEqual(calls, ['inhale', 'exhale:giant-strong', 'inhale', 'hold-soft', 'pause', 'stop'])
 })
 
-test('browser vibration gets a bounded pattern, absent or denied vibration is harmless', () => {
+test('browser vibration stays bounded at every strength, and absence or denial is harmless', () => {
   const calls = []
-  pulse({ navigator: { vibrate: (p) => calls.push(p) } }, 'double')
-  assert.deepEqual(calls, [[22, 60, 22]])
-  pulse({ navigator: {} }, 'single')
-  pulse(
-    {
-      navigator: {},
-      Android: {
-        pulse() {
-          throw new Error('denied')
-        },
-      },
-    },
-    'single',
-  )
+  const browser = { navigator: { vibrate: (p) => calls.push(p) } }
+  const names = ['inhale', 'hold', 'exhale', 'pause', 'step', 'turn', 'complete', 'tap', 'tick', 'notch']
+  const total = (p) => p.reduce((a, b) => a + b, 0)
+  for (const name of names) for (const level of ['soft', 'normal', 'strong']) assert.equal(pulse(browser, name, level), true)
+  for (const p of calls) {
+    assert.ok(p.every((n) => Number.isInteger(n) && n > 0 && n <= 130), String(p))
+    assert.ok(total(p) <= 1000)
+  }
+  for (let i = 0; i < calls.length; i += 3) assert.ok(calls[i][0] < calls[i + 1][0] && calls[i + 1][0] < calls[i + 2][0])
+  const [rise, , fall] = [0, 3, 6].map((i) => calls[i + 1])
+  assert.deepEqual(rise, [...fall].reverse())
+  pulse(browser, 'stop')
+  assert.equal(calls.at(-1), 0)
+  assert.equal(pulse({ navigator: {} }, 'inhale'), false)
+  assert.equal(pulse({ navigator: { vibrate: () => false } }, 'inhale'), false)
+  assert.equal(pulse({ navigator: {}, Android: { pulse: () => false } }, 'inhale'), false)
+  assert.equal(pulse({ navigator: {}, Android: { pulse() { throw new Error('denied') } } }, 'inhale'), false)
 })
 
 test('native pause, lost focus, pagehide and hidden documents pause without auto-resume', () => {
@@ -53,19 +60,4 @@ test('native pause, lost focus, pagehide and hidden documents pause without auto
   host.dispatchEvent(new Event('blur'))
   assert.equal(count, 4)
   assert.equal(host.pausePractice, undefined)
-})
-test('light and strong vibration use bounded single and double cues', () => {
-  const names = [],
-    calls = []
-  const native = { Android: { pulse: (p) => names.push(p) } }
-  const browser = { navigator: { vibrate: (p) => calls.push(p) } }
-  for (const level of ['soft', 'strong']) {
-    pulse(native, 'single', level)
-    pulse(browser, 'double', level)
-  }
-  assert.deepEqual(names, ['single-soft', 'single-strong'])
-  assert.deepEqual(calls, [
-    [11, 60, 11],
-    [44, 60, 44],
-  ])
 })
