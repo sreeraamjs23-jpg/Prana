@@ -380,7 +380,14 @@
           <div id="tones"></div>
           <div class="panel">
             <label class="row">Sanskrit phase names<input type="checkbox" id="sanskrit" /></label>
-            <label class="row">Light mode<input type="checkbox" id="light" /></label>
+            <label class="row"
+              ><span>Appearance<small>Automatic is light from 6 am to 6 pm</small></span
+              ><select id="theme">
+                <option value="auto">Automatic</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select></label
+            >
             <label class="row"
               ><span>Reduce motion<small>Keep the guide still and count down</small></span
               ><input type="checkbox" id="reduce"

@@ -19,7 +19,7 @@ test('Android build uses generated web assets, same CLI and CI project', () => {
 
 test('Android bridge exposes bounded pulse and routine methods and blocks external navigation', () => {
   const src = read('app/src/main/java/com/pranatma/app/MainActivity.java')
-  assert.equal(src.match(/@JavascriptInterface/g)?.length, 8)
+  assert.equal(src.match(/@JavascriptInterface/g)?.length, 9)
   assert.match(src, /Intent.ACTION_SEND[\s\S]*Intent.EXTRA_STREAM[\s\S]*Intent.EXTRA_TEXT/)
   assert.match(src, /FLAG_GRANT_READ_URI_PERMISSION/)
   assert.match(read("app/src/main/AndroidManifest.xml"), /CardProvider[\s\S]*android:exported="false"[\s\S]*android:grantUriPermissions="true"/)
@@ -188,4 +188,15 @@ test('vibration uses current Android services, stops with the activity and never
   assert.match(src, /hasAmplitudeControl\(\)/)
   assert.match(src, /catch \(RuntimeException/)
   assert.match(src.slice(src.indexOf('void onPause')), /^[\s\S]{0,300}stopVibration\(\)/)
+})
+
+test('the player draws behind the system bars and keeps native screens clear of them', () => {
+  const src = read('app/src/main/java/com/pranatma/app/MainActivity.java')
+  assert.match(src, /SDK_INT >= 28[\s\S]{0,200}LAYOUT_IN_DISPLAY_CUTOUT_MODE/)
+  assert.match(src, /setDecorFitsSystemWindows\(false\)/)
+  assert.match(src, /SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR/)
+  assert.match(src, /setSystemBarsAppearance\(/)
+  assert.match(src, /void setThemeChrome\(boolean/)
+  assert.match(src, /window\.setInsets/)
+  assert.match(src, /adjustResize|Type\.ime\(\)/)
 })

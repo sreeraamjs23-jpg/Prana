@@ -40,6 +40,7 @@
 
 - Try Amber, Rose, Violet, Lagoon and Jade at low and normal brightness in both themes. Check contrast, no clipped glow, no count jump when changing views, and stillness with reduced motion.
 - Preview all eight cues at low volume. Verify sound off and Quiet practice. Try vibration Off, Minimal, Medium and Maximum. Note whether the handset supports amplitude control. With eyes closed, check that the inhale builds, the exhale fades, a hold is a soft heartbeat and a pause is one low tick. Compare Settings → Sound → Test for two characters. Pause during a pattern and check it stops at once. Repeat on a budget phone without amplitude control.
+- Set Appearance to Automatic, Light and Dark. Check that the landscape fills behind the notch and gesture bar, bar icons stay readable, no control sits under a bar in either orientation, and the reflection box stays above the keyboard.
 - Pause at a turn. Try screen lock, app switch, headphones disconnect, incoming call, the home widget and Back twice. Check that progress stays paused, no cues continue and resume is deliberate. End from dim mode. An abandoned session should earn no credit.
 - With TalkBack, large text and landscape, use the button equivalents for each gesture. Confirm the sheet title, source filter, colour names and selected feeling are announced. Check the square stop button stays reachable.
 

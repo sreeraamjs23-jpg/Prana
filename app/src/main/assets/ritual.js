@@ -66,7 +66,7 @@ function beginRitual() {
   document.body.append(scene)
   scene.oncancel = e => e.preventDefault()
   scene.showModal()
-  const end = () => { scene.close(); scene.remove() }
+  const end = () => { scene.close(); scene.remove(); matchBars() }
   scene.onpointerdown = e => {
     if (!e.isPrimary) return
     softTap()

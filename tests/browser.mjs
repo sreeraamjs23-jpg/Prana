@@ -673,11 +673,12 @@ test('discovery honours dawn and reduced motion, restores keyboard access and ne
   assert.equal(await p.locator('#ember').isVisible(), true)
   const state = await p.evaluate(() => {
     const click = (id) => document.getElementById(id).click()
+    const choose = (value) => { const el = document.getElementById('theme'); el.value = value; el.dispatchEvent(new Event('input')) }
     click('browse')
     document.querySelector('[data-character]').click()
     click('keepCharacter')
     click('settings')
-    click('light')
+    choose('light')
     click('dismiss')
     click('identity')
     click('profileCharacter')
@@ -1030,12 +1031,13 @@ test('pages split comfort, sound, display, and rhythm choices without losing set
     const visible = (id) => !!el(id)?.getClientRects().length
     const click = (id) => el(id).click()
     click('settings')
-    const out = [visible('quiet'), visible('volume'), visible('light')]
+    const out = [visible('quiet'), visible('volume'), visible('theme')]
     click('soundPage')
     out.push(visible('volume'), visible('quiet'))
     click('displayPage')
-    click('light')
-    out.push(visible('light'), visible('volume'))
+    el('theme').value = 'light'
+    el('theme').dispatchEvent(new Event('input'))
+    out.push(visible('theme'), visible('volume'))
     click('dismiss')
     click('allPractices')
     click('tuneNow')
@@ -1913,4 +1915,134 @@ test('Test vibration plays the chosen strength, stops when closed and explains a
   assert.deepEqual(rest[0], ['inhale:vessel-strong', 'stop'])
   assert.match(rest[1], /vibrat/i)
   assert.equal(rest[2], true)
+})
+
+const hour = (p, value) => p.addInitScript((h) => {
+  window.hour = h
+  Date.prototype.getHours = () => window.hour
+}, value)
+const shade = () => [document.documentElement.classList.contains('light'), document.querySelector('meta[name=theme-color]').content]
+test('the app is light by day and dark by evening, and a fixed choice wins until reset', async (t) => {
+  const p = await returning(t)
+  const pick = (value) => p.evaluate((v) => {
+    const el = document.getElementById('theme')
+    el.value = v
+    el.dispatchEvent(new Event('input'))
+  }, value)
+  const day = [true, '#fbf5ea'], dusk = [false, '#0b141f']
+  for (const [h, want] of [[5, dusk], [6, day], [17, day], [18, dusk], [23, dusk]]) {
+    await hour(p, h)
+    await p.reload()
+    assert.deepEqual(await p.evaluate(shade), want, 'hour ' + h)
+  }
+  assert.equal(await p.locator('#theme').inputValue(), 'auto')
+  await pick('light')
+  await p.reload()
+  assert.deepEqual(await p.evaluate(shade), day)
+  await pick('dark')
+  await hour(p, 12)
+  await p.reload()
+  assert.deepEqual(await p.evaluate(shade), dusk)
+  await p.evaluate(() => { document.getElementById('reset').click(); document.getElementById('confirmReset').click() })
+  assert.deepEqual([await p.locator('#theme').inputValue(), await p.evaluate(shade)], ['auto', day])
+})
+test('older saved themes migrate and malformed ones follow the time of day', async (t) => {
+  const p = await returning(t)
+  await hour(p, 21)
+  for (const [saved, want] of [['{"light":true}', 'light'], ['{"light":false}', 'auto'], ['{"theme":"<b>"}', 'auto'], ['{"theme":"dark","light":true}', 'dark']]) {
+    await p.evaluate((v) => localStorage.setItem('preferences', v), saved)
+    await p.reload()
+    assert.equal(await p.locator('#theme').inputValue(), want, saved)
+  }
+})
+test('dusk never changes the light in the middle of a session', async (t) => {
+  const p = await returning(t)
+  await hour(p, 17)
+  await p.reload()
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    const light = () => document.documentElement.classList.contains('light')
+    el('planDay').click()
+    el('beginPlan').click()
+    window.frame(6000)
+    window.hour = 18
+    window.dispatchEvent(new Event('focus'))
+    const during = light()
+    el('adjust').click()
+    return [during, light()]
+  })
+  assert.deepEqual(r, [true, false])
+})
+test('system bar icons follow what is on screen, once per change', async (t) => {
+  const p = await returning(t)
+  await hour(p, 12)
+  await p.addInitScript(() => {
+    window.chrome_ = []
+    window.Android = { pulse() {}, setThemeChrome: (light) => { window.chrome_.push(light) } }
+  })
+  await p.reload()
+  await p.locator('#arrival').waitFor({ state: 'detached', timeout: 4000 })
+  // The opening mark is always dark.
+  assert.deepEqual(await p.evaluate(() => window.chrome_), [false, true])
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    window.chrome_ = []
+    el('planDay').click()
+    el('beginPlan').click()
+    window.frame(6000)
+    el('night').click()
+    window.frame(1000)
+    window.frame(1000)
+    el('dim').click()
+    window.frame(1000)
+    return window.chrome_
+  })
+  assert.deepEqual(r, [false, true])
+})
+test('controls stay clear of notches, gesture bars and side cutouts, while the landscape fills the screen', async (t) => {
+  const p = await returning(t)
+  for (const [width, height, ...inset] of [[320, 568, 24, 0, 48, 0], [360, 640, 32, 0, 24, 0], [390, 844, 47, 0, 34, 0], [640, 360, 24, 48, 0, 40], [844, 390, 0, 47, 21, 47]]) {
+    await p.setViewportSize({ width, height })
+    const bad = await p.evaluate(([top, right, bottom, left]) => {
+      window.setInsets(top, right, bottom, left)
+      const el = (id) => document.getElementById(id)
+      const out = []
+      const check = (screen, ids) => {
+        const area = el('landscape').getBoundingClientRect()
+        if (area.top !== 0 || area.bottom !== innerHeight || area.width !== innerWidth) out.push(screen + ' landscape')
+        for (const id of ids) {
+          const node = typeof id === 'string' ? el(id) : id
+          const b = node.getBoundingClientRect()
+          if (!b.width || b.top < top - .5 || b.left < left - .5 || b.right > innerWidth - right + .5 || b.bottom > innerHeight - bottom + .5)
+            out.push([screen, node.id || node.textContent, b.left, b.top, b.right, b.bottom].join(' '))
+        }
+      }
+      const tabs = () => Array.from(document.querySelectorAll('nav button'))
+      const open = (tab) => document.querySelector('[data-tab=' + tab + ']').click()
+      open('sanctuary')
+      const brand = document.createRange()
+      brand.selectNodeContents(el('identity'))
+      const mark = brand.getBoundingClientRect(), menu = document.querySelector('nav').getBoundingClientRect()
+      if (mark.right > menu.left && mark.bottom > menu.top) out.push('brand under the menu ' + mark.right + ' ' + menu.left)
+      check('studio', ['audio', 'settings', 'toggle', 'adjust', ...tabs()])
+      open('practice')
+      check('today', ['settings', 'planDay', ...tabs()])
+      el('planDay').click()
+      check('sheet', ['dismiss'])
+      el('beginPlan').click()
+      check('session', ['settings', 'toggle', 'adjust', 'skipStep'])
+      el('adjust').click()
+      location.hash = '#characters'
+      window.dispatchEvent(new Event('hashchange'))
+      check('gallery', [document.querySelector('.journey-bar')])
+      location.hash = ''
+      journey.reset()
+      return out
+    }, inset)
+    assert.deepEqual(bad, [], width + 'x' + height)
+  }
+  assert.equal(await p.evaluate(() => {
+    window.setInsets(NaN, '9px', -5, 9999)
+    return ['top', 'right', 'bottom', 'left'].map((side) => document.documentElement.style.getPropertyValue('--inset-' + side)).join()
+  }), '0px,0px,0px,0px')
 })

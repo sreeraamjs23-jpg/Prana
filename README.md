@@ -60,7 +60,7 @@ The original invitations and practice compiler are in `app/library.mts`. Local d
 1. Sit somewhere comfortable. Choose Settings → Practice → Follow easy counts to try **Sama Vṛtti** for ten gentle cycles, four seconds in and four seconds out. Stop if the timing feels uncomfortable. You can shorten the counts in **Studio**.
 2. Tap the practice title to choose a technique. Tap its description for instructions. Switch between Bloom, Orb and Wave during a counted practice. The moon dims the screen. The right opens Studio before you begin and stops an active session.
 3. Tap the centre to pause or resume. Swipe sideways on a counted guide to change views without pausing. Swipe up or down for volume. Tap the moon to dim, tap the dimmed screen to wake and tap the square to end. A second Back while paused asks before ending.
-4. Open **My Path → History** for recent sessions or **Explore → Practice guide** for background and safety guidance. Settings includes sound, light mode, haptics, Sanskrit labels and a reduced-motion option. Quiet practice disables sound and humming. The system's reduced-motion preference takes priority.
+4. Open **My Path → History** for recent sessions or **Explore → Practice guide** for background and safety guidance. Settings includes sound, appearance, haptics, Sanskrit labels and a reduced-motion option. Quiet practice disables sound and humming. The system's reduced-motion preference takes priority.
 
 A minute target includes the last full cycle. For example, a one-minute target in Anulom Vilom takes 64 seconds. Switching tabs or putting the app in the background pauses the timer. Slider edits create a custom inhale and exhale from 3 to 6 seconds each in half-second steps, without technique-specific cues.
 

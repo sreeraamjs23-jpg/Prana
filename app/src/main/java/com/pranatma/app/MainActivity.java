@@ -12,7 +12,9 @@ import java.util.List;
 import android.os.*;
 import android.view.WindowManager;
 import android.webkit.*;
+import android.view.View;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.window.OnBackInvokedDispatcher;
 
 public class MainActivity extends Activity {
@@ -31,6 +33,8 @@ public class MainActivity extends Activity {
         stalled.destroy();
         showRecovery();
     };
+    private int[] safe = new int[4];
+    private boolean dayBars;
     private int pendingChoices;
     private static final int SAVE_CARD = 61;
     private Uri pendingCard;
@@ -88,6 +92,13 @@ public class MainActivity extends Activity {
                 Uri card = CardProvider.store(MainActivity.this, png);
                 runOnUiThread(() -> presentCard(card, text, save));
             } catch (java.io.IOException | RuntimeException e) { cardError(); }
+        }
+        @JavascriptInterface public void setThemeChrome(boolean light) {
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                dayBars = light;
+                showBarIcons();
+            });
         }
         @JavascriptInterface public void clearCards() {
             CardProvider.sweep(MainActivity.this, true);
@@ -199,25 +210,83 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        getWindow().setStatusBarColor(Color.parseColor("#07090F"));
-        getWindow().setNavigationBarColor(Color.parseColor("#07090F"));
-        // Leave room for the status and navigation bars on edge-to-edge Android.
         frame = new FrameLayout(this);
         frame.setBackgroundColor(Color.parseColor("#07090F"));
-        if (Build.VERSION.SDK_INT >= 35) {
-            frame.setOnApplyWindowInsetsListener((view, insets) -> {
-                android.graphics.Insets bars = insets.getInsets(
-                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                frame.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-                return WindowInsets.CONSUMED;
-            });
-        }
+        drawBehindBars();
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         }
         setContentView(frame);
+        showBarIcons();
         attachPlayer(getIntent());
+    }
+
+    /** The landscape fills the whole screen. The page and native panels keep their controls inside the safe area. */
+    @SuppressWarnings("deprecation")
+    private void drawBehindBars() {
+        android.view.Window window = getWindow();
+        window.setStatusBarColor(Color.TRANSPARENT);
+        window.setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams layout = window.getAttributes();
+            layout.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30
+                ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            window.setAttributes(layout);
+        }
+        if (Build.VERSION.SDK_INT >= 29) {
+            window.setStatusBarContrastEnforced(false);
+            window.setNavigationBarContrastEnforced(false);
+        }
+        if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false);
+        frame.setOnApplyWindowInsetsListener((view, insets) -> {
+            int keyboard;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets bars = insets.getInsets(
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                keyboard = insets.getInsets(WindowInsets.Type.ime()).bottom;
+                safe = new int[]{bars.top, bars.right, bars.bottom, bars.left};
+            } else {
+                int bottom = insets.getSystemWindowInsetBottom(), bar = insets.getStableInsetBottom();
+                keyboard = bottom > bar ? bottom : 0;
+                safe = new int[]{insets.getSystemWindowInsetTop(), insets.getSystemWindowInsetRight(),
+                    Math.min(bottom, bar), insets.getSystemWindowInsetLeft()};
+                if (Build.VERSION.SDK_INT >= 28 && insets.getDisplayCutout() != null) {
+                    android.view.DisplayCutout cutout = insets.getDisplayCutout();
+                    safe = new int[]{Math.max(safe[0], cutout.getSafeInsetTop()), Math.max(safe[1], cutout.getSafeInsetRight()),
+                        Math.max(safe[2], cutout.getSafeInsetBottom()), Math.max(safe[3], cutout.getSafeInsetLeft())};
+                }
+            }
+            if (keyboard > 0) safe[2] = 0; // The keyboard already covers the navigation bar.
+            frame.setPadding(0, 0, 0, keyboard);
+            sendInsets();
+            return Build.VERSION.SDK_INT >= 30 ? WindowInsets.CONSUMED : insets.consumeSystemWindowInsets();
+        });
+    }
+    private void sendInsets() {
+        View panel = frame.findViewById(R.id.recovery);
+        if (panel != null) panel.setPadding(safe[3], safe[0], safe[1], safe[2]);
+        if (w == null) return;
+        float density = getResources().getDisplayMetrics().density;
+        StringBuilder sizes = new StringBuilder();
+        for (int px : safe) sizes.append(sizes.length() == 0 ? "" : ",").append(px / density);
+        w.evaluateJavascript("window.setInsets && window.setInsets(" + sizes + ")", null);
+    }
+    /** Dark icons over the day landscape. Light icons over dusk, the launch cover and the recovery screen. */
+    @SuppressWarnings("deprecation")
+    private void showBarIcons() {
+        boolean dark = dayBars && w != null && launchCover == null;
+        View decor = getWindow().getDecorView();
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController bars = decor.getWindowInsetsController();
+            int icons = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            if (bars != null) bars.setSystemBarsAppearance(dark ? icons : 0, icons);
+        } else {
+            decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | (dark ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0));
+        }
     }
     private void attachPlayer(Intent intent) {
         try {
@@ -282,6 +351,8 @@ public class MainActivity extends Activity {
         title.setBackgroundColor(0xff07090f);
         title.setClickable(true);
         frame.addView(title);
+        dayBars = false;
+        showBarIcons();
         if (foreground) watchStart(w);
         load(intent);
         w.post(this::registerShortcuts);
@@ -302,6 +373,7 @@ public class MainActivity extends Activity {
                 frame.postDelayed(() -> checkPlayer(view), 150);
                 return;
             }
+            sendInsets();
             view.postVisualStateCallback(1, new WebView.VisualStateCallback() {
                 @Override public void onComplete(long requestId) {
                     if (view == w && !isDestroyed()) dismissCover();
@@ -313,6 +385,7 @@ public class MainActivity extends Activity {
         frame.removeCallbacks(startTimeout);
         if (launchCover != null) frame.removeView(launchCover);
         launchCover = null;
+        showBarIcons();
     }
 
     // This screen must work even if the WebView provider cannot be created.
@@ -320,6 +393,7 @@ public class MainActivity extends Activity {
         dismissCover();
         android.view.View panel = getLayoutInflater().inflate(R.layout.recovery, frame, false);
         frame.addView(panel);
+        sendInsets();
         android.widget.Button start = panel.findViewById(R.id.quiet_minute);
         start.setOnClickListener(v -> {
             if (minute != null) {

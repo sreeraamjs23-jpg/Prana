@@ -26,7 +26,8 @@ function storePath(changes) {
 }
 const stored = read('preferences', {})
 const initialSettings = {
-  light: localStorageTheme(),
+  theme: 'auto',
+  light: isDay(),
   sound: 'Singing bowls',
   volume: 55,
   muted: false,
@@ -43,7 +44,7 @@ const initialSettings = {
   closing: null,
 }
 const settings = { ...initialSettings }
-for (const key of ['eyes', 'light', 'muted', 'haptic', 'pan', 'sanskrit', 'reduce', 'bell']) {
+for (const key of ['eyes', 'muted', 'haptic', 'pan', 'sanskrit', 'reduce', 'bell']) {
   if (typeof stored[key] === 'boolean') settings[key] = stored[key]
 }
 // Null follows the length of the session.
@@ -68,12 +69,42 @@ if (Number.isFinite(stored.volume) && stored.volume >= 0 && stored.volume <= 100
   settings.volume = stored.volume
 if (['bloom', 'wave', 'orb'].includes(stored.view)) settings.view = stored.view
 else if (typeof stored.wave === 'boolean') settings.view = stored.wave ? 'wave' : 'bloom'
-function localStorageTheme() {
+// Older versions saved dark for everyone, so only a saved light theme was a real choice.
+if (['auto', 'light', 'dark'].includes(stored.theme)) settings.theme = stored.theme
+else if (stored.light === true || legacyLight()) settings.theme = 'light'
+settings.light = lit()
+function legacyLight() {
   try {
     return localStorage.getItem('th') === 'light'
   } catch {
     return false
   }
+}
+function isDay() {
+  const hour = new Date().getHours()
+  return hour >= 6 && hour < 18
+}
+function lit() {
+  return settings.theme === 'auto' ? isDay() : settings.theme === 'light'
+}
+// The light never changes in the middle of a breath. Ending the session catches up.
+function followDay() {
+  if (session || document.hidden || settings.light === lit()) return
+  settings.light = lit()
+  refreshSettings()
+}
+let barIcons
+function matchBars() {
+  if (!guideReady) return
+  const light = settings.light && $('dim').hidden && !document.querySelector('#arrival[open]')
+  if (light === barIcons) return
+  barIcons = light
+  window.Android?.setThemeChrome?.(light)
+}
+// Android reports its bars and cutouts in CSS pixels.
+window.setInsets = (...sizes) => {
+  for (const [i, side] of ['top', 'right', 'bottom', 'left'].entries())
+    document.documentElement.style.setProperty('--inset-' + side, (sizes[i] > 0 && sizes[i] <= 400 ? Number(sizes[i]) : 0) + 'px')
 }
 const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)')
 const recovery = new URLSearchParams(location.search).has('recovery')
@@ -240,8 +271,11 @@ function cue(step, seconds, preview = false) {
 function refreshSettings() {
   const root = document.documentElement
   root.classList.toggle('light', settings.light)
+  document.querySelector('meta[name=theme-color]').content = settings.light ? '#fbf5ea' : '#0b141f'
+  matchBars()
   root.classList.toggle('reduce', reduced())
-  for (const id of ['eyes', 'light', 'pan', 'haptic', 'sanskrit', 'reduce']) $(id).checked = settings[id]
+  for (const id of ['eyes', 'pan', 'haptic', 'sanskrit', 'reduce']) $(id).checked = settings[id]
+  $('theme').value = settings.theme
   $('reduce').disabled = reducedQuery.matches
   $('reduce').checked = reduced()
   $('strength').value = settings.strength
@@ -283,7 +317,7 @@ $('audio').onclick = () => {
   refreshSettings()
   if (!settings.muted) cue({ kind: 0 }, 1, true)
 }
-for (const id of ['eyes', 'light', 'pan', 'haptic', 'sanskrit', 'reduce', 'sound', 'volume']) {
+for (const id of ['eyes', 'theme', 'pan', 'haptic', 'sanskrit', 'reduce', 'sound', 'volume']) {
   $(id).oninput = (e) => {
     const el = e.target
     settings[id] = el.type === 'checkbox' ? el.checked : id === 'volume' ? Number(el.value) : el.value
@@ -292,6 +326,7 @@ for (const id of ['eyes', 'light', 'pan', 'haptic', 'sanskrit', 'reduce', 'sound
       settings.muted = false
       if (master) master.gain.setTargetAtTime(settings.volume / 100, context.currentTime, 0.03)
     }
+    if (id === 'theme') settings.light = lit()
     if (id === 'sound') {
       settings.muted = false
       if (!settings.volume) settings.volume = 55
@@ -360,6 +395,7 @@ for (const el of views)
   }
 $('night').onclick = () => {
   $('dim').hidden = false
+  matchBars()
   $('dim').focus()
 }
 function syncView() {
@@ -701,6 +737,8 @@ function end() {
   session = null
   silence()
   $('dim').hidden = true
+  matchBars()
+  followDay()
   updateControls()
   render()
 }
@@ -815,6 +853,7 @@ function pause() {
   cancelAnimationFrame(frameId)
   silence()
   $('dim').hidden = true
+  matchBars()
   updateControls()
   render()
 }
@@ -1043,7 +1082,7 @@ PranatmaFactory.bindLifecycle(window, background, () => {
   if (daily.open) daily.dispatchEvent(new Event('cancel', { cancelable: true }))
   else if (sheet.open) sheet.close()
   else if ($('discovery').open) journey.back()
-  else if (!$('dim').hidden) $('dim').hidden = true
+  else if (!$('dim').hidden) $('dim').click()
   else if (tab === 'guidePage') changeTab('explore')
   else if (tab === 'studio') changeTab(editorOrigin)
   else if (tab === 'practice' && $('today').hidden) selectPage($('showToday'))
@@ -1194,7 +1233,10 @@ document.addEventListener('pointerup', (e) => {
   else swipePage(dir)
 })
 sheet.addEventListener('close', cancelGesture)
-$('dim').onclick = () => ($('dim').hidden = true)
+$('dim').onclick = () => {
+  $('dim').hidden = true
+  matchBars()
+}
 
 // Only the packaged app has the launcher and local reminder bridge.
 const daily = document.createElement('dialog')
@@ -1454,7 +1496,7 @@ $('reset').onclick = () => {
     historySaved = true
     updateHistory()
     draft = null
-    Object.assign(settings, initialSettings, { light: false })
+    Object.assign(settings, initialSettings, { light: isDay() })
     sheet.close()
     apply(defaults)
     changeTab('sanctuary')
@@ -1514,4 +1556,8 @@ if (tab === 'sanctuary') render()
 if (window.Android?.routine && pathChoice.character && savedPath && !location.hash && !read('introduced', false) && !sheet.open)
   setupDaily(() => {})
 if (!recovery) beginRitual()
+matchBars()
+document.addEventListener('visibilitychange', followDay)
+window.addEventListener('focus', followDay)
+setInterval(followDay, 60000)
 window.pranatmaReady = true

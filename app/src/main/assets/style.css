@@ -39,6 +39,10 @@
   --ease: 180ms cubic-bezier(0.22, 1, 0.36, 1);
   --top: clamp(76px, 11vh, 110px);
   --nav: 0px;
+  --safe-top: max(env(safe-area-inset-top, 0px), var(--inset-top, 0px));
+  --safe-right: max(env(safe-area-inset-right, 0px), var(--inset-right, 0px));
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--inset-bottom, 0px));
+  --safe-left: max(env(safe-area-inset-left, 0px), var(--inset-left, 0px));
   font:
     16px DM,
     system-ui,
@@ -52,7 +56,7 @@
   --muted: #334357;
   --soft: #3e5362;
   --edge: #34230925;
-  --ac: #8a4819;
+  --ac: #743a10;
   --surface: #fbf5ea;
   --tint: #ffffff70;
   --glass: #fff9efa6;
@@ -73,7 +77,7 @@ body {
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
-  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   display: flex;
   flex-direction: column;
 }
@@ -125,7 +129,10 @@ button {
   touch-action: manipulation;
 }
 button:active {
-  transform: scale(0.95);
+  transform: scale(0.97);
+}
+.reduce button:active {
+  transform: none;
 }
 button:focus-visible,
 summary:focus-visible,
@@ -387,6 +394,7 @@ h1 {
   line-height: 1;
   font-weight: 300;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
 }
 #number:empty {
   display: none;
@@ -650,7 +658,7 @@ dialog {
   border: 1px solid var(--edge);
   background: var(--surface);
   color: inherit;
-  max-height: 86%;
+  max-height: min(86%, calc(100% - var(--safe-top) - var(--safe-bottom) - 16px));
   border-radius: 28px;
   padding: 22px;
   overscroll-behavior: contain;
@@ -676,7 +684,7 @@ dialog p {
 }
 #message {
   position: fixed;
-  bottom: calc(18px + var(--nav));
+  bottom: calc(18px + var(--nav) + var(--safe-bottom));
   left: 50%;
   transform: translateX(-50%);
   padding: 12px 22px;
@@ -688,6 +696,18 @@ dialog p {
   text-align: center;
   max-width: 92%;
   width: max-content;
+}
+#message:not(:empty) {
+  animation: chip var(--ease);
+}
+@keyframes chip {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}
+.reduce #message {
+  animation: none;
 }
 #message:empty {
   display: none;
@@ -712,7 +732,7 @@ dialog p {
     --top: 76px;
   }
   nav {
-    bottom: calc(16px + env(safe-area-inset-bottom));
+    bottom: calc(16px + var(--safe-bottom));
     width: min(94%, 408px);
     background: var(--surface);
     gap: 0;
@@ -947,7 +967,7 @@ dialog p {
     --top: 54px;
   }
   nav {
-    bottom: 6px;
+    bottom: calc(6px + var(--safe-bottom));
   }
   #sanctuary {
     min-height: 0;
@@ -1215,7 +1235,7 @@ input[type='range'],
 .journey-shell {
   max-width: 1100px;
   min-height: 100%;
-  padding: env(safe-area-inset-top) clamp(16px, 5vw, 54px) env(safe-area-inset-bottom);
+  padding: var(--safe-top) max(clamp(16px, 5vw, 54px), var(--safe-right)) var(--safe-bottom) max(clamp(16px, 5vw, 54px), var(--safe-left));
   display: flex;
   flex-direction: column;
   margin: auto;
@@ -2395,10 +2415,10 @@ nav,
   #sheet {
     width: 100%;
     max-width: 100%;
-    max-height: 92dvh;
+    max-height: min(92dvh, calc(100dvh - var(--safe-top) - 8px));
     margin: auto auto 0;
     border-radius: 26px 26px 0 0;
-    padding: 10px 22px calc(24px + env(safe-area-inset-bottom));
+    padding: 10px 22px calc(24px + var(--safe-bottom));
   }
   #sheet > .row {
     position: sticky;
@@ -2738,7 +2758,7 @@ body.immersive nav {display:none}
 #discovery .fine, .fine, .journal .note, #details .precautions summary {
   font: 400 11px/1.35 DM,sans-serif;
   color: var(--text);
-  opacity: .5;
+  opacity: .75;
   text-align: center;
 }
 #discovery .fine {white-space:nowrap;padding:0;width:100%}
@@ -2832,7 +2852,7 @@ body.immersive {--nav:0px}
   #details:has(.feedback) p {margin-block:6px}
 }
 @media (orientation:landscape) and (max-height:540px) {
-  #discovery .journey-shell {padding-inline:3vw}
+  #discovery .journey-shell {padding-left:max(3vw,var(--safe-left));padding-right:max(3vw,var(--safe-right))}
   #discovery .scene:not(.attune,.gallery) {display:grid;width:100%;grid-template-columns: 1fr 1fr;align-items:center;gap:3vw}
   #discovery .welcome #ember {grid-column:1;grid-row:2;width:30dvh}
   #discovery .welcome > div:nth-child(3) {grid-column:2;grid-row:1}
@@ -2968,4 +2988,10 @@ html.recovery, html.recovery * {
 }
 .recovery #landscape, .recovery #discovery {
   background-image: none !important;
+}
+@media (orientation:landscape) and (max-height:540px) and (max-width:700px) {
+  body:not(.immersive) #identity {font-size:17px}
+  body:not(.immersive) #identity img {width:36px}
+  body:not(.immersive) #identity svg:last-child {display:none}
+  nav button {padding:0 10px}
 }
