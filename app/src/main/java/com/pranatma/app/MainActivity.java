@@ -134,28 +134,55 @@ public class MainActivity extends Activity {
             });
         }
 
-        @JavascriptInterface public void pulse(String name) {
-            if (name == null || !name.matches("(single|double)(-soft|-strong)?")) return;
-            boolean soft = name.endsWith("-soft"), strong = name.endsWith("-strong");
-            int amplitude = soft ? 55 : strong ? 255 : VibrationEffect.DEFAULT_AMPLITUDE;
-            name = name.split("-")[0];
-            long[] timings;
-            if ("single".equals(name)) timings = new long[]{0, 28};
-            else if ("double".equals(name)) timings = new long[]{0, 22, 60, 22};
-            else return;
-            Vibrator v = getSystemService(Vibrator.class);
-            try {
-                if (v != null && v.hasVibrator()) {
-                    int[] levels = new int[timings.length];
-                    for (int k = 1; k < timings.length; k += 2) {
-                        levels[k] = amplitude;
-                        timings[k] = soft ? timings[k] / 2 : strong ? timings[k] * 2 : timings[k];
-                    }
-                    v.vibrate(VibrationEffect.createWaveform(timings, levels, -1));
-                }
-            } catch (SecurityException ignored) {
-                // A disabled optional capability must not stop the session.
+        /** Plays one named pattern. Returns false when this phone cannot vibrate. */
+        @JavascriptInterface public boolean pulse(String name) {
+            if ("stop".equals(name)) {
+                stopVibration();
+                return true;
             }
+            try {
+                Vibrator v = vibrator();
+                if (v == null || !v.hasVibrator()) return false;
+                Touch touch = Touch.of(name, v.hasAmplitudeControl());
+                if (touch == null) return false;
+                boolean tap = name.startsWith("tap");
+                VibrationEffect effect = tap && Build.VERSION.SDK_INT >= 29
+                    ? VibrationEffect.createPredefined(name.endsWith("-soft") ? VibrationEffect.EFFECT_TICK
+                        : name.endsWith("-strong") ? VibrationEffect.EFFECT_HEAVY_CLICK : VibrationEffect.EFFECT_CLICK)
+                    : VibrationEffect.createWaveform(touch.timings, touch.levels, -1);
+                play(v, effect, tap);
+                return true;
+            } catch (RuntimeException ignored) {
+                // A disabled optional capability must not stop the session.
+                return false;
+            }
+        }
+    }
+    @SuppressWarnings("deprecation")
+    private Vibrator vibrator() {
+        if (Build.VERSION.SDK_INT >= 31) {
+            VibratorManager manager = getSystemService(VibratorManager.class);
+            return manager == null ? null : manager.getDefaultVibrator();
+        }
+        return getSystemService(Vibrator.class);
+    }
+    /** Taps follow the phone's touch feedback setting. Breath cues are part of the session, so they do not. */
+    @SuppressWarnings("deprecation")
+    private static void play(Vibrator v, VibrationEffect effect, boolean tap) {
+        if (Build.VERSION.SDK_INT >= 33)
+            v.vibrate(effect, VibrationAttributes.createForUsage(
+                tap ? VibrationAttributes.USAGE_TOUCH : VibrationAttributes.USAGE_MEDIA));
+        else
+            v.vibrate(effect, new android.media.AudioAttributes.Builder().setUsage(tap
+                ? android.media.AudioAttributes.USAGE_ASSISTANCE_SONIFICATION
+                : android.media.AudioAttributes.USAGE_MEDIA).build());
+    }
+    private void stopVibration() {
+        try {
+            Vibrator v = vibrator();
+            if (v != null) v.cancel();
+        } catch (RuntimeException ignored) {
+            // Nothing to stop.
         }
     }
     private void hint(String message) {
@@ -327,6 +354,7 @@ public class MainActivity extends Activity {
     @Override protected void onPause() {
         foreground = false;
         frame.removeCallbacks(startTimeout);
+        stopVibration();
         stopMinute();
         if (w != null) {
             w.evaluateJavascript("window.pausePractice && window.pausePractice()", null);

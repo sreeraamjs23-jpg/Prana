@@ -1,20 +1,44 @@
-type Pulse = 'single' | 'double'
+type Strength = 'soft' | 'normal' | 'strong'
 
 interface Host extends Window {
-  Android?: { pulse(name: string): void }
+  Android?: { pulse(name: string): boolean | void }
   pausePractice?: () => void
   handleBack?: () => boolean
 }
 
-// Third-party pages and app content cannot supply arbitrary vibration lengths.
-export function pulse(host: Host, name: Pulse, strength: 'soft' | 'normal' | 'strong' = 'normal'): void {
-  if (name !== 'single' && name !== 'double') return
+// Vibration and silence in milliseconds. Android has its own richer patterns in Touch.java.
+const patterns = new Map([
+  ['inhale', [45, 90, 60, 90, 80]],
+  ['hold', [50, 110, 35]],
+  ['exhale', [80, 90, 60, 90, 45]],
+  ['pause', [45]],
+  ['step', [45]],
+  ['turn', [55, 110, 55]],
+  ['complete', [60, 130, 80]],
+  ['tap', [30]],
+])
+const scales = { soft: 0.6, normal: 1, strong: 1.6 }
+
+/**
+ * Plays a named pattern, or 'stop'. Callers cannot supply vibration lengths.
+ * Returns false when the device is known not to vibrate.
+ */
+export function pulse(host: Host, name: string, strength: Strength = 'normal', character?: string | null): boolean {
+  const pattern = patterns.get(name)
+  if (!pattern && name !== 'stop') return false
   try {
-    const scale = strength === 'soft' ? 0.5 : strength === 'strong' ? 2 : 1
-    if (host.Android) host.Android.pulse(name + (scale === 1 ? '' : '-' + strength))
-    else host.navigator.vibrate?.(name === 'double' ? [22 * scale, 60, 22 * scale] : [28 * scale])
+    if (host.Android) {
+      const breath = name === 'inhale' || name === 'exhale'
+      const who = breath && character && /^[a-z]+$/.test(character) ? ':' + character : ''
+      const level = pattern && (strength === 'soft' || strength === 'strong') ? '-' + strength : ''
+      return host.Android.pulse(name + who + level) !== false
+    }
+    if (!host.navigator.vibrate) return false
+    const scale = scales[strength] ?? 1
+    return host.navigator.vibrate(pattern ? pattern.map((ms, i) => (i % 2 ? ms : Math.round(ms * scale))) : 0) !== false
   } catch {
     // Haptics are optional. Never interrupt the session for a missing capability.
+    return false
   }
 }
 

@@ -6,7 +6,7 @@ function audible() {
 }
 function softTap(turn = false) {
   if (settings.haptic && !document.hidden && (window.Android?.soundAllowed?.() ?? true))
-    PranatmaFactory.pulse(window, turn ? 'double' : 'single', 'soft')
+    PranatmaFactory.pulse(window, turn ? 'turn' : 'tap', 'soft')
 }
 let signature
 function hush() {

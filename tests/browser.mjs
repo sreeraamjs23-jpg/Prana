@@ -107,7 +107,7 @@ test('Bloom starts offline, skips stale cues and resumes mid-phase without repea
   assert.deepEqual(check.phase, ['Exhale', '3'])
   assert.deepEqual(check.frozen, ['Paused', '3'])
   assert.deepEqual(check.wave, ['Exhale', '2', true])
-  assert.deepEqual(check.pulses, [[28], [22, 60, 22]])
+  assert.deepEqual(check.pulses, [[45, 90, 60, 90, 80], [80, 90, 60, 90, 45], 0])
 })
 
 test('WebView adapter pauses on focus loss and back, with a single completion after restore', async (t) => {
@@ -128,7 +128,7 @@ test('WebView adapter pauses on focus loss and back, with a single completion af
   })
   assert.equal(result.frozen, 'Paused')
   assert.equal(result.handled, true)
-  assert.deepEqual(result.pulses, ['single', 'double'])
+  assert.deepEqual(result.pulses, ['inhale:spark', 'exhale:spark', 'stop', 'complete'])
   assert.equal(result.log.length, 1)
   assert.equal(result.log[0].length, 80)
   await page.reload()
@@ -198,7 +198,7 @@ test('Bloom opens, turns and folds to the same ember across view switches and pa
     paused: true,
     distinct: 4,
     loop: true,
-    pulses: ['single', 'double', 'single'],
+    pulses: ['inhale:spark', 'exhale:spark', 'stop', 'inhale:spark'],
   })
 })
 test('system reduced motion holds Bloom still and uses stepwise progress', async (t) => {
@@ -341,7 +341,7 @@ test('audio and vibration use the same phase after a stall, missed turn during p
     }
   })
   assert.deepEqual(result, {
-    pulses: ['single', 'double', 'double'],
+    pulses: ['inhale:spark', 'exhale:spark', 'exhale:spark', 'stop'],
     tones: [
       [0, 392],
       [4000, 294],
@@ -389,7 +389,7 @@ test('isolated dropped frames keep full detail, sustained lag reduces work witho
       window.pulses,
     ]
   })
-  assert.deepEqual(result, [true, true, '2', [[28]]])
+  assert.deepEqual(result, [true, true, '2', [[45, 90, 60, 90, 80]]])
 })
 test('a failed Bloom surface keeps the session and switches to Classic', async (t) => {
   const page = await open(t)
@@ -771,7 +771,8 @@ test('explore opens after discovery, no hidden content, own pace and quiet time 
     window.frame(240000)
     return [dim, window.pulses, JSON.parse(localStorage.path)]
   })
-  assert.deepEqual(r.slice(0, 2), [true, []])
+  // The uncounted minute ends with one touch. Lights low stays silent.
+  assert.deepEqual(r.slice(0, 2), [true, [[60, 130, 80]]])
   assert.equal(r[2].active.length, 1)
   assert.equal(r[2].lessons.length, 0)
 })
@@ -1840,4 +1841,76 @@ test('settling and closing controls fit small, rotated and enlarged screens', as
     })
     assert.deepEqual(fits, [true, 'Rest', true, 'Warm your palms and cup your closed eyes.'], width + 'x' + height)
   }
+})
+
+test('each phase, set and finish has its own touch, silent in quiet practice and own pace', async (t) => {
+  for (const quiet of [false, true]) {
+    const p = await returning(t, { character: 'giant', quiet })
+    const r = await p.evaluate(() => {
+      window.Android = { pulse: (name) => { window.pulses.push(name) } }
+      const el = (id) => document.getElementById(id)
+      const play = (entry, steps) => {
+        el('allPractices').click()
+        document.querySelector('[data-entry=' + entry + ']').click()
+        el('beginPlan').click()
+        window.pulses = []
+        for (const ms of steps) window.frame(ms)
+        return window.pulses
+      }
+      const box = play('box', [5000, 4000, 4000, 4000])
+      el('letGo').click()
+      window.frame(4000)
+      const own = [...window.pulses]
+      el('adjust').click()
+      return { box, own }
+    })
+    assert.deepEqual(r.own, quiet ? [] : ['inhale:giant', 'hold', 'exhale:giant', 'pause', 'stop'])
+  }
+  const p = await returning(t, { character: 'giant' })
+  const lesson = await p.evaluate(() => {
+    window.Android = { pulse: (name) => { window.pulses.push(name) } }
+    document.getElementById('planDay').click()
+    document.getElementById('minute1').click()
+    document.getElementById('beginPlan').click()
+    window.frame(52000)
+    window.pulses = []
+    window.frame(1000)
+    window.frame(7000)
+    return window.pulses
+  })
+  assert.deepEqual(lesson, ['turn', 'complete'])
+})
+test('Test vibration plays the chosen strength, stops when closed and explains a phone that cannot vibrate', async (t) => {
+  const p = await returning(t, { character: 'vessel' })
+  await p.setViewportSize({ width: 320, height: 568 })
+  await p.evaluate(() => {
+    window.Android = { pulse: (name) => { window.pulses.push(name); return !window.blocked } }
+    document.getElementById('settings').click()
+    document.getElementById('soundPage').click()
+  })
+  await p.locator('#strength').selectOption('strong')
+  await p.evaluate(() => { window.pulses = [] })
+  await p.locator('#testHaptic').click()
+  await p.waitForFunction(() => window.pulses.includes('exhale:vessel-strong'), null, { polling: 50, timeout: 5000 })
+  assert.deepEqual(await p.evaluate(() => window.pulses.filter((name) => name !== 'stop')), ['inhale:vessel-strong', 'exhale:vessel-strong'])
+  const box = await p.locator('#testHaptic').boundingBox()
+  const panel = await p.locator('#sounds .panel').boundingBox()
+  assert.ok(box.x + box.width <= panel.x + panel.width && box.height >= 44)
+  const rest = await p.evaluate(async () => {
+    window.pulses = []
+    document.getElementById('testHaptic').click()
+    document.getElementById('dismiss').click()
+    await new Promise((r) => setTimeout(r, 1500))
+    const closed = window.pulses.slice(window.pulses.indexOf('inhale:vessel-strong'))
+    window.blocked = true
+    document.getElementById('settings').click()
+    document.getElementById('soundPage').click()
+    document.getElementById('testHaptic').click()
+    const said = document.getElementById('hapticNote').textContent
+    document.getElementById('haptic').click()
+    return [closed, said, document.getElementById('testHaptic').disabled]
+  })
+  assert.deepEqual(rest[0], ['inhale:vessel-strong', 'stop'])
+  assert.match(rest[1], /vibrat/i)
+  assert.equal(rest[2], true)
 })

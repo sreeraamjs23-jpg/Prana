@@ -2049,6 +2049,16 @@ body.inside:has(#practice:not([hidden])) #landscape:after {
 .scheduled .lower {
   gap: 8px;
 }
+#hapticRow {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+#hapticRow label {
+  margin-right: auto;
+}
+#testHaptic {
+  min-height: 48px;
+}
 #skipStep,
 #letGo {
   align-self: center;

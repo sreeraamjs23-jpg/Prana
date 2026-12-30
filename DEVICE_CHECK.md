@@ -26,7 +26,7 @@
 
 - Check the entry chime in normal, silent, vibrate-only and muted modes. Tap the splash. Check both character routes, Back, large text, a cutout and rotation.
 - Pin and resize Quick Breath. Check morning, midday and evening images and all four shortcuts. Set a time, expand a notification, use its practice action, then defer another once. Delivery is approximate. Toggle reminders off and confirm no repeat after restart.
-- From Explore check the five-second countdown, Skip settling in, Box and 4-7-8. Verify holds visually without attempting them. Tap Own pace during a hold and ensure all count and haptic cues stop. Check reduced motion and the eyes-closed option separately.
+- From Explore check the five-second countdown, Start now, Box and 4-7-8. Verify holds visually without attempting them. Tap Own pace during a hold and ensure all count and haptic cues stop. Check reduced motion and the eyes-closed option separately.
 - Preview an invitation. Verify only the character and path day appear. Cancel the chooser, save the PNG via Files and test the image, caption and URL in a compatible app with a test profile. Never send real history.
 
 ## 2 · Follow a real day
@@ -39,7 +39,7 @@
 ## 3 · Senses and interruptions
 
 - Try Amber, Rose, Violet, Lagoon and Jade at low and normal brightness in both themes. Check contrast, no clipped glow, no count jump when changing views, and stillness with reduced motion.
-- Preview all eight cues at low volume. Verify sound off and Quiet practice. Try vibration Off, Minimal, Medium and Maximum. Note whether the handset supports amplitude control. Check one pulse on inhale and two on exhale.
+- Preview all eight cues at low volume. Verify sound off and Quiet practice. Try vibration Off, Minimal, Medium and Maximum. Note whether the handset supports amplitude control. With eyes closed, check that the inhale builds, the exhale fades, a hold is a soft heartbeat and a pause is one low tick. Compare Settings → Sound → Test for two characters. Pause during a pattern and check it stops at once. Repeat on a budget phone without amplitude control.
 - Pause at a turn. Try screen lock, app switch, headphones disconnect, incoming call, the home widget and Back twice. Check that progress stays paused, no cues continue and resume is deliberate. End from dim mode. An abandoned session should earn no credit.
 - With TalkBack, large text and landscape, use the button equivalents for each gesture. Confirm the sheet title, source filter, colour names and selected feeling are announced. Check the square stop button stays reachable.
 

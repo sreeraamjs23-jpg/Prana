@@ -344,7 +344,7 @@
           </p>
         </div>
         <div id="sounds" hidden>
-          <label class="row"><span>Eyes closed<small>Progressive pulses and a cycle chime</small></span><input type="checkbox" id="eyes" /></label>
+          <label class="row"><span>Eyes closed<small>Extra touches through each breath and a cycle chime</small></span><input type="checkbox" id="eyes" /></label>
           <div class="panel">
             <label class="row"
               >Cue
@@ -365,13 +365,13 @@
             <label class="row"
               ><span>Stereo nostril cues<small>For Anulom Vilom with earphones</small></span
               ><input type="checkbox" id="pan" /></label
-            ><label class="row">Vibration<input type="checkbox" id="haptic" /></label
-            ><label class="row"
-              >Strength<select id="strength">
+            ><label class="row"><span>Vibration<small id="hapticNote" role="status"></small></span><input type="checkbox" id="haptic" /></label
+            ><div class="row" id="hapticRow"
+              ><label for="strength">Strength</label><select id="strength">
                 <option value="soft">Minimal</option>
                 <option value="normal">Medium</option>
-                <option value="strong">Maximum</option>
-              </select></label
+                <option value="strong">Maximum</option></select
+              ><button class="chip" id="testHaptic" aria-label="Test vibration">Test</button></div
             >
           </div>
         </div>

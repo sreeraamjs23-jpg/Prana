@@ -139,11 +139,21 @@ function silence() {
   master.gain.setTargetAtTime(0, context.currentTime, 0.012)
   master = null
 }
+let feeling = false
+let echo
+function feel(name, strength = settings.strength) {
+  if (!settings.haptic) return true
+  feeling = true
+  return PranatmaFactory.pulse(window, name, strength, session?.trial?.id || pathChoice.character)
+}
+function still() {
+  clearTimeout(echo)
+  if (feeling) PranatmaFactory.pulse(window, 'stop')
+  feeling = false
+}
 function cue(step, seconds, preview = false) {
   if (session?.entry && plan.silent) return
-  if (!preview && settings.haptic) {
-    PranatmaFactory.pulse(window, step.kind === 2 ? 'double' : 'single', settings.strength)
-  }
+  if (!preview) feel(['inhale', 'hold', 'exhale', 'pause'][step.kind])
   if (!audible() || seconds < 0.1) return
   try {
     context ??= new AudioContext()
@@ -235,7 +245,7 @@ function refreshSettings() {
   $('reduce').disabled = reducedQuery.matches
   $('reduce').checked = reduced()
   $('strength').value = settings.strength
-  $('strength').disabled = !settings.haptic
+  $('strength').disabled = $('testHaptic').disabled = !settings.haptic
   $('bloom').style.filter = colours[settings.tone]
   $('colourButton').firstElementChild.style.filter = $('bloom').style.filter
   $('colourButton').setAttribute('aria-label', 'Bloom colour and display settings · ' + settings.tone)
@@ -313,8 +323,18 @@ showColours()
 $('strength').onchange = () => {
   settings.strength = $('strength').value
   refreshSettings()
-  if (settings.haptic) PranatmaFactory.pulse(window, 'single', settings.strength)
+  testVibration()
 }
+function testVibration() {
+  still()
+  if (!settings.haptic) return
+  const works = feel('inhale')
+  content('hapticNote', works ? '' : 'This device can’t vibrate right now')
+  if (!works) return
+  echo = setTimeout(() => feel('exhale'), 1100)
+}
+$('testHaptic').onclick = testVibration
+sheet.addEventListener('close', still)
 $('volume').onchange = () => cue({ kind: 0 }, 1, true)
 if (reducedQuery.addEventListener) reducedQuery.addEventListener('change', refreshSettings)
 else reducedQuery.addListener(refreshSettings)
@@ -676,6 +696,7 @@ function end() {
   cancelGesture()
   cancelAnimationFrame(frameId)
   hush()
+  still()
   if (session?.trial || session?.entry) plan = buildPlan(config)
   session = null
   silence()
@@ -683,8 +704,9 @@ function end() {
   updateControls()
   render()
 }
-function finish() {
+function finish(leaving = false) {
   if (!session) return
+  const quiet = leaving || session.free || session.own || plan.silent || document.hidden
   const { trial, free, entry, receipt } = session
   const record = {
     id: trial || session.natural ? -1 : config.id,
@@ -721,6 +743,10 @@ function finish() {
   showColours()
   historyLog.unshift(record)
   historySaved = save('sessions', historyLog)
+  if (!quiet) {
+    feel('complete')
+    feeling = false
+  }
   end()
   if (trial) return journey.completed(pathChoice.lessons.length > prior)
   if (entry) return trail.finish(entry, prior, record.length)
@@ -781,8 +807,9 @@ function start(trial = null, free = !pathChoice.paced, entry = null) {
 function pause() {
   if (!session || session.timer.paused) return
   hush()
+  still()
   session.timer.pause(performance.now())
-  if (!session.free && session.timer.elapsed / 1000 >= plan.duration) return finish()
+  if (!session.free && session.timer.elapsed / 1000 >= plan.duration) return finish(true)
   // A turn that happened before pause must not be replayed on resume.
   session.index = position(plan, session.timer.elapsed / 1000)
   cancelAnimationFrame(frameId)
@@ -844,6 +871,7 @@ function tick(now) {
     const step = plan.phases[index]
     if (step.kind === 4 || session.own) {
       silence()
+      if (step.cue === 'Rest' && !session.own && !plan.silent) feel('turn')
       const edge = step.cue === 'Settle' || index === plan.phases.length - 1
       if (settings.bell && edge && session.entry && !session.own && !plan.silent && elapsed - step.start < .25) shimmer('bell')
       else if (settings.eyes && !session.own && !plan.silent && step.cycle && elapsed - step.start < .25) shimmer('turn')
@@ -857,7 +885,7 @@ function tick(now) {
     if (!turning && settings.haptic && beat && beat !== session.beat && delta < 180 &&
         (current.kind === 0 || current.kind === 2)) {
       const rise = current.kind === 0 ? beat : 3 - beat
-      PranatmaFactory.pulse(window,'single',rise === 1 ? 'soft' : settings.strength)
+      feel('step', rise === 1 ? 'soft' : settings.strength)
     }
     session.beat = beat
   }

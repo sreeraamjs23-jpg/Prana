@@ -537,6 +537,7 @@ const trail = (() => {
       if (!session || session.trial || performance.now() < session.guard) return
       session.own = true
       hush()
+      still()
       silence()
       updateControls()
       render()

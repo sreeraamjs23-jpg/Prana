@@ -181,7 +181,7 @@ const journey = (() => {
     if (marking !== null) return
     marking = kind
     marker.begin(performance.now())
-    if (settings.haptic) PranatmaFactory.pulse(window, 'single', settings.strength)
+    if (settings.haptic) PranatmaFactory.pulse(window, 'step', settings.strength)
     $('ember').classList.add('kindled')
     $('emberReport').textContent = 'Breathe out gently. Let the next breath come on its own.'
     $('mark').textContent = kind === 'tap' ? 'Tap to finish' : 'Release when ready'
@@ -190,7 +190,7 @@ const journey = (() => {
     if (marking !== kind) return
     const seconds = marker.finish(performance.now())
     interrupt()
-    if (settings.haptic) PranatmaFactory.pulse(window, 'single', settings.strength)
+    if (settings.haptic) PranatmaFactory.pulse(window, 'step', settings.strength)
     if (seconds !== null) {
       $('emberReport').textContent =
         'You marked ' + seconds.toFixed(1) + ' seconds. Let the next breath come naturally.'

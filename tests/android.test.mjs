@@ -1,6 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { characters } from '../app/discovery.mts'
 
 const read = (file) => readFileSync(file, 'utf8')
 
@@ -20,7 +24,7 @@ test('Android bridge exposes bounded pulse and routine methods and blocks extern
   assert.match(src, /FLAG_GRANT_READ_URI_PERMISSION/)
   assert.match(read("app/src/main/AndroidManifest.xml"), /CardProvider[\s\S]*android:exported="false"[\s\S]*android:grantUriPermissions="true"/)
   assert.match(read("app/src/main/java/com/pranatma/app/CardProvider.java"), /MODE_READ_ONLY/)
-  assert.match(src, /void pulse\(String/)
+  assert.match(src, /boolean pulse\(String/)
   assert.doesNotMatch(src, /JSONArray/)
   assert.match(src, /setAllowFileAccess\(false\)/)
   assert.match(src, /setAllowContentAccess\(false\)/)
@@ -123,4 +127,65 @@ test('startup requires player acknowledgement and a drawn frame or offers native
   assert.match(src, /if \(recovering\).*LAYER_TYPE_SOFTWARE/)
   assert.match(src, /onPause\(\)[\s\S]*?stopMinute\(\)/)
   assert.doesNotMatch(src, /clearData\(|clearCache\(|deleteAllData\(/)
+})
+
+// Runs the real Java patterns, which use no Android classes.
+function touch(names) {
+  const dir = mkdtempSync(join(tmpdir(), 'touch-'))
+  try {
+    writeFileSync(join(dir, 'Print.java'), `package com.pranatma.app;
+public class Print { public static void main(String[] names) {
+  for (String name : names) for (boolean control : new boolean[]{false, true}) {
+    Touch t = Touch.of(name, control);
+    System.out.println(t == null ? "null" : "[" + java.util.Arrays.toString(t.timings) + "," + java.util.Arrays.toString(t.levels) + "]");
+  } } }`)
+    execFileSync('javac', ['-d', dir, resolve('app/src/main/java/com/pranatma/app/Touch.java'), join(dir, 'Print.java')])
+    const lines = execFileSync('java', ['-cp', dir, 'com.pranatma.app.Print', ...names], { encoding: 'utf8' }).trim().split('\n').map((x) => JSON.parse(x))
+    return names.map((name, i) => ({ name, motor: lines[i * 2], fine: lines[i * 2 + 1] }))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+const felt = ([timings, levels]) => timings.filter((_, i) => levels[i] > 0)
+test('vibration patterns are bounded, swell on the inhale, fade on the exhale and differ by character', () => {
+  const ids = characters.map((c) => c.id)
+  const breaths = ['inhale', 'exhale'].flatMap((n) => [n, ...ids.map((id) => n + ':' + id)])
+  const names = [...breaths, 'hold', 'pause', 'step', 'turn', 'complete', 'tap'].flatMap((n) => [n + '-soft', n, n + '-strong'])
+  const all = touch(names)
+  for (const { name, motor, fine } of all)
+    for (const [timings, levels] of [motor, fine]) {
+      assert.equal(timings.length, levels.length)
+      assert.ok(timings.every((n) => n >= 0) && levels.every((n) => n >= 0 && n <= 255), name)
+      assert.ok(timings.reduce((a, b) => a + b, 0) <= 1000, name + ' is short enough to end inside a breath')
+      assert.ok(felt([timings, levels]).length > 0)
+    }
+  const get = (name) => all.find((x) => x.name === name)
+  for (const name of breaths) {
+    const { motor, fine } = get(name)
+    const lengths = felt(motor)
+    const levels = fine[1].filter(Boolean)
+    const ordered = (list) => list.every((n, i) => !i || (name.startsWith('inhale') ? n >= list[i - 1] : n <= list[i - 1]))
+    assert.ok(ordered(lengths) && ordered(levels), name)
+    assert.ok(Math.min(...lengths) >= 45 && Math.max(...lengths) <= 80, name + lengths)
+    assert.ok(new Set(levels).size >= 3)
+    const strong = felt(get(name + '-strong').motor)
+    assert.ok(Math.min(...strong) >= 70 && Math.max(...strong) <= 130, name + strong)
+    assert.ok(Math.max(...get(name + '-soft').fine[1]) < Math.max(...levels))
+    assert.ok(Math.max(...levels) < Math.max(...get(name + '-strong').fine[1]))
+  }
+  for (const kind of ['motor', 'fine'])
+    for (const phase of ['inhale', 'exhale'])
+      assert.equal(new Set(ids.map((id) => JSON.stringify(get(phase + ':' + id)[kind]))).size, ids.length)
+  assert.notDeepEqual(get('turn').motor, get('complete').motor)
+})
+test('unknown vibration names, characters and timings are refused', () => {
+  const bad = ['single', 'inhale:', 'inhale:robot', 'hold:spark', 'inhale-loud', 'inhale-soft-strong', '[9999]', 'INHALE', 'inhale\n', 'stop']
+  for (const { name, motor, fine } of touch(bad)) assert.deepEqual([motor, fine], [null, null], name)
+})
+test('vibration uses current Android services, stops with the activity and never throws', () => {
+  const src = read('app/src/main/java/com/pranatma/app/MainActivity.java')
+  assert.match(src, /SDK_INT >= 31[\s\S]{0,120}VibratorManager/)
+  assert.match(src, /hasAmplitudeControl\(\)/)
+  assert.match(src, /catch \(RuntimeException/)
+  assert.match(src.slice(src.indexOf('void onPause')), /^[\s\S]{0,300}stopVibration\(\)/)
 })
