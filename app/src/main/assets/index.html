@@ -380,6 +380,7 @@
         </div>
         <div id="comfort">
           <button id="pathCard" class="preset panel"></button>
+          <div class="panel"><div class="row"><span>Recommended setup<small id="adviceNote" role="status"></small></span><button class="chip" id="advise">Use it</button></div></div>
           <div class="panel">
             <label class="row"
               ><span>Follow easy counts<small>Leave off to breathe at your own pace.</small></span
@@ -406,24 +407,25 @@
               >Volume<input id="volume" type="range" min="0" max="100" aria-label="Volume"
             /></label>
             <div class="row"><span>Hear it breathe<small id="soundNote" role="status">One slow breath with these choices</small></span><button class="chip" id="hearSound">Listen</button></div>
+            <label class="row"><span>Background<small>Swells with each breath</small></span><select id="bed"></select></label>
+            <label class="row"><span>Voice<small id="voiceNote"></small></span><select id="voice"></select></label>
+            <label class="row"><span>Vibration<small id="hapticNote" role="status"></small></span><input type="checkbox" id="haptic" /></label
+            ><div class="row" id="hapticRow"
+              ><label for="strength">Strength</label><select id="strength">
+                <option value="soft">Minimal</option>
+                <option value="normal">Medium</option>
+                <option value="strong">Maximum</option></select
+              ><button class="chip" id="testHaptic" aria-label="Test vibration">Test</button></div
+            >
           </div>
-          <h2>Background</h2>
+          <details class="tweaks"><summary>More sound options</summary>
           <div class="panel">
-            <label class="row"><span>Sound<small>Swells with each breath</small></span><select id="bed"></select></label>
             <label class="row">Blend with<select id="blend"></select></label>
-            <label class="row">Level<input id="depth" type="range" min="0" max="100" aria-label="Background level" /></label>
-          </div>
-          <h2>Voice</h2>
-          <div class="panel">
-            <label class="row"><span>Guide<small id="voiceNote"></small></span><select id="voice"></select></label>
+            <label class="row">Background level<input id="depth" type="range" min="0" max="100" aria-label="Background level" /></label>
             <label class="row">Words<select id="tradition"></select></label>
             <label class="row"><span>Om to begin and end<small>In place of the bowl</small></span><input type="checkbox" id="om" /></label>
-          </div>
-          <h2>Breath</h2>
-          <label class="row"><span>Eyes closed<small>Extra touches through each breath and a cycle chime</small></span><input type="checkbox" id="eyes" /></label>
-          <div class="panel">
             <label class="row"
-              >Cue
+              >Breath cue
               <select id="sound">
                 <option>Singing bowls</option>
                 <option value="Sine">Warm tone</option>
@@ -437,18 +439,12 @@
                 <option value="Silent">No cue</option>
               </select></label
             >
+            <label class="row"><span>Eyes closed<small>Extra touches through each breath and a cycle chime</small></span><input type="checkbox" id="eyes" /></label>
             <label class="row"
               ><span>Stereo nostril cues<small>For Anulom Vilom with earphones</small></span
               ><input type="checkbox" id="pan" /></label
-            ><label class="row"><span>Vibration<small id="hapticNote" role="status"></small></span><input type="checkbox" id="haptic" /></label
-            ><div class="row" id="hapticRow"
-              ><label for="strength">Strength</label><select id="strength">
-                <option value="soft">Minimal</option>
-                <option value="normal">Medium</option>
-                <option value="strong">Maximum</option></select
-              ><button class="chip" id="testHaptic" aria-label="Test vibration">Test</button></div
             >
-          </div>
+          </div></details>
           <button class="link" id="soundCredits">Audio credits</button>
         </div>
         <div id="display" hidden>

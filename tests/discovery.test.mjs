@@ -6,15 +6,17 @@ test('all combinations of the four prompts, skips, overrides and quiet choice', 
   assert.deepEqual(
     characters.map((c) => [c.id, c.name, c.title, c.counts.join(), c.deeper.join()]),
     [
-      ['spark', 'Agni', 'The Flame', '3,6', '3,2,6,0'],
+      ['spark', 'Agni', 'The Night Fire', '3,6', '3,2,6,0'],
       ['giant', 'Sūrya', 'The Dawn', '4,4', '4,2,4,0'],
-      ['alchemist', 'Ekāgra', 'The Weaver', '3,3', '4,4,4,4'],
+      ['alchemist', 'Ekāgra', 'The Weaver', '4.5,4.5', '4,4,4,4'],
       ['sentinel', 'Śānti', 'The Bell', '4,6', '3,3,6,0'],
       ['architect', 'Dhairya', 'The Pillar', '5.5,5.5', '4,4,4,0'],
       ['vessel', 'Ojas', 'The Vessel', '5,7', '4,7,8,0'],
     ],
   )
   for (const key of ['counts', 'deeper', 'practice', 'color']) assert.equal(new Set(characters.map((c) => String(c[key]))).size, 6, key)
+  // A feeling settles the open wishes only: energy, steady and let go.
+  const leaning = { 3: [3, 5, 2, 3], 4: [4, 1, 4, 4], 5: [3, 1, 2, 5] }
   for (let first = -1; first < 4; first++)
     for (let goal = -1; goal < 6; goal++)
       for (let duration = -1; duration < 4; duration++)
@@ -22,7 +24,7 @@ test('all combinations of the four prompts, skips, overrides and quiet choice', 
           for (let manual = -1; manual < 6; manual++)
             for (const quiet of [false, true]) {
               const s = suggest([first, goal, duration, pace], manual, quiet)
-              const index = manual >= 0 ? manual : goal >= 0 ? goal : first
+              const index = manual >= 0 ? manual : goal >= 0 ? (leaning[goal]?.[first] ?? goal) : first
               assert.equal(s.character, characters[index]?.id ?? null)
               assert.equal(s.minutes, [1, 5, 12, 20][duration] ?? 1)
               assert.equal(s.paced, pace === 0)
@@ -57,7 +59,7 @@ test('restoration allows only known values, never answers or breath samples', ()
       version: 1,
       character: null,
       minutes: 1,
-      paced: false,
+      paced: true,
       quiet: false,
       anchor: null,
       spark: null,

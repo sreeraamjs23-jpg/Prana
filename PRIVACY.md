@@ -1,6 +1,6 @@
 # Prāṇātma · privacy and safety
 
-This notice covers the 2.1.0 Android test build, local HTML build and public website.
+This notice covers the 2.2.0 Android test build, local HTML build and public website.
 
 ## What stays on the device
 
@@ -17,6 +17,10 @@ Optional reflections are stored with each session. Reminder times are saved loca
 - On Android 9 and later the file goes to the private backup of your Google account only when your phone can encrypt it with your screen lock. Google runs this service under its own terms. Prāṇātma cannot see the backup. It can also travel directly to a new phone during Android’s setup. Android 8 is left out because it cannot lock backups this way.
 - It returns by itself when the app is installed again on a phone using the same account. Settings → Keep my progress → Phone backup switches it off. After that, or after a reset, the next backup is empty. You can also remove backups in Android or Google Drive settings.
 - Save a locked copy writes a file only where you choose. It is encrypted on your phone with your password (AES-256, with PBKDF2 to slow down guessing). The password is never stored, so a forgotten one cannot be recovered. Opening a copy shows what is inside before it replaces anything.
+
+## Buying the paths
+
+One payment opens every path for life. Google Play handles the payment and the receipt under its own terms. The app asks the Play Store app on your phone whether your Google account owns the paths, and keeps that yes or no and nothing else. It asks only when you open the paths or the offer. Prāṇātma never sees your name, card or email in the app, and still has no internet permission. Google gives the publisher an order record, as it does for every app. Restore my purchase brings the paths back on a new phone. Erasing local data does not remove a purchase.
 
 ## Breathing together
 

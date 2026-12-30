@@ -19,7 +19,7 @@ test('Android build uses generated web assets, same CLI and CI project', () => {
 
 test('Android bridge exposes bounded pulse and routine methods and blocks external navigation', () => {
   const src = read('app/src/main/java/com/pranatma/app/MainActivity.java')
-  assert.equal(src.match(/@JavascriptInterface/g)?.length, 20)
+  assert.equal(src.match(/@JavascriptInterface/g)?.length, 21)
   assert.match(src, /void saveHistory[\s\S]*?length\(\) > 6000000/)
   assert.match(src, /private void writeHistory[\s\S]*?"content"\.equals\(target\.getScheme\(\)\)/)
   assert.match(src, /Intent.ACTION_SEND[\s\S]*Intent.EXTRA_STREAM[\s\S]*Intent.EXTRA_TEXT/)
@@ -39,8 +39,24 @@ test('Android bridge exposes bounded pulse and routine methods and blocks extern
   assert.deepEqual(
     [...manifest.matchAll(/uses-permission android:name="([^"]+)"/g)].map((m) => m[1]),
     ['android.permission.VIBRATE', 'android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED',
-      'android.permission.WAKE_LOCK', 'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK'],
+      'android.permission.WAKE_LOCK', 'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK', 'com.android.vending.BILLING'],
   )
+  for (const name of ['INTERNET', 'ACCESS_NETWORK_STATE']) assert.match(manifest, new RegExp('uses-permission tools:node="remove" android:name="android.permission.' + name + '"'))
+})
+
+test('one purchase, once: Google Play keeps the record, and an unclear answer never takes the paths away', () => {
+  const shop = read('app/src/main/java/com/pranatma/app/Shop.java')
+  assert.match(shop, /LIFETIME = "lifetime_paths"/)
+  assert.doesNotMatch(shop, /ProductType\.SUBS|consumeAsync|https?:/)
+  assert.match(shop, /acknowledgePurchase\(/)
+  assert.match(shop, /PurchaseState\.PENDING\) waiting = true/)
+  assert.match(shop, /getResponseCode\(\) != BillingResponseCode\.OK\) \{ say\("offline"\); return; \}\s*String note = settle\(purchases, true\)/)
+  assert.match(shop, /if \(mine \|\| complete\) kept\.edit\(\)\.putBoolean\("owned", mine\)/)
+  // Only a debuggable build may open the paths without Google Play.
+  assert.match(shop, /FLAG_DEBUGGABLE\) != 0\) \{\s*if \("buy"/)
+  assert.equal(shop.match(/putBoolean\("owned"/g).length, 3)
+  const gradle = read('app/build.gradle')
+  assert.match(gradle, /exclude group: 'com\.google\.android\.datatransport'/)
 })
 
 test('new and legacy Back handlers coexist, and only the progress copy joins an Android backup', () => {

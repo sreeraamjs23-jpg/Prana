@@ -638,7 +638,8 @@ test('discovery gives a reason, three real cycles, a single Spark and one check-
   assert.match(result.done, /Spark/)
   assert.equal(result.history[0].feeling, 'Calmer')
   assert.ok(result.path.spark)
-  assert.equal(result.path.minutes, 5)
+  assert.equal(result.path.minutes, 1)
+  assert.deepEqual(result.path.lessons, [], 'three breaths light the Spark, and day 1 stays ahead')
   assert.equal(result.history.length, 1)
   assert.equal(result.history[0].length, 27)
   assert.equal(result.history[0].character, 'spark')
@@ -741,11 +742,11 @@ test('discovery every intention reaches its own three-breath duration without ch
         click('retake')
       }
       click('find')
-      document.querySelector('[data-answer]').click()
+      document.querySelectorAll('[data-answer]')[i === 5 ? 3 : 0].click()
       document.querySelectorAll('[data-goal]')[i].click()
       window.frame(700)
       click('trial')
-      window.frame([27000, 24000, 18000, 30000, 33000, 36000][i] - 1)
+      window.frame([27000, 24000, 27000, 30000, 33000, 36000][i] - 1)
       if (document.getElementById('discovery').open) throw Error('trial ended early')
       window.frame(1)
       results.push([JSON.parse(localStorage.sessions)[0].character, localStorage.rhythm === rhythm])
@@ -909,8 +910,9 @@ test('path stages and finished constellation support a deliberate repeat without
   })
   assert.match(await p.locator('#today').textContent(), /Constellation/)
   await p.evaluate(() => {
-    document.getElementById('repeatPath').click()
-    document.getElementById('confirmRepeat').click()
+    document.getElementById('nextPath').click()
+    document.querySelector('[data-way="first"]').click()
+    document.getElementById('walk').click()
   })
   const state = await p.evaluate(() => JSON.parse(localStorage.path))
   assert.equal(state.lessons.length, 0)
@@ -1284,8 +1286,8 @@ test('compact reveal keeps the trial in reach and the weekly plan optional, with
       !!el('previewWeeks'),
     ]
     el('trial').click()
-    window.frame(24000)
-    out.push(!!el('keepPace'), !!el('stopHere'))
+    window.frame(27000)
+    out.push(!!el('beginDay') && !!el('keepPace'), !!el('stopHere'))
     return out
   })
   assert.deepEqual(r, [true, true, true, false])
@@ -1897,7 +1899,7 @@ test('shield shelf rewards each course day, keeps the trophy across repeats and 
   assert.doesNotMatch(await p.locator('#details').innerText(),/private thought/)
   assert.match(await p.locator('#postcard').getAttribute('alt'),/21 days complete/)
   await p.evaluate(()=>{
-    for(const id of ['dismiss','repeatPath','confirmRepeat','showMap','showShelf']) document.getElementById(id).click()
+    for(const at of ['#dismiss','#nextPath','[data-way="first"]','#walk','#showMap','#showShelf']) document.querySelector(at).click()
   })
   assert.equal(await p.locator('[data-shield]:enabled').count(),21)
   await p.locator('[data-shield="7"]').dispatchEvent('click')
@@ -2165,7 +2167,7 @@ test('Test vibration plays the chosen strength, stops when closed and explains a
   await p.waitForFunction(() => window.pulses.includes('exhale:vessel-strong'), null, { polling: 50, timeout: 5000 })
   assert.deepEqual(await p.evaluate(() => window.pulses.filter((name) => name !== 'stop')), ['inhale:vessel-strong', 'exhale:vessel-strong'])
   const box = await p.locator('#testHaptic').boundingBox()
-  const panel = await p.locator('#sounds .panel:last-of-type').boundingBox()
+  const panel = await p.locator('#sounds .panel:has(#testHaptic)').boundingBox()
   assert.ok(box.x + box.width <= panel.x + panel.width && box.height >= 44)
   const rest = await p.evaluate(async () => {
     window.pulses = []
@@ -2768,7 +2770,7 @@ test('discovery shows each new name, its meaning and its own counts, and says th
   await p.evaluate(() => document.getElementById('browse').click())
   const cards = await p.locator('[data-character]').allInnerTexts()
   assert.equal(new Set(cards.map((c) => c.match(/[\d.]+ · [\d.]+/)?.[0])).size, 6)
-  assert.match(cards[0], /Agni\s+The Flame/)
+  assert.match(cards[0], /Agni\s+The Night Fire/)
   await p.evaluate(() => { document.querySelector('[data-character="0"]').click(); document.getElementById('previewWeeks').click() })
   assert.match(await p.locator('#details').innerText(), /fire/i)
   assert.match(await p.locator('#details').innerText(), /original to Prāṇātma/)
@@ -2786,9 +2788,10 @@ test('a repeated path breathes a little longer, and the first rhythm stays one t
   const r = await p.evaluate(() => {
     const el = (id) => document.getElementById(id)
     const out = []
-    el('repeatPath').click()
+    el('nextPath').click()
+    document.querySelector('[data-way="first"]').click()
     out.push(el('details').textContent.includes('3.5 · 7'))
-    el('confirmRepeat').click()
+    el('walk').click()
     const path = JSON.parse(localStorage.path)
     out.push(path.completed.map((c) => [c.cycle, c.character]), document.querySelector('.path-image .eyebrow').textContent)
     el('planOptions').click()
@@ -3007,8 +3010,8 @@ test('the background follows a session: it starts, opens and settles, and stops 
     await wait(900)
     // The loop is made in small pieces, so a slow machine may need longer.
     for (let i = 0; i < 80 && !window.deck.loops; i++) await wait(100)
-    // The thought before the first breath changes with the date.
-    out.push([bed.playing(), window.deck.loops, window.deck.clips.map((f) => f.replace(/calm_\d/, 'calm'))])
+    // Every day of a path opens with its own line.
+    out.push([bed.playing(), window.deck.loops, window.deck.clips.slice(0, 2)])
     window.deck.gains.length = 0
     window.frame(5100)
     const opens = window.deck.gains.includes(1)
@@ -3026,7 +3029,7 @@ test('the background follows a session: it starts, opens and settles, and stops 
     el('adjust').click()
     return out
   })
-  assert.deepEqual(r, [[true, 1, ['sounds/bowl.opus', 'voice/calm.opus']], [true, true], [false, 1], true, false, true])
+  assert.deepEqual(r, [[true, 1, ['sounds/bowl.opus', 'voice/spark_2.opus']], [true, true], [false, 1], true, false, true])
 })
 test('sound choices are three calm layers, survive a restart and never play in quiet practice', async (t) => {
   const p = await returning(t, undefined, deck)
@@ -3057,7 +3060,7 @@ test('sound choices are three calm layers, survive a restart and never play in q
   assert.deepEqual([saved.bed, saved.voice, saved.tradition, saved.sound, saved.om], ['tanpura', 'every', 'yogic', 'Silent', true])
   await p.addInitScript(() => localStorage.setItem('preferences', JSON.stringify({ bed: 'constructor', voice: 7, tradition: '<b>', depth: 400 })))
   await p.reload()
-  assert.deepEqual(await p.evaluate(() => [settings.bed, settings.voice, settings.tradition, settings.depth]), ['tanpura', 'fade', 'calm', 55])
+  assert.deepEqual(await p.evaluate(() => [settings.bed, settings.voice, settings.tradition, settings.depth]), ['auto', 'fade', 'calm', 55])
 })
 test('the phone receives the background, its breathing and only recordings that exist', async (t) => {
   const p = await returning(t, undefined, handset)
@@ -3068,8 +3071,8 @@ test('the phone receives the background, its breathing and only recordings that 
   })
   assert.equal(lines.filter(([, k]) => k === 'd').length, 1)
   const clips = [...new Set(lines.filter(([, k]) => k === 'v').map(([, , v]) => v))]
-  // One thought, then the voice guides two rounds, then steps back.
-  assert.deepEqual(clips.filter((f) => f.startsWith('voice/')).map((f) => f.replace(/calm_\d/, 'calm')).sort(), ['voice/calm.opus,1', 'voice/exhale_1.opus,1', 'voice/exhale_2.opus,1', 'voice/inhale_1.opus,1', 'voice/inhale_2.opus,1'])
+  // The day’s own line, two guided rounds, a word that the voice steps back, and one before the last breath.
+  assert.deepEqual(clips.filter((f) => f.startsWith('voice/')).sort(), ['exhale_1', 'exhale_2', 'fade_1', 'inhale_1', 'inhale_2', 'last_1', 'spark_2'].map((f) => 'voice/' + f + '.opus,1'))
   const own = await p.evaluate(() => {
     session.entry = { ...session.entry, day: 1, character: 'vessel' }
     return firstThought().clip
@@ -3243,7 +3246,8 @@ test('an invite brings two phones to the same breath, and a late friend joins at
   assert.equal((await now(host))[3], 'null')
   for (const p of [host, guest]) await p.evaluate(() => window.frame(300000))
   const [a, b] = [await host.evaluate(() => JSON.parse(localStorage.sessions)[0]), await guest.evaluate(() => JSON.parse(localStorage.sessions)[0])]
-  assert.deepEqual([a.practice, a.length], ['resonance', 300])
+  // The start is read from the real clock, so it can land a millisecond late.
+  assert.deepEqual([a.practice, Math.round(a.length)], ['resonance', 300])
   assert.ok(Math.abs(b.length - 230) < 2 && b.breaths < a.breaths, JSON.stringify([a, b]))
 })
 test('an invite that is nearly over is refused, a chosen time waits, and declining forgets it', async (t) => {
@@ -3310,4 +3314,118 @@ test('the host greets a return, an empty shelf, a finished practice and the cup,
   assert.match((await lines(done)).join(), /You came back for all twenty-one/)
   await done.evaluate(() => { sheet.close(); shelf.reveal(5) })
   assert.deepEqual(await lines(done), [])
+})
+
+const store = () => {
+  window.asked = []
+  window.Android = {
+    pulse: () => {},
+    shop(action) {
+      if (action !== 'owned') window.asked.push(action)
+      if (action === 'buy') window.bought = true
+      if (action !== 'owned') setTimeout(() => window.shopNews(!!window.bought, '₹299.00', action === 'restore' && !window.bought ? 'empty' : ''), 0)
+      return !!window.bought
+    },
+  }
+}
+test('a path starts free, asks once its free days are walked, and opens for good with one payment', async (t) => {
+  const p = await returning(t, { character: 'giant', lessons: week, active: week, advanced: week, version: 3, paced: true })
+  await p.evaluate(store)
+  const click = (at) => p.evaluate((at) => document.querySelector(at).click(), at)
+  const path = () => p.evaluate(() => JSON.parse(localStorage.path))
+  await click('#showMap')
+  await click('#allPaths')
+  assert.equal(await p.locator('[data-way]').count(), 4)
+  assert.match(await p.locator('[data-way="sleep"]').innerText(), /First 3 days free/)
+  await click('[data-way="sleep"]')
+  assert.match(await p.locator('#details').innerText(), /first 3 days are free/)
+  await click('#walk')
+  assert.deepEqual([(await path()).path, (await path()).lessons, (await path()).kept.first.length], ['sleep', [], 7])
+  await p.evaluate((days) => {
+    localStorage.path = JSON.stringify({ ...JSON.parse(localStorage.path), lessons: days.slice(0, 3) })
+  }, week)
+  await p.reload()
+  await p.evaluate(store)
+  await click('#planDay')
+  const offer = await p.locator('#details').innerText()
+  assert.match(offer, /free days of Sleep/)
+  assert.match(offer, /No subscription\. Nothing renews/)
+  assert.doesNotMatch(offer, /today only|hurry|limited|last chance|% off|expires/i)
+  assert.equal(await p.evaluate(() => !!session), false)
+  await p.waitForFunction(() => document.getElementById('buyLife').textContent.includes('₹299.00'), null, { polling: 50, timeout: 5000 })
+  await click('#restoreLife')
+  await p.waitForFunction(() => /No purchase found/.test(document.getElementById('shopNote').textContent), null, { polling: 50, timeout: 5000 })
+  await click('#notNow')
+  // Saying no keeps everything: the first path is still where it was.
+  await click('#showMap')
+  await click('#allPaths')
+  await click('[data-way="first"]')
+  assert.match(await p.locator('#walk').innerText(), /Continue from day 8/)
+  await click('#dismiss')
+  await click('#showToday')
+  await click('#planDay')
+  await p.waitForFunction(() => !document.getElementById('buyLife').disabled, null, { polling: 50, timeout: 5000 })
+  await click('#buyLife')
+  await p.waitForFunction(() => !document.getElementById('sheet')?.open && !document.getElementById('buyLife')?.offsetParent, null, { polling: 50, timeout: 5000 })
+  await click('#planDay')
+  assert.equal(await p.evaluate(() => session?.entry?.path), 'sleep')
+  assert.deepEqual(await p.evaluate(() => window.asked.filter((a) => a === 'buy')), ['buy'])
+})
+test('without Google Play every free path still works and the offer says where to buy', async (t) => {
+  const p = await returning(t, { character: 'giant', version: 3, path: 'focus', paced: true, lessons: week.slice(0, 3), active: week, advanced: week })
+  await p.evaluate(() => document.getElementById('planDay').click())
+  assert.equal(await p.locator('#buyLife').isDisabled(), true)
+  assert.match(await p.locator('#shopNote').innerText(), /Android app/)
+})
+test('the first breath can be felt before any question, and it sets the starting pace', async (t) => {
+  const p = await open(t, { fresh: true })
+  assert.match(await p.locator('#discovery').innerText(), /No account/)
+  await p.evaluate(async () => {
+    const ember = document.getElementById('ember')
+    const hold = (type) => ember.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, isPrimary: true }))
+    hold('pointerdown')
+    window.frame(3000)
+    hold('pointerup')
+  })
+  assert.equal(await p.evaluate(() => document.getElementById('discovery').open), true)
+  assert.equal(await p.evaluate(() => localStorage.sessions ? JSON.parse(localStorage.sessions).length : 0), 0)
+})
+test('recommended setup returns every choice in one tap and keeps the person’s path', async (t) => {
+  const p = await returning(t, { character: 'giant', version: 3, paced: false, lessons: week, active: week, advanced: week })
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    el('settings').click()
+    el('soundPage').click()
+    el('bed').value = 'rain'
+    el('bed').oninput({ target: el('bed') })
+    el('dismiss').click()
+    el('settings').click()
+    const before = el('advise').hidden
+    el('advise').click()
+    return [before, el('advise').hidden, settings.bed, settings.voice, JSON.parse(localStorage.path).paced, JSON.parse(localStorage.path).lessons.length]
+  })
+  assert.deepEqual(r, [false, true, 'auto', 'fade', false, 7], 'breathing at your own pace is part of the path, so it stays')
+})
+test('the other paths are mentioned once, after the first week, and tomorrow is asked about after day one', async (t) => {
+  for (const [done, said, button] of [[0, false, 'goAhead'], [5, false, null], [6, true, 'morePaths'], [7, false, null]]) {
+    const p = await returning(t, { character: 'giant', version: 3, paced: true, anchor: done ? 'evening' : null, lessons: week.concat('2026-01-08').slice(0, done), active: week, advanced: week.concat('2026-01-08').slice(0, done) })
+    const r = await p.evaluate(() => {
+      const el = (id) => document.getElementById(id)
+      el('planOptions').click()
+      el('minute1').click()
+      el('beginPlan').click()
+      window.frame(60000)
+      el('done').click()
+      return !!el('morePaths')
+    })
+    assert.equal(r, said, 'after ' + done)
+    if (!button) continue
+    await p.evaluate((id) => document.getElementById(id).click(), button)
+    if (said) assert.equal(await p.locator('[data-way]').count(), 4)
+    else {
+      assert.match(await p.locator('#details').innerText(), /When does a quiet minute fit you/)
+      await p.evaluate(() => { document.querySelector('[data-anchor="tea"]').click(); document.getElementById('keepMoment').click() })
+      assert.equal(await p.evaluate(() => JSON.parse(localStorage.path).anchor), 'tea')
+    }
+  }
 })

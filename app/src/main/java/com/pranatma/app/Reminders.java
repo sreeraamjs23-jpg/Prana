@@ -16,7 +16,7 @@ public final class Reminders extends BroadcastReceiver {
     private static final String AGAIN = "com.pranatma.app.AGAIN";
     private static final int FLAGS = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
     private static final int NOTICE = 10;
-    static final String CHANNEL = "daily";
+    static final String CHANNEL = "daily", BOWL = "daily-bowl";
     static final String[] ROUTES = {"path", "minute", "lights-low"};
     /** These start a practice at once, because the person tapped a button that says so. */
     static final String[] BEGIN = {"begin-today", "begin-minute"};
@@ -81,18 +81,26 @@ public final class Reminders extends BroadcastReceiver {
         return prefs(context).getInt("choices", 0) & 7;
     }
 
+    private static void prepare(Context context) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        // A channel keeps its first sound forever, so the silent one from older versions is replaced.
+        manager.deleteNotificationChannel(CHANNEL);
+        NotificationChannel channel = new NotificationChannel(BOWL, "Daily pauses", NotificationManager.IMPORTANCE_DEFAULT);
+        channel.setDescription("One soft bowl at the times you choose.");
+        channel.setShowBadge(false);
+        channel.enableVibration(false);
+        channel.setSound(android.net.Uri.parse("android.resource://" + context.getPackageName()
+                    + "/raw/" + context.getResources().getResourceEntryName(R.raw.bowl)),
+                new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+        manager.createNotificationChannel(channel);
+    }
+
     static void configure(Context context, int mask) {
         if (mask == 0) prefs(context).edit().clear().apply();
         else prefs(context).edit().putInt("choices", mask).apply();
         NotificationManager manager = context.getSystemService(NotificationManager.class);
-        if (mask != 0) {
-            NotificationChannel channel = new NotificationChannel(CHANNEL, "Daily pauses", NotificationManager.IMPORTANCE_LOW);
-            channel.setDescription("Quiet invitations at the times you choose.");
-            channel.setShowBadge(false);
-            channel.enableVibration(false);
-            channel.setSound(null, null);
-            manager.createNotificationChannel(channel);
-        }
+        if (mask != 0) prepare(context);
         manager.cancel(NOTICE);
         schedule(context, true);
     }
@@ -123,6 +131,7 @@ public final class Reminders extends BroadcastReceiver {
         String action = intent.getAction();
         if (Intent.ACTION_BOOT_COMPLETED.equals(action) || Intent.ACTION_TIMEZONE_CHANGED.equals(action)
                 || Intent.ACTION_TIME_CHANGED.equals(action) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
+            if (choices(context) != 0) prepare(context);
             schedule(context, true);
             BreathWidget.refresh(context);
             return;
@@ -155,7 +164,7 @@ public final class Reminders extends BroadcastReceiver {
         if (LocalDate.now().toEpochDay() < prefs(context).getLong("rest", 0)) return;
         if (!manager.areNotificationsEnabled()) return;
         PendingIntent tap = open(context, i);
-        Notification.Builder note = new Notification.Builder(context, CHANNEL)
+        Notification.Builder note = new Notification.Builder(context, BOWL)
                 .setSmallIcon(R.drawable.ic_pause_lotus).setColor(0xFFD99B52)
                 .setContentTitle(prefs(context).getInt("moment", 0) == i + 1 ? RETURNS[i] : TITLES[i]).setContentText(MESSAGES[i])
                 .setContentIntent(tap).setAutoCancel(true).setOnlyAlertOnce(true)

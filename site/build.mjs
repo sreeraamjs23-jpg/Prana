@@ -380,13 +380,15 @@ info(
   'Privacy policy',
   'Privacy policy',
   'Prāṇātma keeps your Android practice on your device. The website timer runs in your browser without saving your sessions.',
-  `<p>Effective 21 December 2026 · Android app and pranatma.com</p>
+  `<p>Effective 30 December 2026 · Android app and pranatma.com</p>
   <h2>What stays on your phone?</h2>
   <p>Prāṇātma works offline without an account. Your character, practice preferences, custom rhythms, sound, vibration and visual settings help the app remember your choices. The two quick questions and optional breath matching help suggest a starting practice. Individual answers and breath timings are discarded after discovery. If you match your breath, the app keeps two rounded starting counts.</p>
   <p>History stores the practice, source, date, duration, breath count, rhythm and any feelings or reflections you enter. Completed lessons and practice dates determine your 21-day progress, weekly guidance, palettes, shields and Constellation Cup. Records have no automatic expiry. Anyone who can unlock your phone may see them.</p>
   <h2>Permissions and device access</h2>
   <p>The Android app has no internet permission. It does not send us your practice or health information, access Health Connect, or request your camera, microphone, contacts or location. It uses no advertising ID, ads or analytics SDK. We do not sell personal data.</p>
   <p>Vibration provides tactile cues. Optional notifications use schedules stored on your phone. Android can restore reminders after a restart. You can turn them off in Settings. A reminder may appear on your lock screen. The home screen widget shows your character, path day, cycle, active days and today’s practice title. Neither displays your reflections or feelings.</p>
+  <h2>Buying the extra paths</h2>
+  <p>Google Play handles the one optional payment and the receipt under its own terms. The app keeps only whether your Google account owns the paths. We never see your card. Google gives us an order record, as it does for every app.</p>
   <h2>Phone backup and locked copies</h2>
   <p>On Android 9 and later, Android’s own backup can carry one copy of your progress, settings, sessions, feelings and reflections in the private backup of your Google account. The app allows this only when your phone can encrypt the backup with your screen lock. Google provides the service under its own terms and we cannot see the copy. It returns when you install the app on a phone using the same account. Turn it off in Settings → Keep my progress. The next backup is then empty.</p>
   <p>You can also save a copy locked with your own password to a place you pick. We never receive the file or the password, and cannot recover either.</p>
@@ -408,7 +410,7 @@ info(
   'Terms of use',
   'Terms of use',
   'Effective 20 December 2026',
-  `<p>Prāṇātma is a free breathing guide for adults. By using the website, you agree to these terms.</p>
+  `<p>Prāṇātma is a breathing guide for adults. The website and your first 21-day path are free. Extra paths in the Android app need one optional payment through Google Play, whose refund rules apply. By using the website, you agree to these terms.</p>
  <h2>Practise with care</h2><p>Our exercises are for general education and wellbeing. They cannot diagnose or treat a condition. Avoid driving, water and machinery during practice. Stop if you feel unwell. Read <a href="../safety/">the safety guide</a> before you begin.</p>
  <h2>Fair use</h2><p>Use the exercises for personal practice and share links freely. Please respect the rights of the creators of the text, artwork and recordings. Do not disrupt the service, misuse the form or sign up anyone else.</p>
  <h2>Availability</h2><p>Features may change and service can be interrupted. The Android release window is an estimate. We will post changes to these terms here with an updated effective date.</p>

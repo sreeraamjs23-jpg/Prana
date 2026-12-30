@@ -89,11 +89,11 @@ test('studio classics and all Explore entries have brief settling and real turn 
 test('guided sessions spend their time breathing, with short rests and only whole cycles', () => {
   const day = lesson('alchemist', 9)
   const sum = (steps) => steps.reduce((n, s) => n + s.end - s.start, 0)
-  for (const [minutes, share, settle, close] of [[1, 0.8, 5, 5], [5, 0.85, 5, 10], [12, 0.9, 8, 10], [20, 0.9, 8, 10]])
+  for (const [minutes, share, settle, close] of [[1, 0.75, 5, 5], [5, 0.85, 5, 10], [12, 0.9, 8, 10], [20, 0.9, 8, 10]])
     for (const variation of [false, true])
       for (const extra of [false, true]) {
         const p = compilePractice(day, { minutes, paced: true, variation, extra })
-        const span = variation ? 16 : 6
+        const span = variation ? 16 : 9
         assert.equal(p.guided, sum(p.phases.filter((s) => s.kind !== 4)))
         assert.equal(p.guided % span, 0)
         assert.ok(p.guided / p.duration >= share, [minutes, variation, extra, p.guided].join())
@@ -229,4 +229,11 @@ test('a matched start offers its own counts first and the full rhythm beside the
   assert.deepEqual(lesson('spark', 1, 1, [2, 4]).paces, [[2, 0, 4, 0], [3, 0, 6, 0]])
   assert.deepEqual(lesson('spark', 8, 1, [2, 4]).paces, [[3, 0, 6, 0]])
   assert.deepEqual(lesson('spark', 1, 2, [2, 4]).paces, lesson('spark', 1, 2).paces)
+})
+test('the first path explains its new technique on the day its line offers it, once', () => {
+  for (const c of ['spark', 'giant', 'alchemist', 'sentinel']) {
+    assert.deepEqual(Array.from({ length: 21 }, (_, i) => i + 1).filter((day) => lesson(c, day).teach), [9])
+    assert.equal(lesson(c, 9, 2).teach, undefined)
+  }
+  for (const c of ['architect', 'vessel']) assert.equal(lesson(c, 9).teach, undefined)
 })

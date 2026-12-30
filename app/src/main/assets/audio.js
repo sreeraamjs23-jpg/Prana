@@ -45,11 +45,15 @@ const bed = (() => {
   const drawn = new Map()
   let live = null,
     asked = 0,
-    trial = 0
-  const chosen = () => [...new Set([settings.bed, settings.blend])].filter((id) => sounds.beds[id])
-  const root = () => sounds.tonic(session?.trial?.id || session?.entry?.character || pathChoice.character)
+    trial = 0,
+    guest = null
+  const who = () => session?.trial?.id || session?.entry?.character || guest || pathChoice.character
+  const chosen = () => settings.bed === 'auto'
+    ? sounds.suited({ ...session?.entry, character: who() })
+    : [...new Set([settings.bed, settings.blend])].filter((id) => sounds.beds[id])
+  const root = () => sounds.tonic(who())
   const recipes = () => chosen().map((id) => sounds.recipe(id, root()))
-  const wanted = () => !!((session && !session.timer.paused && !plan.silent && !away) || trial) && audible() && !!chosen().length && settings.depth > 0
+  const wanted = () => !!((session && !session.timer.paused && !plan.silent && !away) || trial || (guest !== null && !session && !document.hidden)) && audible() && !!chosen().length && settings.depth > 0
   const loudness = () => (settings.volume / 100) * (settings.depth / 100)
   // Draws a layer at a time and lets the screen breathe in between.
   function draw(text, done) {
@@ -105,6 +109,13 @@ const bed = (() => {
   return {
     recipes, wanted, chosen,
     playing: () => !!live,
+    /** The first opening has sound of its own, before any session. Null lets it go. */
+    host(character) {
+      if (guest === character) return
+      guest = character
+      // A practice that starts in the same breath carries the sound on.
+      setTimeout(() => this.sync(1.6), 0)
+    },
     /** Brings the sound in line with the session. Safe to call at any time. */
     sync(fade) {
       if (!window.AudioContext) return
@@ -118,6 +129,7 @@ const bed = (() => {
     /** The background opens through a breath in and settles through a breath out. */
     breathe(kind, seconds) {
       if (!live) return
+      if (context.state === 'suspended') context.resume().catch(() => {})
       const open = sounds.opening(kind, sounds.depthOf(chosen()))
       const pace = Math.max(0.15, seconds / 2.5)
       live.breath.gain.setTargetAtTime(open, context.currentTime, pace)

@@ -133,6 +133,14 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    private Shop shop;
+    private Shop counter() {
+        if (shop == null) shop = new Shop(this, (owned, price, note) -> {
+            if (w != null) w.evaluateJavascript("window.shopNews && window.shopNews(" + owned + "," + org.json.JSONObject.quote(price) + "," + org.json.JSONObject.quote(note) + ")", null);
+        });
+        return shop;
+    }
+
     class Bridge {
         @JavascriptInterface public void exportCard(String data, String text, boolean save) {
             String prefix = "data:image/png;base64,";
@@ -279,6 +287,11 @@ public class MainActivity extends Activity {
             });
         }
         /** "running", "paused", "done" or "none", then the elapsed milliseconds. */
+        /** The answer is the last one Google Play gave. News of a change arrives through shopNews. */
+        @JavascriptInterface public boolean shop(String action) {
+            if (action != null && !"owned".equals(action)) runOnUiThread(() -> { if (!isDestroyed()) counter().act(action); });
+            return getSharedPreferences("shop", MODE_PRIVATE).getBoolean("owned", false);
+        }
         @JavascriptInterface public String carried() {
             return onMain("none 0", SessionService::report);
         }
@@ -567,6 +580,7 @@ public class MainActivity extends Activity {
         w.evaluateJavascript("window.syncSession && window.syncSession(true)", null);
     }
     @Override protected void onDestroy() {
+        if (shop != null) shop.close();
         SessionService.listen(null);
         SessionService.drop(this);
         super.onDestroy();

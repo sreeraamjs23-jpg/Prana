@@ -15,6 +15,8 @@ const journey = (() => {
     screen = '',
     marking = null,
     taps = [],
+    // The first breath someone takes here, as three lengths in seconds. It never leaves this page.
+    natural = null,
     selection
   const photo = (c) => `<img src="${art(c.id, c.color)}" alt="">`
   const button = (id, text, cls = '') => `<button id="${id}" class="${cls}">${text}</button>`
@@ -27,11 +29,13 @@ const journey = (() => {
     manual = -1
     stack = []
     selection = null
+    natural = null
     screen = ''
     quiet = pathChoice.quiet
   }
   function reset() {
     clear()
+    bed.host(null)
     dialog.close()
     dialog.textContent = ''
     badge()
@@ -116,7 +120,7 @@ const journey = (() => {
     const aside = intro
       ? '<span class="brand">' + icon('lotus') + 'Prāṇātma</span>'
       : button('backStep', arrow + 'Back')
-    dialog.innerHTML = `<div class="journey-shell"><div class="journey-bar">${aside}${pathChoice.character && next !== 'complete' ? button('closeDiscovery', 'Close') : intro ? button('comeBack', 'Been here before?') : ''}</div><div id="journeyBody" class="scene ${next}"></div></div>`
+    dialog.innerHTML = `<div class="journey-shell"><div class="journey-bar">${aside}${pathChoice.character && next !== 'complete' ? button('closeDiscovery', 'Close') : intro ? button('comeBack', 'Been here?') : ''}${pathChoice.character ? '' : button('soundHere', '', 'round')}</div><div id="journeyBody" class="scene ${next}"></div></div>`
     if (!intro) $('backStep').onclick = back
     else {
       const title = dialog.querySelector('.brand')
@@ -126,6 +130,13 @@ const journey = (() => {
       help.setAttribute('aria-label', 'How to use Prāṇātma')
       help.onclick = guide
       title.replaceWith(help)
+    }
+    if ($('soundHere')) {
+      soundHere()
+      $('soundHere').onclick = () => {
+        $('audio').click()
+        soundHere()
+      }
     }
     if ($('comeBack')) $('comeBack').onclick = () => trail.openCopy()
     if ($('closeDiscovery')) $('closeDiscovery').onclick = leave
@@ -145,15 +156,31 @@ const journey = (() => {
     $('journeyTitle').tabIndex = -1
     $('journeyTitle').focus({ preventScroll: true })
   }
+  function soundHere() {
+    $('soundHere').innerHTML = icon(audible() ? 'speaker' : 'silent')
+    $('soundHere').setAttribute('aria-label', audible() ? 'Mute sound' : 'Turn sound on')
+  }
   function interrupt() {
+    const begun = taps.length
     marking = null
     taps = []
-    if ($('mark')) coach()
+    if ($('mark') || begun && $('who')) coach()
+    if (begun) bed.breathe(4, 2)
+  }
+  // The room answers someone's touch before it asks them anything.
+  function invite(character = '') {
+    if (!pathChoice.character) bed.host(character)
   }
   const steps = ['Hold as you breathe in', 'Let go as you breathe out', 'Hold as you breathe in again', 'Let go, and you’re done']
   function coach(text) {
     const n = taps.length
     $('ember').classList.toggle('kindled', n % 2 === 1)
+    if ($('who')) {
+      dialog.querySelector('.greet').classList.toggle('drawn', n % 2 === 1)
+      dialog.querySelector('.greet').classList.toggle('held', n > 0)
+      $('who').removeAttribute('aria-hidden')
+      return content('who', text || steps[n])
+    }
     content('emberReport', text || steps[n])
     content('mark', ['Or tap as you breathe in', 'Tap as you breathe out', 'Tap as you breathe in', 'Tap to finish'][n])
   }
@@ -163,6 +190,24 @@ const journey = (() => {
     marking = kind
     taps.push(performance.now())
     if (settings.haptic) PranatmaFactory.pulse(window, 'step', settings.strength)
+    if ($('who')) {
+      invite()
+      const n = taps.length
+      if (n < 4) {
+        bed.breathe(n % 2 ? 0 : 2, 4)
+        // The voice walks beside the first breath, and only the first.
+        if (settings.voice !== 'off') say(['voice/inhale_1.opus', 'voice/exhale_1.opus', 'voice/inhale_2.opus'][n - 1])
+        return coach()
+      }
+      const lengths = taps.slice(1).map((t, i) => (t - taps[i]) / 1000)
+      marking = null
+      taps = []
+      if (!matched(characters[0], lengths)) return coach('That was very quick. Try once more, as slowly as you like.')
+      natural = lengths
+      bed.breathe(2, 5)
+      shimmer('rise')
+      return show('questions')
+    }
     if (taps.length < 4) return coach()
     const c = characters.find((item) => item.id === selection.character)
     const start = matched(c, taps.slice(1).map((t, i) => (t - taps[i]) / 1000))
@@ -184,6 +229,10 @@ const journey = (() => {
     <div><p id="emberReport" role="status"></p>${button('mark', '', 'link')}</div>
     <p class="fine">Only your starting counts are kept. No microphone is used.</p>`
     interrupt()
+    hold()
+    $('mark').onclick = () => beat('tap')
+  }
+  function hold() {
     const ember = $('ember')
     // A finger can lift and land with a new id, so every primary touch counts as the same hand.
     ember.onpointerdown = (e) => {
@@ -194,10 +243,8 @@ const journey = (() => {
     ember.onpointerup = (e) => e.isPrimary && lift('hand')
     ember.onpointercancel = (e) => e.isPrimary && marking === 'hand' && interrupt()
     ember.oncontextmenu = (e) => e.preventDefault()
-    $('mark').onclick = () => beat('tap')
-    ember.onclick = (e) => {
-      if (e.detail === 0) $('mark').click()
-    }
+    // A keyboard or a screen reader taps at each turn instead of holding.
+    ember.onclick = (e) => e.detail === 0 && beat('tap')
   }
   function guide() {
     $('details').innerHTML =
@@ -208,13 +255,13 @@ const journey = (() => {
     $('journeyBody').className = 'scene welcome greet'
     $('journeyBody').innerHTML = `
     <div><h1 id="journeyTitle">Come, take a slow breath</h1>
-    <p>Tell us how you feel. We’ll find the breath that suits you.</p></div>
+    <p>Hold the light as you breathe in. Let go as you breathe out.</p></div>
     <div class="guides"><div class="ring" role="group" aria-label="Six characters">${characters.map((c, i) => `<button data-character="${i}" aria-label="${c.name}. ${goals[i]}" style="--i:${i};--x:${Math.sin(i * Math.PI / 3).toFixed(3)};--y:${(-Math.cos(i * Math.PI / 3)).toFixed(3)};--glow:${c.color}">${photo(c)}</button>`).join('')}</div>
-    <div id="ember" aria-hidden="true"><img src="${art('ember', '#ffbf68')}" alt=""></div></div>
-    <p id="who" aria-hidden="true">Six guides. One will feel like you.</p>
+    <button id="ember" aria-label="Hold while you breathe in, let go while you breathe out" aria-describedby="who"><img src="${art('ember', '#ffbf68')}" alt="" draggable="false"></button></div>
+    <p id="who" role="status" aria-hidden="true">Touch the light. It moves with you.</p>
     <div class="journey-actions">${button('find', 'Find my rhythm ' + arrow, 'primary wide begin')}
      <div class="routes">${button('browse', 'Choose a character')}${button('breatheNow', 'Just breathe')}</div>
-     <p class="trust">No account · Private to you · Stop anytime</p>
+     <p class="trust">No account · First 21 days free · Stop anytime</p>
      <button id="safetyInfo" class="fine">Wellness practice, not medical advice · Safety info ⓘ</button>
     </div>`
     $('safetyInfo').onclick = () => {
@@ -225,6 +272,7 @@ const journey = (() => {
     const guides = [...dialog.querySelectorAll('.ring button')]
     let turn = -1
     const forward = () => {
+      if (taps.length || natural) return
       guides[turn]?.classList.remove('forward')
       turn = (turn + 1) % guides.length
       guides[turn].classList.add('forward')
@@ -232,6 +280,7 @@ const journey = (() => {
     }
     guides[guides.length - 1].onanimationend = (e) => turn < 0 && e.animationName === 'emerge' && forward()
     $('ember').firstElementChild.onanimationiteration = () => turn >= 0 && forward()
+    hold()
     for (const el of guides) el.onclick = () => meet(Number(el.dataset.character))
     $('find').onclick = () => {
       answers = []
@@ -252,7 +301,7 @@ const journey = (() => {
     const glyphs = [['wave', 'moon', 'wind', 'down'], ['moon', 'sun', 'home', 'lotus', 'stats', 'repeat']]
     const group = (i, choices) => `<div class="answer-list" role="group" aria-labelledby="ask${i}">${choices.map((line, j) => `<button data-${i ? 'goal' : 'answer'}="${j}" aria-pressed="false">${icon(glyphs[i][j])}<span>${line}</span></button>`).join('')}</div>`
     $('journeyBody').innerHTML = `
-     <div><h1 id="journeyTitle">How are you today?</h1><p>Tap one from each. We’ll choose your first breath.</p></div>
+     <div><h1 id="journeyTitle">${natural ? 'That was all you' : 'How are you today?'}</h1><p>${natural ? 'Your first counts will start near that. Now tap one from each.' : 'Tap one from each. We’ll choose your first breath.'}</p></div>
      <div><h2 id="ask0">Right now</h2>${group(0, feelings)}</div>
      <div><h2 id="ask1">I want to</h2>${group(1, goals)}</div>`
     const mark = () => {
@@ -264,7 +313,8 @@ const journey = (() => {
       mark()
       if (answers[0] === undefined || answers[1] === undefined) return
       manual = -1
-      selection = suggest([answers[0], answers[1], 1, 0], manual, quiet)
+      selection = fitted(suggest([answers[0], answers[1], 0, 0], manual, quiet))
+      invite(selection.character)
       attune()
     }
     for (const el of dialog.querySelectorAll('[data-answer]')) el.onclick = () => choose(0, Number(el.dataset.answer))
@@ -293,10 +343,18 @@ const journey = (() => {
         show('reveal', false)
       }
   }
+  // The breath someone already took shapes their first counts.
+  function fitted(choice) {
+    const c = natural && characters.find((item) => item.id === choice.character)
+    if (!c) return choice
+    const start = matched(c, natural)
+    return { ...choice, start: start.join() === c.counts.join() ? null : start, met: true }
+  }
   function meet(index) {
     manual = index
-    selection = suggest(answers, manual, quiet)
-    Object.assign(selection, { minutes: pathChoice.character ? pathChoice.minutes : 5, paced: pathChoice.character ? pathChoice.paced : true })
+    selection = fitted(suggest(answers, manual, quiet))
+    invite(selection.character)
+    Object.assign(selection, { minutes: pathChoice.character ? pathChoice.minutes : 1, paced: pathChoice.character ? pathChoice.paced : true })
     show('reveal')
   }
   function gallery() {
@@ -311,6 +369,7 @@ const journey = (() => {
       show('welcome')
     }
   }
+  let greeted = ''
   function reveal() {
     const c = characters.find((item) => item.id === selection.character)
     const weeks =
@@ -332,6 +391,12 @@ const journey = (() => {
       : 'Your own pace · Finish when ready'
     const fit = !selection.paced ? '' : eased ? `Near your own pace. Grows to ${c.counts.join(' · ')} in a week.` : selection.met ? 'Your own breath already fits this rhythm.' : ''
     $('journeyBody').style.setProperty('--tone', c.color)
+    // Each guide greets a newcomer in its own words, once.
+    if (!pathChoice.character && greeted !== c.id && settings.voice !== 'off') {
+      greeted = c.id
+      const mine = selection
+      setTimeout(() => dialog.open && screen === 'reveal' && selection === mine && say(`voice/open_${c.id}.opus`), 500)
+    }
     $('journeyBody').innerHTML = `
     <div class="portrait-block"><div class="kicker">${c.title}</div>${photo(c)}
     <h1 id="journeyTitle">${c.name}</h1><p>${c.line}</p></div>
@@ -384,12 +449,12 @@ const journey = (() => {
   function closing() {
     const c = characters.find((item) => item.id === pathChoice.character)
     $('journeyBody').innerHTML =
-      `<div>${photo(c)}<div class="kicker">${earnedSpark ? 'Day 1 · Spark earned' : 'Three breaths complete'}</div>
+      `<div>${photo(c)}<div class="kicker">${earnedSpark ? 'Your Spark is lit' : 'Three breaths complete'}</div>
     <h1 id="journeyTitle">Three breaths together</h1><p>Let your breath settle.</p></div>
-    <div class="journey-actions">${button('keepPace', 'Keep this pace', 'primary wide')}${button('easier', 'Go easier · Use my own pace', 'link')}</div>`
+    <div class="journey-actions">${earnedSpark ? button('beginDay', 'Begin day 1 · ' + pathChoice.minutes + ' min', 'primary wide begin') + button('keepPace', 'Later today', 'chip wide') : button('keepPace', 'Keep this pace', 'primary wide')}${button('easier', 'Go easier · Use my own pace', 'link')}</div>`
     feedback($('journeyBody').querySelector('.journey-actions'))
-    trail.offerShare($('journeyBody').querySelector('.journey-actions'))
-    const close = () => leave(earnedSpark ? () => shelf.reveal(1, true) : undefined)
+    const close = () => leave()
+    if (earnedSpark) $('beginDay').onclick = () => leave(() => trail.beginNow('today'))
     $('keepPace').onclick = close
     $('easier').onclick = () => {
       storePath({ paced: false })

@@ -2,7 +2,7 @@
 const wellnessNotice = 'This app is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. Always consult a healthcare professional for medical advice, diagnosis, or treatment.'
 const policyLink = '<a class="policy-link" href="https://pranatma.com/privacy/" rel="noreferrer">Privacy policy</a>'
 const trail = (() => {
-  const { characters, art, lesson, quick, standalone, modes, stage, localDay, compilePractice, timing, usualPace, videoFor, handVideos, rhythmIn, grown, cycleOf, restDays, REST_MAX } =
+  const { characters, art, lesson, quick, standalone, modes, stage, localDay, compilePractice, timing, usualPace, videoFor, handVideos, rhythmIn, grown, cycleOf, restDays, REST_MAX, paths, pathOf, doneOn, openTo, FREE_DAYS } =
     PranatmaFactory
   const catalogue = [...quick, ...standalone]
   const lookup = (id) => catalogue.find((item) => item.id === id)
@@ -45,13 +45,13 @@ const trail = (() => {
       record.day <= 21 &&
       characters.some((c) => c.id === record.character)
     )
-      return 'Day ' + record.day + ' · ' + lesson(record.character, record.day).title
+      return (pathOf(record.path) ? pathOf(record.path).name + ' · ' : '') + 'Day ' + record.day + ' · ' + lessonAt(record.character, record.day, record.path || 'first').title
     return lookup(record.practice)?.title
   }
   // Rebuild from the current catalogue and comfort settings. Never run saved cues.
   function revisit(record) {
     if (originOf(record) === 'My Path' && record.day && title(record) && !record.practice)
-      return () => preview({ ...lessonFor(record.character, record.day), replay: true })
+      return () => preview({ ...lessonAt(record.character, record.day, record.path || 'first'), replay: true })
     const item = lookup(record.practice)
     if (item && originOf(record) === 'Explore') return () => preview(item)
     if (item && originOf(record) === 'My Path') return () => preview({ ...item, weekly: true })
@@ -67,7 +67,10 @@ const trail = (() => {
   // The rhythm of this cycle, or the first one when a person has gone back to it.
   const dayNow = () => Math.min(21, Math.max(1, pathChoice.lessons.length + (pathChoice.advanced.includes(localDay()) ? 0 : 1)))
   const today = (c) => cycleOf(pathChoice) === 1 ? grown(c, pathChoice.start, dayNow()) : (settings.gentle ? c : rhythmIn(c, cycleOf(pathChoice))).counts
-  const lessonFor = (id, day) => lesson(id, day, cycleOf(pathChoice), pathChoice.start)
+  const lessonFor = (id, day) => lessonAt(id, day)
+  const wayName = (id) => pathOf(id)?.name || 'First path'
+  // Someone may open any path, any day. Only the later days of the added ones ask to be unlocked.
+  const shut = (item) => !!item.path && !item.replay && !openTo(item.path, item.day, shop.owned)
   // The hour picks a practice, so nobody has to. None of these has a hold.
   function hourly() {
     const hour = new Date().getHours()
@@ -113,6 +116,8 @@ const trail = (() => {
     const entry = c ? describe(lessonFor(c.id, day)) : hourly().item
     const minutes = c ? pathChoice.minutes : preferencesFor(entry).minutes
     const completed = n === 21
+    const locked = !completed && !done && shut(entry)
+    if (locked) shop.look()
     const weekday = new Date().getDay()
     const next = weekly()
     const intentions = [
@@ -132,7 +137,7 @@ const trail = (() => {
         ? 'Resting until ' + back
         : completed
         ? 'Constellation · 21 of 21 · Weekly guide'
-        : (cycle > 1 ? 'Cycle ' + cycle + ' · ' : '') + (done ? 'Day ' + day + ' complete' : 'Day ' + day + ' of 21') + (cycle > 1 ? '' : ' · ' + stage(n))
+        : (pathOf(pathChoice.path) ? wayName(pathChoice.path) + ' · ' : '') + (cycle > 1 ? 'Cycle ' + cycle + ' · ' : '') + (done ? 'Day ' + day + ' complete' : 'Day ' + day + ' of 21') + (cycle > 1 || pathOf(pathChoice.path) ? '' : ' · ' + stage(n))
       : 'Prāṇātma · Breath Studio'
     const hour = new Date().getHours()
     shownHour = hour
@@ -145,12 +150,12 @@ const trail = (() => {
     const greeting = !resting && !session && returning(date) ? host('Welcome back. One quiet breath is enough.') : ''
     $('today').innerHTML = `<div class="path-front">
    <div class="path-image"><div class="eyebrow">${label}</div>${jewel(c, n, done)}
-   <button id="changeDirection" class="change">${c ? c.name + (pathChoice.paced ? ' <b class="ratio">' + today(c).join(' · ') + '</b>' : '') : 'Find my character'} ${icon('down')}</button></div>
+   <button id="changeDirection" class="change">${c ? c.name + (pathChoice.paced ? ' <b class="ratio">' + (pathOf(pathChoice.path) ? timed(entry) : today(c).join(' · ')) + '</b>' : '') : 'Find my character'} ${icon('down')}</button></div>
    <div class="path-intro">
     ${greeting}<h1>${completed ? next.title : entry.title}</h1>
     ${greeting ? '' : `<p>${resting ? 'Your path, shields and place are safe. Come back early whenever you like.' : completed ? intentions[weekday] + ' A new practice tomorrow.' : done ? 'You’ve practised today. Repeat this session whenever you like.' : entry.prompt}</p>`}
-    <div class="begin-row">${session ? '<button class="primary wide" id="returnSession">Return to practice</button>' : completed ? '<button class="primary wide begin" id="continueWeek">Begin · ' + next.minutes + ' min</button>' : `<button class="primary wide begin" id="planDay">${icon('play')}${done ? 'Practise again' : 'Begin'} · ${minutes} min</button>`}${session ? '' : `<button class="round" id="planOptions" aria-label="Change length and options">${icon('tune')}</button>`}</div>
-    <div class="path-links">${completed && !session ? '<button id="repeatPath">Repeat the path</button>' : resting && !session ? '<button id="endRest">I’m back</button>' : habit ? `<button id="usual">Your ${hourName(habit.hour)} breath</button>` : `<button id="breatheHere">${hourly().name}</button>`}${c && !session ? '<button id="schedule">Time &amp; ritual</button>' : ''}${extra}</div>
+    <div class="begin-row">${session ? '<button class="primary wide" id="returnSession">Return to practice</button>' : completed ? '<button class="primary wide begin" id="continueWeek">Begin · ' + next.minutes + ' min</button>' : `<button class="primary wide begin" id="planDay">${icon('play')}${locked ? 'Continue ' + wayName(pathChoice.path) : (done ? 'Practise again' : 'Begin') + ' · ' + minutes + ' min'}</button>`}${session ? '' : `<button class="round" id="planOptions" aria-label="Change length and options">${icon('tune')}</button>`}</div>
+    <div class="path-links">${completed && !session ? '<button id="nextPath">Choose your next path</button>' : resting && !session ? '<button id="endRest">I’m back</button>' : habit ? `<button id="usual">Your ${hourName(habit.hour)} breath</button>` : `<button id="breatheHere">${hourly().name}</button>`}${c && !session ? '<button id="schedule">Time &amp; ritual</button>' : ''}${extra}</div>
     <button id="allPractices"><span>Techniques<small>${standalone.length - 1} ways to breathe</small></span>${icon('arrow')}</button>
    </div></div>`
     if (!session) {
@@ -192,30 +197,17 @@ const trail = (() => {
     if ($('returnSession')) $('returnSession').onclick = () => changeTab('sanctuary')
     if ($('schedule')) $('schedule').onclick = preferences
     if ($('planDay')) $('planDay').onclick = () => beginUsual(entry)
-    if ($('repeatPath'))
-      $('repeatPath').onclick = () => {
-        $('details').innerHTML =
-          `<p>${longer(c, cycle)}</p><p>Your history, shields and practice days stay. Shields you earn again gain a crown.</p><button class="primary wide begin" id="confirmRepeat">Start cycle ${cycle + 1}</button>`
-        modal('details', 'Begin another 21 days?')
-        $('confirmRepeat').onclick = () => {
-          settings.gentle = false
-          save('preferences', settings)
-          storePath(PranatmaFactory.repeatPath(pathChoice, localDay()))
-          showColours()
-          sheet.close()
-          home()
-        }
-      }
+    if ($('nextPath')) $('nextPath').onclick = choosePath
     $('calendar').innerHTML = `${
       c
-        ? `<h1>Your 21 practices</h1><p>${cycle > 1 ? 'Cycle ' + cycle + ' · ' : ''}${n} complete · ${c.name}</p>${[0, 1, 2]
+        ? `<h1>${pathOf(pathChoice.path)?.title || 'Your 21 practices'}</h1><p>${cycle > 1 ? 'Cycle ' + cycle + ' · ' : ''}${n} complete · ${pathOf(pathChoice.path) ? wayName(pathChoice.path) : c.name}</p>${[0, 1, 2]
             .map(
               (w) =>
-                `<details name="weeks" class="chapter" ${Math.floor((day - 1) / 7) === w ? 'open' : ''}><summary>${['Spark', 'Flame', 'Radiant'][w]} · ${pathChoice.quiet && c.id === 'sentinel' && w === 1 ? 'Listen gently' : c.weeks[w]}</summary>${Array.from(
+                `<details name="weeks" class="chapter" ${Math.floor((day - 1) / 7) === w ? 'open' : ''}><summary>${['Spark', 'Flame', 'Radiant'][w]} · ${pathOf(pathChoice.path) ? pathOf(pathChoice.path).weeks[w] : pathChoice.quiet && c.id === 'sentinel' && w === 1 ? 'Listen gently' : c.weeks[w]}</summary>${Array.from(
                   { length: 7 },
                   (_, i) => {
                     const j = i + 7 * w + 1
-                    return `<button data-day="${j}"><span>${j}. ${lesson(c.id, j).title}</span>${j <= n ? '✦' : icon('arrow')}</button>`
+                    return `<button data-day="${j}"><span>${j}. ${lessonFor(c.id, j).title}</span>${j <= n ? '✦' : icon('arrow')}</button>`
                   },
                 ).join('')}</details>`,
             )
@@ -228,6 +220,10 @@ const trail = (() => {
     collection.textContent = 'My shelf · ' + shelf.count() + ' / 21'
     collection.onclick = shelf.show
     $('calendar').prepend(collection)
+    if (c) {
+      $('calendar').insertAdjacentHTML('beforeend', `<div class="menu"><button id="allPaths"><span>All paths<small>${paths.map((p) => p.name).join(' · ')}</small></span>${icon('arrow')}</button></div>`)
+      $('allPaths').onclick = choosePath
+    }
     for (const chapter of $('calendar').querySelectorAll('.chapter')) {
       chapter.ontoggle = () => {
         if (chapter.open)
@@ -248,6 +244,86 @@ const trail = (() => {
           changeTab('explore')
         }
       }
+  }
+  const timed = (item) => { const [a, , b] = item.paces?.[0] || []; return a ? a + ' · ' + b : '' }
+  // Every path at a glance: where someone is, what each one is for, and what it asks.
+  function choosePath() {
+    if (blocked()) return
+    shop.look()
+    const c = character()
+    const row = (id, name, line) => {
+      const n = doneOn(pathChoice, id), here = id === pathChoice.path
+      const state = n === 21 ? 'Finished' : here ? 'You are here · ' + n + ' of 21' : n ? n + ' of 21 · Your place is kept' : id === 'first' || shop.owned ? '21 days' : 'First ' + FREE_DAYS + ' days free'
+      return `<button class="library-item" data-way="${id}"><img alt="" src="${shelf.art(1, 0, false, id)}"><span>${name}<small>${line}</small><small class="state">${state}</small></span>${icon('arrow')}</button>`
+    }
+    $('details').innerHTML = `<p>Twenty-one short practices each. Change whenever you like. Your place and shields stay.</p>${row('first', c.name + ' · First path', 'The path you began with, always free.')}${paths.map((p) => row(p.id, p.name, p.line)).join('')}
+    ${shop.owned ? '<p class="note">Every path is yours, for life.</p>' : '<div class="path-links"><button id="aboutLife">One payment, every path</button></div>'}`
+    modal('details', 'Choose a path')
+    for (const b of $('details').querySelectorAll('[data-way]')) b.onclick = () => aboutPath(b.dataset.way)
+    if ($('aboutLife')) $('aboutLife').onclick = () => offer()
+  }
+  function aboutPath(id) {
+    const c = character(), way = pathOf(id), n = doneOn(pathChoice, id), here = id === pathChoice.path
+    const rounds = pathChoice.completed.filter((r) => r.path === id).length + (n === 21 ? 1 : 0)
+    const weeks = way ? way.weeks : c.weeks
+    $('details').innerHTML = `<div class="gems" aria-hidden="true">${[1, 9, 21].map((day) => `<img alt="" src="${shelf.art(day, 0, false, id)}">`).join('')}</div>
+    <p>${way ? way.line : longer(c, rounds || 1)}</p>
+    <div class="weeks">${weeks.map((w, i) => `<span><small>Week ${i + 1}</small>${w}</span>`).join('')}</div>
+    <button class="primary wide begin" id="walk">${here && n < 21 ? 'Back to day ' + Math.min(21, n + 1) : n && n < 21 ? 'Continue from day ' + (n + 1) : rounds ? 'Start cycle ' + (rounds + 1) : 'Start this path'}</button>
+    <p class="note">${way && !shop.owned ? `The first ${FREE_DAYS} days are free. The rest come with one payment for every path, for life.` : 'No breath holds. Shields you earn again gain a crown.'}</p>`
+    modal('details', way ? way.title : 'Your first path')
+    $('walk').onclick = () => {
+      if (!here || n === 21) {
+        settings.gentle = false
+        save('preferences', settings)
+        storePath(PranatmaFactory.choosePath(pathChoice, id, localDay()))
+        showColours()
+      }
+      sheet.close()
+      changeTab('practice')
+      selectPage($('showToday'))
+      home()
+    }
+  }
+  // Plain terms, the price Google Play gives for this country, and nothing that hurries anyone.
+  function offer(id) {
+    shop.look()
+    const way = pathOf(id)
+    $('details').innerHTML = `<div class="gems" aria-hidden="true">${paths.map((p) => `<img alt="" src="${shelf.art(21, 0, false, p.id)}">`).join('')}</div>
+    <p>${way ? 'You have walked the free days of ' + way.name + '. ' : ''}One payment opens every path, for life.</p>
+    <ul class="terms"><li>${paths.map((p) => p.name).join(', ')}: ${paths.length * 21} guided days</li><li>Every path we add later</li><li>No subscription. Nothing renews.</li></ul>
+    <button class="primary wide" id="buyLife"></button><p class="note" role="status" id="shopNote"></p>
+    <p class="note">Your first path, Studio, Explore, every sound and your history stay free.</p>
+    <div class="path-links"><button id="restoreLife">Restore my purchase</button><button id="notNow">Not now</button></div>`
+    modal('details', 'Every path, for life')
+    $('buyLife').onclick = () => shop.act('buy')
+    $('restoreLife').onclick = () => shop.act('restore')
+    $('notNow').onclick = () => sheet.close()
+    shop.draw()
+  }
+  // The day after the first one is where a habit begins, so it is worth asking about once.
+  function tomorrow() {
+    const c = character()
+    $('details').innerHTML = `<div class="skyline" role="img" aria-label="1 of 21 days lit">${Array.from({ length: 21 }, (_, i) => `<i class="${i ? '' : 'lit'}"></i>`).join('')}</div>
+    <h2>${lessonFor(c.id, 2).title}</h2><p>${lessonFor(c.id, 2).prompt}</p>
+    <p>When does a quiet minute fit you?</p><div class="tray" id="moment" role="group" aria-label="Moment for practice">${[['tea', 'After tea'], ['desk', 'At my desk'], ['sleep', 'Before sleep']].map(([k, text]) => `<button data-anchor="${k}" aria-pressed="false">${text}</button>`).join('')}</div>
+    <button class="primary wide" id="keepMoment" disabled>Meet me there</button><button class="link" id="skipMoment">I’ll come when I like</button>`
+    modal('details', 'Tomorrow')
+    let anchor
+    $('moment').onclick = (e) => {
+      if (!e.target.dataset.anchor) return
+      anchor = e.target.dataset.anchor
+      for (const b of $('moment').children) b.setAttribute('aria-pressed', b === e.target)
+      $('keepMoment').disabled = false
+    }
+    $('skipMoment').onclick = () => sheet.close()
+    $('keepMoment').onclick = () => {
+      storePath({ anchor })
+      sheet.close()
+      home()
+      if (window.Android?.routine) setupDaily(home, ['tea', 'desk', 'sleep'].indexOf(anchor))
+      else announce('See you ' + anchorName() + '.')
+    }
   }
   function preferences() {
     $('details').innerHTML =
@@ -391,6 +467,7 @@ const trail = (() => {
   }
   function preview(item) {
     if (blocked() || !item) return
+    if (shut(item)) return offer(item.path)
     item = describe(item)
     const options = preferencesFor(item)
     const check = (id, label) =>
@@ -418,7 +495,7 @@ const trail = (() => {
    <div id="outline" aria-live="polite"></div>
    ${!options.paced && (choice || item.mode !== 'natural') && !(options.quiet && voiced(item.mode)) ? check('useCounts', 'Try counts for this session') : ''}
    ${choice ? check('variation', variationText) : ''}
-   ${item.deeper && options.paced && !settings.holdFree ? check('deeper', `Deeper version<small>${timing([...item.deeper])} to begin, then your usual rhythm</small>`) + '<p id="holdNote" class="note" hidden>This adds breath holds. Keep them light and let go early if you feel any strain. Skip it if you are pregnant or have a heart, blood pressure or abdominal condition.</p>' : ''}
+   ${item.deeper && options.paced && !settings.holdFree ? check('deeper', `Deeper version<small>${timing([...item.deeper])} to begin, then your usual rhythm</small>`) + '<p id="holdNote" class="note" hidden>This adds breath holds. Keep them light and let go early if you feel any strain. Skip it if you are pregnant or have a heart, blood pressure or abdominal condition.</p>' : `<p id="holdNote" class="note" hidden>This practice holds the breath. Keep every hold light and let go early if you feel any strain. Skip the holds if you are pregnant or have a heart, blood pressure or abdominal condition. Hold-free mode in Settings removes them.</p>`}
    ${options.paced && (item.mode !== 'natural' || choice) && !(options.quiet && voiced(item.mode)) ? check('noCounts', 'Use my own pace') : ''}
    <details class="tweaks"><summary>More options</summary>${check('extra', 'Include more short sets with rests')}${slider('settle', 'Settle in')}${slider('closing', 'Closing rest')}${check('bell', 'Bell at the start and end')}<label class="row">Background<select id="under"></select></label>
    </details>
@@ -451,10 +528,8 @@ const trail = (() => {
       }
       $('extra').parentElement.hidden = options.minutes < 12 || built.mode === 'natural'
       if ($('variation')) $('variation').disabled = !options.paced
-      if ($('deeper')) {
-        $('deeper').disabled = !options.paced
-        $('holdNote').hidden = !built.deeper
-      }
+      if ($('deeper')) $('deeper').disabled = !options.paced
+      $('holdNote').hidden = !built.phases.some((s) => s.kind === 1 || s.kind === 3)
       const lines = []
       if (built.opening) lines.push('Settle · ' + clock(built.opening))
       if (built.guided)
@@ -535,7 +610,11 @@ const trail = (() => {
     }
   }
   const beginUsual = (item) => {
-    if (!blocked()) begin(item, { ...preferencesFor(item), pace: paceOf(item) })
+    if (blocked()) return
+    if (shut(item)) return offer(item.path)
+    // A technique someone meets for the first time explains itself before it starts.
+    if (item.teach) return preview(item)
+    begin(item, { ...preferencesFor(item), pace: paceOf(item) })
   }
   function begin(item, options, late) {
     if (session) return
@@ -675,12 +754,12 @@ const trail = (() => {
     const c = character(), n = pathChoice.lessons.length
     const item = what !== 'today' || !c ? describe(lookup('minute')) : n === 21 ? weekly()
       : describe(lessonFor(c.id, dayNow()))
-    beginUsual(item)
+    beginUsual(shut(item) ? weekly() : item)
   }
   function finish(entry, prior, seconds) {
     const n = pathChoice.lessons.length
     const report = n === 21 && prior === 20
-      ? 'Day 21 complete. Open Today for a new seven-day rotation, or begin another 21 days with a slightly longer breath. Your lessons and notes stay in Journey.'
+      ? 'Day 21 complete. Your cup is waiting, and so is a new path.'
       : entry.replay
       ? 'Replay complete. Your next lesson is still waiting.'
       : entry.day
@@ -693,6 +772,15 @@ const trail = (() => {
       `${thanks()}<p class="note">${report} · ${clock(seconds)}</p><button id="done" class="primary wide">Keep this pace</button>`
     feedback($('details'))
     offerShare($('details'))
+    // Three easy days first. Then a longer practice is one tap away, and never automatic.
+    if (n === 3 && prior === 2 && pathChoice.minutes === 1) {
+      $('done').insertAdjacentHTML('afterend', '<button class="chip wide" id="growFive">Make tomorrow 5 minutes</button>')
+      $('growFive').onclick = () => {
+        storePath({ minutes: 5 })
+        $('growFive').disabled = true
+        content('growFive', 'Tomorrow is 5 minutes')
+      }
+    }
     modal('details', 'Practice complete')
     $('done').onclick = () => {
       if (n > prior) shelf.reveal(n === 21 ? 0 : n, true)
@@ -719,7 +807,7 @@ const trail = (() => {
   const sundayLetter = () => letter(historyLog, pathChoice.active, new Date(), kind)
   const cards = {
     session: (record) => ({ card: card('session', { record, technique: technique(record), rhythm: spokenRhythm(record) }) }),
-    award: (day) => ({ day, card: card('award', { day, name: shelf.name(day), cycle: shelf.crown(day) + 1 }) }),
+    award: (day, path) => ({ day, path, card: card('award', { day, name: shelf.name(day, path), cycle: shelf.crown(day, path) + 1 }) }),
     journey: () => {
       const c = character()
       return { ring: pathChoice.lessons.length, card: card('journey', { summary: tally(), shields: shelf.count(), character: c && c.name + ' · ' + c.title }) }
@@ -747,14 +835,14 @@ const trail = (() => {
   }
   // The last few pictures stay ready, so sharing the same moment twice is instant.
   const drawn = new Map()
-  function postcard({ card, day, ring }, look) {
+  function postcard({ card, day, ring, path }, look) {
     const c = character()
     const key = [look, c?.id, day, ring, card.key].join('|')
     if (!drawn.has(key)) {
       if (drawn.size > 3) drawn.delete(drawn.keys().next().value)
       const job = (async () => {
         const face = art(c?.id || 'ember', c?.color || '#ffbf68')
-        const [relic, crest] = await Promise.all([picture(day === undefined ? face : shelf.art(day, shelf.crown(day))), day === undefined ? null : picture(face),
+        const [relic, crest] = await Promise.all([picture(day === undefined ? face : shelf.art(day, shelf.crown(day, path), false, path)), day === undefined ? null : picture(face),
           document.fonts.load('500 86px Lora', 'Prāṇātma'), document.fonts.load('500 42px DM', 'Prāṇātma')])
         const paper = document.createElement('canvas')
         paper.width = 1080
@@ -1024,7 +1112,7 @@ const trail = (() => {
   }
   function privacy() {
     $('details').innerHTML =
-      '<p>Your practice is private to you. No account and no analytics. We never receive any of it.</p><details><summary>What stays here</summary><p>Your character, comfort settings, rhythm and practice dates stay in local storage. Each completion can include its source, technique, time, duration, breath count, planned rhythm, optional feeling and private reflection. Quiz answers and breath timings are discarded. If you match your breath, only the starting counts are kept. Your totals and Sunday letter are worked out on this phone from those records. No camera or microphone is used.</p></details><details><summary>Retention and deletion</summary><p>History has no automatic expiry. Anyone with access to this unlocked profile can read it. Storage limits, clearing browser data or uninstalling can cause loss. Settings → Reset local data erases this installation’s records. Settings → Keep my progress can bring it back: Android’s own backup carries a copy, with your reflections, in your Google account, locked by your screen lock. You can switch that off. A locked copy opens only with your password. After a reset, the next phone backup is empty. Settings → Export my history saves a readable file, with your reflections, where you choose.</p></details><details><summary>Sharing and connections</summary><p>Reminders run locally at the times you choose. Android may request notification permission. Reset turns reminders off. A running practice stays in Android’s notification with its name until you end it. The player blocks network loads. A YouTube button opens that video in YouTube or your browser, under their own terms. Web hosts may log requests and IP addresses. A shared picture shows your character and only the words you see on it, such as a technique, minutes, days and shields. Your notes, answers, feelings and the names you give rhythms stay here. Exported copies may remain with other apps after reset.</p></details><h2>Practice safely</h2><p>' + wellnessNotice + ' Characters are creative prompts.</p><p>' +
+      '<p>Your practice is private to you. No account and no analytics. We never receive any of it.</p><details><summary>What stays here</summary><p>Your character, comfort settings, rhythm and practice dates stay in local storage. Each completion can include its source, technique, time, duration, breath count, planned rhythm, optional feeling and private reflection. Quiz answers and breath timings are discarded. If you match your breath, only the starting counts are kept. Your totals and Sunday letter are worked out on this phone from those records. No camera or microphone is used.</p></details><details><summary>Retention and deletion</summary><p>History has no automatic expiry. Anyone with access to this unlocked profile can read it. Storage limits, clearing browser data or uninstalling can cause loss. Settings → Reset local data erases this installation’s records. Settings → Keep my progress can bring it back: Android’s own backup carries a copy, with your reflections, in your Google account, locked by your screen lock. You can switch that off. A locked copy opens only with your password. After a reset, the next phone backup is empty. Settings → Export my history saves a readable file, with your reflections, where you choose.</p></details><details><summary>Sharing and connections</summary><p>Reminders run locally at the times you choose. Android may request notification permission. Reset turns reminders off. A running practice stays in Android’s notification with its name until you end it. The player blocks network loads. A YouTube button opens that video in YouTube or your browser, under their own terms. Web hosts may log requests and IP addresses. A shared picture shows your character and only the words you see on it, such as a technique, minutes, days and shields. Your notes, answers, feelings and the names you give rhythms stay here. Exported copies may remain with other apps after reset.</p></details><details><summary>Buying the paths</summary><p>Google Play handles the payment. The app only learns whether this Google account owns the paths, and keeps that answer on this phone. We never see your name, card or address.</p></details><h2>Practice safely</h2><p>' + wellnessNotice + ' Characters are creative prompts.</p><p>' +
       caution +
       '</p><h2>Contact</h2><p>kognitivlabs@gmail.com</p>' + policyLink
     modal('details', 'Privacy & safety')
@@ -1086,5 +1174,5 @@ const trail = (() => {
     changeTab('explore')
     preview(lookup(id))
   }
-  return { host, thanks, settle, init, home, explore, blocked, openBreak, beginNow, title, revisit, finish, offerShare, shareAward: (button, day) => shareOn(button, () => cards.award(day)), styleAward: (day) => style(cards.award(day)), journeyPage, exportHistory, keepSafe, openCopy }
+  return { host, thanks, settle, init, home, explore, blocked, openBreak, beginNow, title, revisit, finish, offerShare, tomorrow, choosePath, shareAward: (button, day, path) => shareOn(button, () => cards.award(day, path)), styleAward: (day, path) => style(cards.award(day, path)), journeyPage, exportHistory, keepSafe, openCopy }
 })()

@@ -1,4 +1,5 @@
 import { characters, restorePath } from './discovery.mts'
+import { pathOf, paths } from './paths.mts'
 export function localDay(date = new Date()) {
   return [
     date.getFullYear(),
@@ -15,16 +16,28 @@ const receipt = (id: unknown): id is string => typeof id === 'string' && /^[a-zA
 function list(raw: unknown, valid: (x: unknown) => x is string, max: number) {
   return Array.isArray(raw) ? [...new Set(raw.filter(valid))].slice(-max) : []
 }
-type Cycle = { cycle: number; character: string | null; on: string }
+/** 'first' is the character's own path. Everyone begins there. */
+const wayOf = (id: unknown): string => pathOf(id)?.id ?? 'first'
+type Cycle = { cycle: number; character: string | null; on: string; path: string }
 // Finished cycles, oldest first. Numbers always follow the order, whatever was stored.
 function history(raw: unknown): Cycle[] {
   const rows = (Array.isArray(raw) ? raw : []).filter((x) => x && typeof x === 'object' && dateKey(x.on)).slice(-99)
-  return rows.map((x, i) => ({ cycle: i + 1, character: characters.find((c) => c.id === x.character)?.id ?? null, on: x.on }))
+  return rows.map((x, i) => ({ cycle: i + 1, character: characters.find((c) => c.id === x.character)?.id ?? null, on: x.on, path: wayOf(x.path) }))
 }
 // Version 2 kept every practice day but not where one cycle ended and the next began.
 function rebuilt(advanced: string[], current: number): Cycle[] {
   const past = Math.floor((advanced.length - current) / 21)
-  return Array.from({ length: Math.max(0, past) }, (_, i) => ({ cycle: i + 1, character: null, on: advanced[21 * i + 20]! }))
+  return Array.from({ length: Math.max(0, past) }, (_, i) => ({ cycle: i + 1, character: null, on: advanced[21 * i + 20]!, path: 'first' }))
+}
+// Where someone paused each other path. A finished one moves to `completed` instead.
+function places(raw: unknown, now: string): Record<string, string[]> {
+  const out: Record<string, string[]> = {}
+  if (!raw || typeof raw !== 'object') return out
+  for (const id of ['first', ...paths.map((p) => p.id)]) {
+    const days = Object.prototype.hasOwnProperty.call(raw, id) ? list((raw as Record<string, unknown>)[id], dateKey, 20) : []
+    if (id !== now && days.length) out[id] = days
+  }
+  return out
 }
 export function restoreProgress(raw: unknown) {
   const input = raw as Record<string, unknown> | null
@@ -33,12 +46,15 @@ export function restoreProgress(raw: unknown) {
   const base = restorePath(known ? { ...input, version: 1 } : input)
   const spark = dateKey(base.spark) ? base.spark : null
   const lessons = known ? list(v.lessons, dateKey, 21) : spark ? [spark] : []
+  const path = known ? wayOf(v.path) : 'first'
   const advanced = list([...list(v.advanced, dateKey, 3660), ...lessons], dateKey, 3660)
   return {
     ...base,
     version: 3,
     spark,
+    path,
     lessons,
+    kept: places(v.kept, path),
     active: list([...list(v.active, dateKey, 3660), ...lessons], dateKey, 3660),
     advanced,
     completed: input?.version === 2 ? rebuilt(advanced, lessons.length) : history(v.completed),
@@ -58,30 +74,45 @@ export function recordDay(p: Progress, e: Event) {
     e.seconds <= 0
   )
     return p
+  // Three first breaths light the Spark. Day 1 is still waiting, whole.
   const first = e.source === 'trial' && !p.spark && !p.lessons.length
   const advance =
-    (first || e.source === 'lesson') && !p.advanced.includes(e.day) && p.lessons.length < 21
-  const counts = advance || e.seconds >= 60
+    e.source === 'lesson' && !p.advanced.includes(e.day) && p.lessons.length < 21
+  const counts = first || advance || e.seconds >= 60
   return restoreProgress({
     ...p,
     receipts: [...p.receipts, e.id],
     rest: advance ? null : p.rest,
-    spark: p.spark || (advance ? e.day : null),
+    spark: p.spark || (first || advance ? e.day : null),
     active: counts ? [...p.active, e.day] : p.active,
     advanced: advance ? [...p.advanced, e.day] : p.advanced,
     lessons: advance ? [...p.lessons, e.day] : p.lessons,
   })
 }
-export function repeatPath(p: Progress, on: string): Progress {
-  if (p.lessons.length < 21) return p
-  return { ...p, lessons: [], completed: history([...p.completed, { character: p.character, on }]) }
+/** Move to a path. A finished one is remembered, an unfinished one keeps its place. */
+export function choosePath(p: Progress, next: string, on: string): Progress {
+  const id = wayOf(next), done = p.lessons.length === 21
+  if (id === p.path && !done) return p
+  const kept = { ...p.kept }
+  const completed = done ? history([...p.completed, { character: p.character, on, path: p.path }]) : p.completed
+  if (!done && p.lessons.length) kept[p.path] = p.lessons
+  const lessons = kept[id] ?? []
+  delete kept[id]
+  return { ...p, path: id, lessons, kept, completed }
 }
-export const cycleOf = (p: Progress) => p.completed.length + 1
-/** How often one shield was earned. Day 0 is the cup for a whole cycle. */
-export function earned(p: Progress, day: number) {
-  const times = p.completed.length + (p.lessons.length >= (day || 21) ? 1 : 0)
+export const repeatPath = (p: Progress, on: string): Progress => (p.lessons.length < 21 ? p : choosePath(p, p.path, on))
+/** Practices done so far on any path, whether or not it is the one being walked. */
+export const doneOn = (p: Progress, path: string) => (path === p.path ? p.lessons : p.kept[path] ?? []).length
+const rounds = (p: Progress, path: string) => p.completed.filter((c) => c.path === path).length
+export const cycleOf = (p: Progress) => rounds(p, p.path) + 1
+/** How often one shield was earned. Day 0 is the cup for a whole path. */
+export function earned(p: Progress, day: number, path = p.path) {
+  const goal = day || 21
+  const times = rounds(p, path) + (doneOn(p, path) >= goal ? 1 : 0)
+  if (path !== 'first') return times
   // Practice days recorded before cycles were tracked still keep their shield.
-  return Math.max(times, p.advanced.length >= (day || 21) ? 1 : 0)
+  const elsewhere = paths.reduce((n, { id }) => n + rounds(p, id) * 21 + doneOn(p, id), 0)
+  return Math.max(times, p.advanced.length - elsewhere >= goal ? 1 : 0)
 }
 export const REST_MAX = 14
 /** Whole days left in a chosen rest, or 0. */

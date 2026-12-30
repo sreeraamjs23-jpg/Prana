@@ -48,6 +48,21 @@ export const beds: Record<string, Bed> = {
   forest: { name: 'Forest air', depth: 0.25, make: (sa) => ({
     tones: [[sa * 16, 0.05, -0.6, 12, 2, 0.18, 0.05], [sa * 18, 0.05, -0.6, 12, 2.4, 0.16, 0.05], [sa * 15, 0.04, 0.7, 12, 7.6, 0.2, 0.06]], airs: [...pair(300, 1500, 0.6, 6, 0.6), ...pair(1500, 5000, 0.12, 4, 0.7, 0.2)] }) },
 }
+// What suits each practice when nobody has chosen. A character keeps its own small world under the
+// tanpura, and a path or a technique brings the one that fits it better.
+const worlds: Record<string, string[]> = {
+  spark: ['tanpura', 'hearth'], giant: ['tanpura', 'forest'], alchemist: ['tanpura', 'river'],
+  sentinel: ['tanpura', 'rain'], architect: ['tanpura', 'wind'], vessel: ['tanpura', 'ocean'],
+  sleep: ['night', 'rain'], focus: ['tanpura', 'brown'], pressure: ['tanpura', 'ocean'],
+}
+export type Moment = { character?: string | null; path?: string; mode?: string; tags?: readonly string[] }
+export function suited({ character, path, mode, tags }: Moment): string[] {
+  // A person making their own sound needs a clear note and nothing else.
+  if (mode === 'hum') return ['tanpura']
+  if (mode === 'sound') return ['om']
+  const key = [path, tags?.includes('Sleep') ? 'sleep' : tags?.includes('Focus') ? 'focus' : '', character].find((id) => id && Object.prototype.hasOwnProperty.call(worlds, id))
+  return key ? worlds[key]! : ['tanpura']
+}
 const number = (n: number) => String(Number(n.toFixed(4)))
 /** One line of text that both players understand. Null when there is no such sound. */
 export function recipe(id: string, sa: number): string | null {
@@ -159,16 +174,27 @@ export function thought({ voice, tradition }: Guide, turn: number) {
   const n = lines.length ? Math.abs(Math.trunc(turn)) % lines.length : 0
   return lines.length ? { text: lines[n]!, clip: `voice/${tradition}_${n + 1}.opus` } : null
 }
+/** Day by day, a path speaks its own line. Until one is recorded, a settling line stands in and the words are shown. */
+export function daily(name: string, day: number, prompt: string, { voice, tradition }: Guide) {
+  if (voice === 'off' || tradition !== 'calm') return null
+  const clip = [`voice/${name}_${day}.opus`, ...(day === 1 ? [`voice/open_${name}.opus`] : [])].find((file) => clips.includes(file))
+  return { text: prompt, clip: clip ?? `voice/settle_${(day % 4) + 1}.opus`, shown: true }
+}
 type Step = { kind: number; cycle?: number; cue?: string; nostril?: string; hum?: boolean; sound?: string }
 /** The spoken line for one phase, or null when the voice has stepped back. */
-export function line(step: Step, { voice, tradition }: Guide, closing = 0): string | null {
+export function line(step: Step, { voice, tradition }: Guide, closing = 0, rounds = 0, turn = 0): string | null {
   if (voice === 'off' || tradition === 'pure') return null
   if (step.kind === 4) {
     // The closing rest names what the screen says. Closing is the length of the whole practice.
-    if (closing) return closing >= 300 ? 'voice/palm_close.opus' : 'voice/close_2.opus'
+    if (closing) return closing >= 300 ? 'voice/palm_close.opus' : `voice/close_${[2, 1, 3][Math.abs(Math.trunc(turn)) % 3]}.opus`
     return step.cue === 'Rest' ? 'voice/rest_1.opus' : null
   }
   const round = step.cycle ?? 1
+  // The voice says when it steps back, and returns once for the last round.
+  if (voice !== 'edges' && step.kind === 0 && !step.nostril) {
+    if (voice === 'fade' && round === 3 && rounds >= 6) return 'voice/fade_1.opus'
+    if (round === rounds && rounds >= 6) return 'voice/last_1.opus'
+  }
   if (voice === 'edges' || (voice === 'fade' && round > 2)) return null
   const pick = (name: string, n: number) => `voice/${name}_${((round - 1) % n) + 1}.opus`
   if (step.nostril && (step.kind === 0 || step.kind === 2)) return `voice/${step.nostril}_${step.kind === 0 ? 'in' : 'out'}.opus`

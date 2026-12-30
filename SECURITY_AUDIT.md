@@ -48,7 +48,8 @@ Findings 2, 3 (native half) and 4 are checked by source contract tests and a suc
 | Clickjacking and HSTS on the website | Low | `frame-ancestors` and HSTS need response headers from the host. A page cannot set them. |
 | R8 is off for release | Info | The Java code is small and holds no secrets. Turn it on only with a device test, because the bridge must keep its method names. |
 | Activity never destroys its WebView | Low | Add `onDestroy` clean-up with a device test. |
-| Gradle dependency verification | Low | Add `verification-metadata.xml` before adding any Android library. |
+| Google Play Billing 9.2.1 | Added in 2.2.0 | The only library. Its log transport is excluded and `INTERNET` is removed in the manifest, checked on the built APK. Ownership is a local yes or no, so a rooted phone can fake it. With no server that is accepted. |
+| Gradle dependency verification | Done in 2.2.0 | `gradle/verification-metadata.xml` pins every build file by SHA-256. After changing a version, run the build with `--write-verification-metadata sha256` and review the diff. |
 | Large shared scripts (`app.js`, 1,438 lines) | Maintainability | Split each part when its own milestone changes it. |
 | Unreachable "How much room do you have today?" question, unread `hasSelectedCharacter` flag | Maintainability | Remove with the onboarding work. A test reads the flag. |
 | Safety caution repeated in `rhythm.js`, `journey.js` and `index.html` | Maintainability | Share one source when the copy is rewritten. |

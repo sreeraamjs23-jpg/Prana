@@ -33,7 +33,10 @@ test('v1 migration keeps preferences and the first trial exactly once', () => {
 })
 test('local day, one advance per day, duplicate IDs and continuity independent from lessons', () => {
   assert.equal(localDay(new Date(2026, 4, 9, 23, 59)), '2026-05-09')
+  // Three breaths light the Spark. Day 1 is still ahead, and it is the real first lesson.
   let p = recordDay(restoreProgress(null), event(0, 'trial', 18))
+  assert.deepEqual([p.lessons, p.active], [[], [v1.spark]])
+  p = recordDay(p, { ...event(0), id: 'first-day' })
   assert.deepEqual(p.lessons, [v1.spark])
   for (const e of [event(1, 'trial', 24), event(2, 'general', 59), event(3, 'general', 60)])
     p = recordDay(p, e)
@@ -70,7 +73,7 @@ test('v2 records become v3 without losing lessons, shields or earlier repeats', 
   const v2 = { ...v1, version: 2, lessons: days.slice(21), active: days, advanced: days, receipts: ['a'] }
   const p = restoreProgress(v2)
   assert.deepEqual([p.lessons, p.advanced, p.receipts], [v2.lessons, days, ['a']])
-  assert.deepEqual(p.completed, [{ cycle: 1, character: null, on: days[20] }])
+  assert.deepEqual(p.completed, [{ cycle: 1, character: null, on: days[20], path: 'first' }])
   assert.equal(cycleOf(p), 2)
   assert.deepEqual(restoreProgress(p), p)
   assert.deepEqual(restoreProgress(JSON.parse(JSON.stringify(p))), p)
@@ -85,14 +88,14 @@ test('each finished cycle is kept once, and every shield remembers how often it 
   assert.deepEqual([earned(p, 1), earned(p, 0)], [1, 1])
   assert.deepEqual(repeatPath(recordDay(restoreProgress(v1), event(1)), event(2).day).completed, [])
   p = repeatPath(p, event(22).day)
-  assert.deepEqual(p.completed, [{ cycle: 1, character: 'spark', on: event(22).day }])
+  assert.deepEqual(p.completed, [{ cycle: 1, character: 'spark', on: event(22).day, path: 'first' }])
   assert.equal(repeatPath(p, event(23).day), p)
   p = recordDay({ ...p, character: 'giant' }, event(24))
   assert.deepEqual([earned(p, 1), earned(p, 2), earned(p, 0), cycleOf(p)], [2, 1, 1, 2])
   p = repeatPath(finished(p, 25), event(60).day)
   assert.deepEqual(p.completed.map((c) => [c.cycle, c.character]), [[1, 'spark'], [2, 'giant']])
   const damaged = restoreProgress({ ...p, completed: ['x', null, { cycle: 9, character: '<b>', on: 'bad' }, p.completed[1]] })
-  assert.deepEqual(damaged.completed, [{ cycle: 1, character: 'giant', on: event(60).day }])
+  assert.deepEqual(damaged.completed, [{ cycle: 1, character: 'giant', on: event(60).day, path: 'first' }])
 })
 test('a gap or a chosen rest never costs a lesson, and the next lesson ends the rest', () => {
   let p = recordDay(restoreProgress(v1), event(1))

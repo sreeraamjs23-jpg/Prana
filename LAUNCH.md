@@ -42,13 +42,22 @@ If the founder later requests a move to GitHub Pages, put the extracted files, i
 
 ## 4 · Android is a separate release
 
-The test APK installs as com.pranatma.app.preview. Keep it for device validation. The release bundle uses com.pranatma.app, code 17. Confirm application ID ownership and version code availability in the intended Play account. Confirm Play eligibility, any required testing track and fees before proceeding. No paid services have been authorised.
+The test APK installs as com.pranatma.app.preview. Keep it for device validation. The release bundle uses com.pranatma.app, code 18. Confirm application ID ownership and version code availability in the intended Play account. Confirm Play eligibility, any required testing track and fees before proceeding. No paid services have been authorised.
 
 ```sh
 ./gradlew --project-cache-dir .gradle/factory :app:bundleRelease :app:lintRelease --console=plain
 ```
 
 The generated app-release.aab is unsigned. Use your own protected upload key and documented recovery process, then verify the signed bundle and test the Play-delivered build before production. Do not send credentials in chat or commit them to source. Complete store disclosures for privacy, health, data safety, content rating and support. Release only after the checks in RELEASE_REVIEW.md and explicit approval.
+
+### The one purchase
+
+1. Upload the signed 2.2.0 (18) bundle to internal testing first. Play Console offers products only once a build with billing is there.
+2. Play Console → Monetise with Play → Products → One-time products → Create. Product ID `lifetime_paths`, exactly, because it can never be changed. Name it "Every path, for life".
+3. Set $9.99 for the United States, then set other countries by hand. Google converts currency, not buying power, so an untouched price in India costs a buyer the full dollar amount in rupees. Activate the product.
+4. A payments profile is needed before anything can be sold. On a personal account Google shows the seller's name and address.
+5. Add your own address under Settings → Licence testing, install from the internal test link and buy with the test card. Check the purchase, a declined card, Restore my purchase after a reinstall, and flight mode afterwards. Refund the order and open the paths again: they should close.
+6. Tick "contains in-app purchases" wherever the store listing or content rating asks.
 
 ## 5 · Launch kit
 

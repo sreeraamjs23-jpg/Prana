@@ -1,4 +1,5 @@
 import { characters, grown, rhythmIn } from './discovery.mts'
+import { pathOf } from './paths.mts'
 const days = [
   'Meet your breath',
   'Find your seat',
@@ -175,6 +176,9 @@ type Entry = {
   mode: Mode
   variation?: Mode
   day?: number
+  path?: string
+  // The first time a path meets a technique, its instructions come before Begin.
+  teach?: boolean
   character?: string
   symbol: string
   silent?: boolean
@@ -210,10 +214,34 @@ export function lesson(id: string, day: number, cycle = 1, start: readonly numbe
     minutes: 5,
     ...(day === 18 ? { mode: 'natural' as const } : { mode: 'equal' as const, paces, deeper: now.deeper }),
     ...(day >= 9 && day !== 18 ? { variation: variations[id]! } : {}),
+    // Day 9 is where the spoken line offers another way to breathe, so the choice is on the screen too.
+    ...(day === 9 && cycle === 1 && variations[id] !== 'natural' ? { teach: true } : {}),
     symbol: c.id,
     silent: day === 20,
   }
 }
+/** One day of a chosen path. It keeps the character's portrait and voice. */
+export function pathLesson(path: string, character: string, day: number): Entry {
+  const way = pathOf(path), c = characters.find((item) => item.id === character)
+  const row = way?.days[day - 1]
+  if (!way || !c || !row) throw new RangeError('Unknown invitation')
+  const [title, prompt, mode, own] = row
+  return {
+    id: 'day-' + day,
+    day,
+    path: way.id,
+    character: c.id,
+    title,
+    prompt,
+    minutes: 5,
+    mode,
+    ...(own ? { paces: [[own[0], 0, own[1], 0]] } : {}),
+    ...(hands[mode] ? { mudra: hands[mode]! } : {}),
+    teach: ['sides', 'lunar', 'hum'].includes(mode) && way.days.findIndex((d) => d[2] === mode) === day - 1,
+    symbol: c.id,
+  }
+}
+const hands: Partial<Record<Mode, string>> = { sides: 'vishnu', lunar: 'vishnu', hum: 'yoni' }
 export const quick: Entry[] = [
   {
     id: 'after-heat',

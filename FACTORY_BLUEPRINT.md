@@ -37,7 +37,7 @@ A person who requests softer pacing keeps the same character. A person can ask f
 
 ## Twenty-one completed practices
 
-No calendar deadline or forced escalation. Spark, Flame and Radiant change the portrait on practice days 1, 8 and 15. At 21 show a completed constellation and offer repeat, another path or free practice. These stages never imply attainment in a spiritual tradition. Offer a short option every day.
+No calendar deadline or forced escalation. Spark, Flame and Radiant change the portrait on practice days 1, 8 and 15. At 21 show a completed constellation and offer another path, repeat or free practice. These stages never imply attainment in a spiritual tradition. Offer a short option every day.
 
 | Week | Daily invitations, in order | How it changes |
 | --- | --- | --- |

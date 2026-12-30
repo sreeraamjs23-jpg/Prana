@@ -24,6 +24,14 @@ test('every packaged web asset matches the tested offline build byte for byte', 
   }
 })
 
+test('the finished app can take a payment through Google Play and still cannot reach the internet', () => {
+  const tools = join(process.env.ANDROID_HOME, 'build-tools')
+  const aapt = join(tools, readdirSync(tools).sort().at(-1), 'aapt2')
+  const list = execFileSync(aapt, ['dump', 'permissions', apk]).toString()
+  assert.match(list, /com\.android\.vending\.BILLING/)
+  assert.doesNotMatch(list, /INTERNET|ACCESS_NETWORK_STATE|AD_ID|LOCATION/)
+})
+
 test('Java-only shell avoids unused Kotlin runtime and private build inputs', () => {
   assert.equal(
     files.some((f) => f.endsWith('.kotlin_builtins')),

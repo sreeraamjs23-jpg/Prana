@@ -21,8 +21,8 @@ android {
         applicationId = 'com.pranatma.app'
         minSdk = 26
         targetSdk = 36
-        versionCode = 17
-        versionName = '2.1.2'
+        versionCode = 18
+        versionName = '2.2.0'
         manifestPlaceholders = [appLabel: 'Prāṇātma']
     }
 
@@ -32,11 +32,25 @@ android {
             manifestPlaceholders = [appLabel: 'Prāṇātma Preview']
         }
     }
+    packaging.resources.excludes += ['**/*.kotlin_builtins', 'META-INF/*.version', 'META-INF/*.kotlin_module', 'kotlin/**', 'DebugProbesKt.bin']
     androidResources.noCompress 'opus'
     sourceSets.main.assets.srcDirs = ['build/web']
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+// kotlin-stdlib 1.8 already contains both of these.
+configurations.configureEach {
+    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
+    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
+}
+dependencies {
+    implementation('com.android.billingclient:billing:9.2.1') {
+        // Google's own usage log. It is the only part that asks for the internet, and the library
+        // goes on without it ("Skipping logging since initialization failed"). Payments go through the Play Store app.
+        exclude group: 'com.google.android.datatransport'
+        exclude group: 'com.google.android.gms', module: 'play-services-location'
     }
 }
 tasks.named('preBuild') { dependsOn buildWeb }

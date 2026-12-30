@@ -67,6 +67,11 @@ function storePath(changes) {
 }
 // The home screen may show a character, a day and a few counts. Nothing written or felt ever goes.
 const dayNow = () => Math.min(21, pathChoice.lessons.length + (pathChoice.lessons.includes(PranatmaFactory.localDay()) ? 0 : 1))
+// The lesson for a day of whichever path is being walked.
+function lessonAt(id, day, path = pathChoice.path) {
+  const { pathOf, pathLesson, lesson, cycleOf } = PranatmaFactory
+  return pathOf(path) ? pathLesson(path, id, day) : lesson(id, day, path === pathChoice.path ? cycleOf(pathChoice) : 1, pathChoice.start)
+}
 let widgetTold = ''
 function tellWidget() {
   if (!window.Android?.updateWidgetState) return
@@ -74,7 +79,7 @@ function tellWidget() {
   const look = settings.theme === 'auto' ? 0 : settings.light ? 1 : 2
   const day = dayNow()
   const card = c
-    ? [c.name, PranatmaFactory.lesson(c.id, day).title, day, 21, PranatmaFactory.cycleOf(pathChoice), pathChoice.active.length, c.color, look]
+    ? [c.name, lessonAt(c.id, day).title, day, 21, PranatmaFactory.cycleOf(pathChoice), pathChoice.active.length, c.color, look]
     : ['', '', 1, 21, 1, 0, '#ffbf68', look]
   if (card.join() === widgetTold) return
   widgetTold = card.join()
@@ -97,7 +102,7 @@ const initialSettings = {
   light: isDay(),
   sound: 'Singing bowls',
   volume: 55,
-  bed: 'tanpura',
+  bed: 'auto',
   blend: '',
   depth: 55,
   voice: 'fade',
@@ -121,7 +126,11 @@ const initialSettings = {
   closing: null,
   lengths: {},
   backup: true,
+  suited: true,
 }
+// Everything about how a practice sounds, looks and feels. Comfort choices, such as no holds, are never touched.
+const advised = ['sound', 'volume', 'bed', 'blend', 'depth', 'voice', 'tradition', 'om', 'muted', 'eyes', 'haptic', 'strength', 'pan', 'sanskrit', 'hideCount', 'view', 'bell', 'settle', 'closing']
+const isAdvised = () => advised.every((key) => settings[key] === initialSettings[key])
 const settings = { ...initialSettings }
 const playable = (c) => (settings.holdFree ? holdFree(c) : c)
 const rhythmPlan = (c) => buildPlan(playable(c))
@@ -129,7 +138,9 @@ for (const key of ['eyes', 'muted', 'haptic', 'pan', 'sanskrit', 'reduce', 'bell
   if (typeof stored[key] === 'boolean') settings[key] = stored[key]
 }
 for (const [key, known] of Object.entries({ bed: PranatmaFactory.sounds.beds, blend: PranatmaFactory.sounds.beds, voice: PranatmaFactory.sounds.voices, tradition: PranatmaFactory.sounds.traditions }))
-  if (stored[key] === '' && key.startsWith('b') || Object.keys(known).includes(stored[key])) settings[key] = stored[key]
+  if (stored[key] === '' && key.startsWith('b') || key === 'bed' && stored.bed === 'auto' || Object.keys(known).includes(stored[key])) settings[key] = stored[key]
+// Everyone used to start on the tanpura alone. Those who never changed it now hear what suits each practice.
+if (settings.bed === 'tanpura' && !settings.blend && !stored.suited) settings.bed = 'auto'
 if (Number.isInteger(stored.depth) && stored.depth >= 0 && stored.depth <= 100) settings.depth = stored.depth
 // Null follows the length of the session.
 const pauses = { settle: [0, 15], closing: [5, 20] }
@@ -415,6 +426,9 @@ function refreshSettings() {
   $('om').checked = settings.om
   for (const el of $('blend').options) el.disabled = !!el.value && el.value === settings.bed
   $('tradition').disabled = settings.voice === 'off'
+  $('blend').closest('.row').hidden = settings.bed === 'auto'
+  $('advise').hidden = isAdvised()
+  content('adviceNote', isAdvised() ? 'In use. Voice, tanpura, bowl and touch, ready to go.' : 'Voice, tanpura, bowl and touch. Your comfort choices stay.')
   $('volume').value = settings.muted ? 0 : settings.volume
   $('paced').checked = pathChoice.paced
   $('paced').disabled = $('holdFree').disabled = !!session
@@ -453,7 +467,7 @@ $('audio').onclick = () => {
   refreshSettings()
   if (!settings.muted) cue({ kind: 0 }, 1, true)
 }
-for (const [id, names, none] of [['bed', sounds.beds, 'None'], ['blend', sounds.beds, 'Nothing else'], ['voice', sounds.voices], ['tradition', sounds.traditions]])
+for (const [id, names, none] of [['bed', { auto: 'Suits the practice', ...sounds.beds }, 'None'], ['blend', sounds.beds, 'Nothing else'], ['voice', sounds.voices], ['tradition', sounds.traditions]])
   $(id).innerHTML = (none ? `<option value="">${none}</option>` : '') + Object.entries(names).map(([value, item]) => `<option value="${value}">${item.name || item}</option>`).join('')
 content('voiceNote', sounds.clips.some((file) => file.startsWith('voice/')) ? 'Soft words that step back as you settle' : 'No recording yet, so a short thought is shown')
 $('hearSound').onclick = () => {
@@ -462,6 +476,14 @@ $('hearSound').onclick = () => {
   refreshSettings()
   bed.preview()
 }
+$('advise').onclick = () => {
+  hush()
+  for (const key of advised) settings[key] = initialSettings[key]
+  silence()
+  refreshSettings()
+  $('hearSound').focus()
+}
+document.addEventListener('visibilitychange', () => bed.sync())
 sheet.addEventListener('close', () => bed.quiet())
 $('soundCredits').onclick = () => {
   $('details').innerHTML = '<p>Drones, nature sounds and chimes are drawn by the app. These recordings were given to everyone by the people who made them. The spoken voice is computer-made, with ElevenLabs.</p><ul class="credits">' +
@@ -1127,6 +1149,7 @@ $('stepDown').onclick = () => {
   session.summary = ''
   // The chips move under the finger, so ignore the second half of a double tap.
   session.guard = now + 600
+  if (settings.voice !== 'off' && settings.tradition !== 'pure') say('voice/ease_1.opus')
   announce('Easier now · ' + PranatmaFactory.timing(plan.pattern))
   updateControls()
   if (session.timer.paused) resume()
@@ -1205,9 +1228,10 @@ function finish(leaving = false) {
     if (entry.day) {
       record.character = entry.character
       record.day = entry.day
+      if (entry.path) record.path = entry.path
     } else record.practice = entry.id
   }
-  const prior = pathChoice.lessons.length
+  const prior = pathChoice.lessons.length, sparked = !!pathChoice.spark
   storePath(
     PranatmaFactory.recordDay(pathChoice, {
       id: receipt,
@@ -1239,7 +1263,7 @@ function finish(leaving = false) {
     feeling = false
   }
   end()
-  if (trial) return journey.completed(pathChoice.lessons.length > prior)
+  if (trial) return journey.completed(!sparked && !!pathChoice.spark)
   if (entry) return trail.finish(entry, prior, record.length)
   if (free) {
     $('details').innerHTML =
@@ -1394,15 +1418,13 @@ function tick(now) {
   frameId = requestAnimationFrame(tick)
 }
 const guideNow = () => ({ voice: settings.voice, tradition: settings.tradition })
-const spokenLine = (step, index) => sounds.line(step, guideNow(), session.entry && index === plan.phases.length - 1 ? plan.duration : 0)
+const spokenLine = (step, index) => sounds.line(step, guideNow(), session.entry && index === plan.phases.length - 1 ? plan.duration : 0, session.own ? 0 : plan.cycles, historyLog.length)
 // One short thought before the first breath. It is read on screen until a voice has been recorded.
 const firstThought = () => {
   const { entry } = session
   if (!entry || plan.silent || pathChoice.quiet) return null
-  const words = sounds.thought(guideNow(), Math.floor(Date.now() / 86400000) + entry.id.length)
-  // On the first day the character speaks for itself.
-  const own = `voice/open_${entry.character}.opus`
-  return words && entry.day === 1 && sounds.clips.includes(own) ? { text: entry.prompt, clip: own } : words
+  return entry.day && sounds.daily(entry.path || entry.character, entry.day, entry.prompt, guideNow())
+    || sounds.thought(guideNow(), Math.floor(Date.now() / 86400000) + entry.id.length)
 }
 function greet() {
   const words = firstThought()
@@ -1410,7 +1432,7 @@ function greet() {
   const mine = session
   // The bowl speaks first, and the longest line still ends before the first breath.
   if (sounds.clips.includes(words.clip)) setTimeout(() => { if (session === mine && !mine.timer.paused && !away) say(words.clip) }, 500)
-  else session.words = words.text
+  if (words.shown || !sounds.clips.includes(words.clip)) session.words = words.text
 }
 function spoken(step) {
   let label = (settings.sanskrit ? sanskrit : phaseNames)[step.kind] || step.cue
@@ -1848,7 +1870,45 @@ const daily = document.createElement('dialog')
 daily.id = 'dailySetup'
 daily.setAttribute('aria-labelledby', 'dailyTitle')
 document.body.append(daily)
-function setupDaily(finish) {
+// What Google Play says about the one purchase. The phone remembers the answer for days without a signal.
+const shop = {
+  owned: false,
+  price: '',
+  note: '',
+  act(action) {
+    this.note = window.Android?.shop ? 'wait' : 'none'
+    // The answer comes back through shopNews, so a finished purchase is always welcomed.
+    window.Android?.shop?.(action)
+    this.draw()
+  },
+  look() {
+    if (!this.price || !this.owned) this.act('look')
+  },
+  draw() {
+    if (!$('buyLife')) return
+    const notes = { wait: 'Asking Google Play…', none: 'You can buy this in the Android app from Google Play.', offline: 'Google Play can’t be reached right now. Try again in a while.', pending: 'Your payment is on its way. The paths open as soon as Google Play confirms it.', empty: 'No purchase found for this Google account.', soon: 'This isn’t on sale in your country yet.', preview: 'This is the test build. Nothing is charged, and Restore closes the paths again.' }
+    content('buyLife', this.owned ? 'Every path is yours' : this.price ? 'Unlock for life · ' + this.price : 'Unlock for life')
+    $('buyLife').disabled = this.owned || !this.price
+    content('shopNote', notes[this.note] || '')
+  },
+}
+try {
+  shop.owned = window.Android?.shop?.('owned') === true
+} catch { /* The free paths never depend on this. */ }
+window.shopNews = (owned, price, note) => {
+  const before = shop.owned
+  shop.owned = owned === true
+  if (typeof price === 'string' && price.length <= 40) shop.price = price
+  shop.note = typeof note === 'string' ? note : ''
+  shop.draw()
+  if (shop.owned === before || session) return
+  if (tab === 'practice') trail.home()
+  if (!shop.owned || !$('buyLife')) return
+  shimmer('award')
+  sheet.close()
+  announce('Every path is yours, for life. Thank you.')
+}
+function setupDaily(finish, moment = -1) {
   if (daily.open) return
   const device = window.Android
   const state = device.routine()
@@ -1864,7 +1924,7 @@ function setupDaily(finish) {
     }
   }
   const hour = new Date().getHours()
-  const current = hour < 5 || hour >= 18 ? 2 : hour < 12 ? 0 : 1
+  const current = moment >= 0 ? moment : hour < 5 || hour >= 18 ? 2 : hour < 12 ? 0 : 1
   const scenes = ['morning', 'midday', 'evening']
   const cues = ['My Path', 'One quiet minute', 'Lights Low']
   const captions = ['Begin softly, before the day gets loud.', 'Leave one slow breath between two tasks.', 'Give the day four minutes to fade.']
@@ -1880,10 +1940,10 @@ function setupDaily(finish) {
         const minutes = device.reminderMinute?.(i) ?? [480,780,1200][i]
         const clock = format(Math.floor(minutes / 60)) + ':' + format(minutes % 60)
         const max = ['11:59', '17:59', '23:59'][i]
-        return `<div class="slot"><label><input id="return${i}" type="checkbox" ${state & (1 << i) ? 'checked' : ''}><span>${time}<small>${cues[i]}</small></span></label>
+        return `<div class="slot"><label><input id="return${i}" type="checkbox" ${state & (1 << i) || moment === i ? 'checked' : ''}><span>${time}<small>${cues[i]}</small></span></label>
           <input id="time${i}" aria-label="${time} reminder time" type="time" required min="${range[i]}" max="${max}" value="${clock}"></div>`
       }).join('') +
-      '<p id="deliveryInfo" role="status">' + (state & 32 ? 'Allow notifications in Android Settings for reminders.' : 'Quiet reminders stay on this device. Delivery times are approximate.') + '</p>' +
+      '<p id="deliveryInfo" role="status">' + (state & 32 ? 'Allow notifications in Android Settings for reminders.' : 'One soft bowl, on this device only. Delivery times are approximate.') + '</p>' +
       '<button class="primary wide" id="saveReturns">Save my choices</button><button class="wide" id="noReturns">No reminders</button>'
     const preview = i => {
       $('noticeArt').src = scenes[i] + '.webp'

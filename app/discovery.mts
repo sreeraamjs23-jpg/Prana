@@ -2,7 +2,7 @@ export const characters = [
   {
     id: 'spark',
     name: 'Agni',
-    title: 'The Flame',
+    title: 'The Night Fire',
     meaning: 'fire',
     practice: 'Lunar Brake',
     counts: [3, 6],
@@ -33,9 +33,9 @@ export const characters = [
     title: 'The Weaver',
     meaning: 'one-pointed',
     practice: 'One Thread',
-    counts: [3, 3],
+    counts: [4.5, 4.5],
     deeper: [4, 4, 4, 4],
-    later: [{ counts: [3.5, 3.5], deeper: [5, 5, 5, 5] }, { counts: [4, 4], deeper: [6, 6, 6, 6] }],
+    later: [{ counts: [5, 5], deeper: [5, 5, 5, 5] }, { counts: [5.5, 5.5], deeper: [6, 6, 6, 6] }],
     color: '#c2a1ff',
     line: 'Many threads pull at you. Hold just one.',
     weeks: ['Follow one light', 'Keep one thread', 'Weave side to side'],
@@ -86,9 +86,11 @@ export function rhythmIn(c: (typeof characters)[number], cycle: number): Rhythm 
 }
 export const moments = ['tea', 'desk', 'sleep']
 
+// How someone feels decides between the open wishes. A clear one, such as sleep or focus, stands.
+const leaning: Record<number, number[]> = { 3: [3, 5, 2, 3], 4: [4, 1, 4, 4], 5: [3, 1, 2, 5] }
 export function suggest(answers: number[], manual: number, quiet: boolean) {
   const [first = -1, goal = -1, duration = -1, pace = -1] = answers
-  const index = manual >= 0 ? manual : goal >= 0 ? goal : first
+  const index = manual >= 0 ? manual : goal >= 0 ? leaning[goal]?.[first] ?? goal : first
   return {
     character: characters[index]?.id ?? null,
     minutes: [1, 5, 12, 20][duration] ?? 1,
@@ -107,7 +109,8 @@ export function restorePath(value: unknown) {
     version: 1,
     character: characters.find((c) => c.id === v.character)?.id ?? null,
     minutes: typeof v.minutes === 'number' && [1, 5, 12, 20].includes(v.minutes) ? v.minutes : 1,
-    paced: v.paced === true,
+    // Counts are on unless a person turned them off. Older versions saved "off" for anyone who skipped the first questions.
+    paced: v.paced !== false || (!v.character && !raw?.path),
     quiet: v.quiet === true,
     anchor: ['morning', 'evening', ...moments].find((name) => name === v.anchor) ?? null,
     start: startOf(v.character, v.start),
