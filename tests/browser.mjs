@@ -2046,3 +2046,120 @@ test('controls stay clear of notches, gesture bars and side cutouts, while the l
     return ['top', 'right', 'bottom', 'left'].map((side) => document.documentElement.style.getPropertyValue('--inset-' + side)).join()
   }), '0px,0px,0px,0px')
 })
+
+const boxAt = `(view) => {
+  const el = (id) => document.getElementById(id)
+  el('allPractices').click()
+  document.querySelector('[data-entry=box]').click()
+  el('beginPlan').click()
+  el(view + 'View').click()
+}`
+test('the orb is drawn from the breath alone: still in holds, distinct by character, exact after switching views', async (t) => {
+  const looks = []
+  for (const character of ['spark', 'giant', 'alchemist', 'sentinel', 'architect', 'vessel']) {
+    const p = await returning(t, { character })
+    await p.evaluate('(' + boxAt + ')("orb")')
+    const r = await p.evaluate(() => {
+      const el = (id) => document.getElementById(id)
+      const ink = el('silk').getContext('2d')
+      const n = el('silk').width
+      // A ring through the silk, inside the rim that carries the light during a hold.
+      const ring = () => Array.from({ length: 90 }, (_, i) => {
+        const a = (i * Math.PI) / 45
+        return Array.from(ink.getImageData(n / 2 + Math.cos(a) * n * 0.24, n / 2 + Math.sin(a) * n * 0.24, 1, 1).data).join()
+      }).join('/')
+      window.frame(5000)
+      window.frame(2000)
+      const middle = ring()
+      el('waveView').click()
+      el('bloomView').click()
+      el('orbView').click()
+      const switched = ring() === middle && el('number').textContent
+      window.frame(2800)
+      const hold = ring()
+      window.frame(2000)
+      const held = ring()
+      window.frame(1200)
+      window.frame(2000)
+      return { middle, switched, moved: hold !== middle, still: hold === held, phase: el('phase').textContent }
+    })
+    assert.deepEqual([r.switched, r.moved, r.still, r.phase], ['2', true, true, 'Exhale'], character)
+    looks.push(r.middle)
+  }
+  assert.equal(new Set(looks).size, 6)
+})
+test('the wave bead stays on the curve, the way ahead is softer, and reduced motion holds the cycle still', async (t) => {
+  const p = await returning(t)
+  await p.evaluate('(' + boxAt + ')("wave")')
+  const r = await p.evaluate(() => {
+    const calls = { arcs: [], text: [], dash: 0 }
+    const proto = CanvasRenderingContext2D.prototype
+    const { arc, fillText, setLineDash } = proto
+    proto.arc = function (...a) { if (this.canvas.id === 'trace') calls.arcs.push(a); return arc.apply(this, a) }
+    proto.fillText = function (...a) { calls.text.push(a[0]); return fillText.apply(this, a) }
+    proto.setLineDash = function (a) { calls.dash++; return setLineDash.call(this, a) }
+    const y = []
+    for (const ms of [5000, 1000, 1000, 1000, 1000, 2000, 2000, 2000]) {
+      window.frame(ms)
+      y.push(calls.arcs.at(-1)[1])
+    }
+    const h = document.getElementById('trace').clientHeight
+    const base = h * 0.8, top = Math.max(36, h * 0.12)
+    const names = [...new Set(calls.text)]
+    const dash = calls.dash
+    calls.arcs = []
+    settings.reduce = true
+    refreshSettings()
+    const data = () => document.getElementById('trace').toDataURL()
+    window.frame(100)
+    const first = data()
+    window.frame(500)
+    return { level: y.map((v) => +((v - base) / (top - base)).toFixed(3)), names, dash, still: first === data(), beads: calls.arcs.length }
+  })
+  const ease = (x) => +(x * x * (3 - 2 * x)).toFixed(3)
+  assert.deepEqual(r.level, [0, ease(0.25), 0.5, ease(0.75), 1, 1, 1, 0.5])
+  assert.deepEqual(r.names, ['Settle', 'In', 'Hold', 'Out', 'Pause'])
+  assert.ok(r.dash > 0)
+  assert.deepEqual([r.still, r.beads], [true, 0])
+})
+test('wave labels stay readable over both landscapes', async (t) => {
+  for (const theme of ['light', 'dark']) {
+    const p = await returning(t)
+    await p.evaluate((v) => localStorage.setItem('preferences', JSON.stringify({ theme: v })), theme)
+    await p.reload()
+    await p.evaluate('(' + boxAt + ')("wave")')
+    await p.evaluate(() => { window.frame(6000) })
+    const ratio = await p.evaluate(async (light) => {
+      const el = document.getElementById('trace'), box = el.getBoundingClientRect()
+      const image = new Image()
+      image.src = getComputedStyle(document.getElementById('landscape')).backgroundImage.slice(5, -2)
+      await image.decode()
+      const wide = innerWidth / innerHeight <= 1 ? 1.5 : 1
+      const c = Object.assign(document.createElement('canvas'), { width: innerWidth, height: innerHeight }).getContext('2d')
+      c.drawImage(image, (innerWidth - innerWidth * wide) / 2, 0, innerWidth * wide, innerHeight)
+      const lum = (rgb) => rgb.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0)
+      const d = c.getImageData(0, box.top + box.height * 0.8 + 13, innerWidth, 14).data
+      const inks = light ? [[51, 67, 87], [116, 58, 16]] : [[213, 218, 224], [255, 202, 127]]
+      const edge = light ? [251, 245, 234] : [11, 20, 31]
+      const all = []
+      for (let i = 0; i < d.length; i += 4) for (const ink of inks) {
+        const a = lum(ink), b = lum(edge.map((v, k) => 0.8 * v + 0.2 * d[i + k]))
+        all.push((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05))
+      }
+      return all.sort((a, b) => a - b)[Math.floor(all.length * 0.05)]
+    }, theme === 'light')
+    assert.ok(ratio >= 4.5, theme + ' ' + ratio)
+  }
+})
+test('Orb has an icon and takes the chosen colour without leaving the view', async (t) => {
+  const p = await returning(t)
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    document.querySelector('[data-tab=sanctuary]').click()
+    el('orbView').click()
+    el('colourButton').click()
+    document.querySelector('[data-tone=Violet]').click()
+    return [el('orbView').querySelector('use').getAttribute('href'), el('orbView').getAttribute('aria-pressed'), el('silk').style.filter !== '' && el('silk').style.filter === el('bloom').style.filter]
+  })
+  assert.deepEqual(r, ['#orbIcon', 'true', true])
+})

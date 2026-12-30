@@ -280,7 +280,7 @@ function refreshSettings() {
   $('reduce').checked = reduced()
   $('strength').value = settings.strength
   $('strength').disabled = $('testHaptic').disabled = !settings.haptic
-  $('bloom').style.filter = colours[settings.tone]
+  $('bloom').style.filter = $('silk').style.filter = colours[settings.tone]
   $('colourButton').firstElementChild.style.filter = $('bloom').style.filter
   $('colourButton').setAttribute('aria-label', 'Bloom colour and display settings · ' + settings.tone)
   content('toneName', settings.tone)
@@ -348,7 +348,7 @@ function showColours() {
     b.append(swatch)
     b.onclick = () => {
       settings.tone = tone
-      settings.view = 'bloom'
+      if (settings.view === 'wave') settings.view = 'bloom'
       refreshSettings()
     }
     $('tones').append(b)
@@ -384,6 +384,7 @@ function simplify() {
 for (const id of ['silk', 'trace', 'bloom'])
   $(id).addEventListener('contextlost', simplify)
 let bloom,
+  orb,
   guideSize = 0,
   idleFrame,
   slowFrames = 0
@@ -416,6 +417,7 @@ function syncView() {
   $('orb').hidden = wave
   $('trace').hidden = !wave
   $('visual').classList.toggle('wave', wave)
+  $('visual').classList.toggle('orbView', !$('silk').hidden)
   $('silk').hidden = !['orb','classic'].includes(settings.view) && !((free || session?.own) && settings.view === 'wave')
   $('bloom').hidden = settings.view !== 'bloom'
   for (const el of views) el.setAttribute('aria-pressed', el.dataset.view === settings.view)
@@ -1033,16 +1035,15 @@ function render() {
   }
 }
 function paintGuide(free, time, resting, step, fraction) {
-  if (settings.view === 'wave' && !free && !session?.own) paintTrace($('trace'), plan, time, settings.light, reduced())
+  if (settings.view === 'wave' && !free && !session?.own) paintTrace($('trace'), plan, time, settings.light, reduced(), settings.sanskrit ? sanskrit : ['In', 'Hold', 'Out', 'Pause'])
   else {
     if (settings.view === 'bloom') {
       const moving = session && !free && !resting && !reduced()
       paintBloom(moving ? fullness(step, time) : 0, !!moving && step.kind === 2)
     } else {
-      const silk = $('silk')
-      if (silk.dataset.drawn !== String(settings.light)) {
-        paintOrb(silk, settings.light, compact)
-        silk.dataset.drawn = String(settings.light)
+      if (!orb) {
+        orb = new PranatmaFactory.Orb($('silk'))
+        orb.resize(guideSize || $('visual').clientHeight, compact)
       }
       // Begin at the ready pose. A fresh session must never shrink on inhale.
       let level = 0.68
@@ -1054,8 +1055,11 @@ function paintGuide(free, time, resting, step, fraction) {
         const breath = fullness(step, time)
         level = step.start === 0 && !session.entry ? 0.68 + 0.32 * breath : breath
       }
-      $('silk').style.transform =
-        'scale(' + (0.73 + 0.34 * level) + ') rotate(' + (level - 0.68) * 14 + 'deg)'
+      const moving = session && !free && !resting && !reduced()
+      const since = time - step.start
+      orb.draw(level, !!moving && step.kind === 2, settings.light, session?.trial?.id || pathChoice.character,
+        moving && step.kind % 2 ? since / (step.end - step.start) : -1,
+        moving && since < 0.7 ? since / 0.7 : -1)
     }
     $('progress').setAttribute('stroke-dashoffset', 1 - fraction)
     $('marker').setAttribute('transform', 'rotate(' + 360 * fraction + ' 200 200)')
@@ -1063,8 +1067,11 @@ function paintGuide(free, time, resting, step, fraction) {
 }
 function resizeGuide() {
   guideSize = $('visual').clientHeight
-  if (bloom && !simpleGuide && guideSize) {
-    try { bloom.resize(guideSize, compact) } catch { simplify() }
+  if (!simpleGuide && guideSize) {
+    try {
+      bloom?.resize(guideSize, compact)
+      orb?.resize(guideSize, compact)
+    } catch { simplify() }
   }
   if (plan) render()
 }

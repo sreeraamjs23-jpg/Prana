@@ -955,11 +955,13 @@ dialog p {
 .wave #phase {
   font-size: clamp(12px, 4cqh, 16px);
 }
-#visual.active #silk {
-  will-change: transform;
+#marker .halo {
+  display: none;
 }
-#visual:not(.active) #silk {
-  transition: transform var(--ease);
+.orbView #marker .halo {
+  display: inline;
+  stroke: none;
+  opacity: 0.25;
 }
 @media (max-height: 585px) and (orientation: portrait) {
   :root {
