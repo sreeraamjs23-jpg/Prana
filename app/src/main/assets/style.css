@@ -1760,14 +1760,22 @@ input[type='range'],
 
 /* My Path */
 body.inside:has(#practice:not([hidden])) #landscape:after {
-  background: linear-gradient(170deg, transparent 0%, var(--veil) 80%);
+  background:
+    linear-gradient(transparent 56%, var(--veil)),
+    linear-gradient(transparent 38%, var(--veil) 92%),
+    linear-gradient(170deg, transparent 0%, var(--veil) 80%);
+}
+/* The veil belongs to the full-screen landscape, so it has no edge above the menu or beside a cutout. */
+body.inside:has(#practice:not([hidden]) #today[hidden]) #landscape:after {
+  background:
+    linear-gradient(var(--veil), var(--veil)),
+    linear-gradient(170deg, transparent 0%, var(--veil) 80%);
 }
 #today {
   padding: 0 18px;
   display: grid;
   align-items: center;
   min-height: min(660px, 100%);
-  background: linear-gradient(transparent 56%, var(--veil));
 }
 .path-front {
   width: 100%;
@@ -1887,9 +1895,6 @@ body.inside:has(#practice:not([hidden])) #landscape:after {
 }
 #schedule svg {
   width: 17px;
-}
-#practice {
-  background: linear-gradient(transparent 38%, var(--veil) 92%);
 }
 .week {
   display: flex;
@@ -2321,9 +2326,6 @@ body.inside:has(#practice:not([hidden])) #landscape:after {
 }
 #preferences .path-links button {
   min-height: 48px;
-}
-#practice:has(#today[hidden]) {
-  background: var(--veil);
 }
 #guidePage summary {
   font-size: 16px;
