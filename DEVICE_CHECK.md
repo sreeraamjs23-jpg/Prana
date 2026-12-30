@@ -26,7 +26,7 @@
 
 - Check the entry chime in normal, silent, vibrate-only and muted modes. Tap the splash. Check both character routes, Back, large text, a cutout and rotation.
 - Pin and resize Quick Breath. Check morning, midday and evening images and all four shortcuts. Set a time, expand a notification, use its practice action, then defer another once. Delivery is approximate. Toggle reminders off and confirm no repeat after restart.
-- From Explore check the five-second countdown, Start now, Box and 4-7-8. Verify holds visually without attempting them. Tap Own pace during a hold and ensure all count and haptic cues stop. Check reduced motion and the eyes-closed option separately.
+- From Explore check the five-second countdown, Start now, Box and 4-7-8. Verify holds visually without attempting them. Tap Own pace during a hold and ensure all count and haptic cues stop. Tap Step Down during a hold and confirm the count softens, then restarts with an inhale. Save, favourite, edit and delete a Studio rhythm with the keyboard open. Check reduced motion and the eyes-closed option separately.
 - Preview an invitation. Verify only the character and path day appear. Cancel the chooser, save the PNG via Files and test the image, caption and URL in a compatible app with a test profile. Never send real history.
 
 ## 2 · Follow a real day

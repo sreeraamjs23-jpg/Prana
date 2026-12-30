@@ -627,7 +627,7 @@ input[type='range'] {
 }
 #sliders label {
   display: grid;
-  grid-template-columns: 75px 1fr 47px;
+  grid-template-columns: 86px 1fr 47px;
   font-size: 15px;
 }
 #sliders input {
@@ -2998,4 +2998,36 @@ html.recovery, html.recovery * {
   body:not(.immersive) #identity img {width:36px}
   body:not(.immersive) #identity svg:last-child {display:none}
   nav button {padding:0 10px}
+}
+/* Studio choices, saved rhythms and hand positions */
+#sliders .row {min-height:44px;padding:4px 0}
+@media (min-height:700px) {#apply {position:sticky;bottom:8px;z-index:2}}
+.ease {display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.ease:not(:has(.chip:not([hidden]))) {display:none}
+#stepDown {background:var(--surface)}
+.strip {touch-action:pan-x pan-y;display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;padding:8px 0;scrollbar-width:none}
+.strip .chip {flex:none;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:44px}
+.strip .chip[aria-pressed='true'] {color:var(--ac);background:var(--select);border-color:var(--ac)}
+#advice {margin:0 4px 12px;color:var(--ac)}
+#advice:empty, #noSaved:empty {display:none}
+.field {display:block;color:var(--muted);font-size:14px}
+.field input {display:block;width:100%;margin-top:6px;padding:12px;color:var(--text);font:16px DM,sans-serif;background:var(--tint);border:1px solid var(--edge);border-radius:12px}
+.mudra {justify-content:flex-start;gap:14px}
+.mudra svg {width:48px;height:48px;flex:none;color:var(--ac);stroke-width:1.6}
+#favourites {padding:0}
+#favourites .chip:first-child {margin-left:auto}
+#favourites .chip:last-child {margin-right:auto}
+#today .path-intro {min-width:0}
+@media (max-height:540px) and (orientation:landscape) {
+  .immersive #sanctuary {grid-template-rows:24% 20% 56%}
+  .immersive .lower {gap:1px;margin-top:0}
+  .immersive #picker {min-height:28px}
+  .immersive #about {min-height:28px;padding:0}
+  .immersive #picker svg {display:none}
+  .immersive #name {font-size:22px;display:block;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .immersive #summary {font-size:13px;min-height:24px}
+  .ease .chip {min-height:44px;padding-block:4px}
+}
+@media (max-height:700px) and (orientation:portrait) {
+  .immersive .lower {gap:3px}
 }

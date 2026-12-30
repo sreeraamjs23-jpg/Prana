@@ -128,3 +128,41 @@ test('chosen settle and closing times are bounded and malformed values use the d
   assert.equal(compilePractice(standalone[0], { settle: 15 }).opening, 3)
   assert.equal(compilePractice(standalone[0], { settle: 0 }).opening, 0)
 })
+
+test('every technique has a category, a plain first line and no medical promise', () => {
+  const ids = standalone.map((x) => x.id)
+  for (const id of ['deep-breath', 'chandra-bhedi', 'surya-bhedi', 'ujjayi', 'shitali', 'shitkari', 'nada', 'triangle', 'one-one-two'])
+    assert.ok(ids.includes(id), id)
+  assert.ok(!ids.some((id) => /kapal|bhast/.test(id)))
+  for (const item of standalone.slice(1)) {
+    assert.ok(item.tags.length && item.tags.every((t) => ['Calm', 'Focus', 'Energy', 'Sleep', 'Traditional'].includes(t)), item.id)
+    assert.ok(item.prompt.split('.')[0].length <= 60, item.id)
+    assert.doesNotMatch(item.prompt + (item.more || ''), /cure|treat|heal|blood pressure|detox/i)
+  }
+})
+test('techniques offer exact paces, single sides and a rotating sound', () => {
+  const find = (id) => standalone.find((x) => x.id === id)
+  const p = (id, o) => compilePractice(find(id), { paced: true, ...o })
+  assert.deepEqual(find('sama-vritti').paces, [[4, 0, 4, 0], [5, 0, 5, 0], [6, 0, 6, 0]])
+  assert.deepEqual(p('sama-vritti', { pace: 2 }).pattern, [6, 0, 6, 0])
+  assert.equal(p('sama-vritti', { pace: 2 }).rhythm, '6s in · 6s out')
+  for (const pace of [-1, 9, NaN, '1', null]) assert.deepEqual(p('sama-vritti', { pace }), p('sama-vritti'))
+  assert.deepEqual(p('box').pattern, [4, 4, 4, 4])
+  for (const item of standalone.slice(1))
+    for (const pace of (item.paces || [0]).keys()) {
+      const plan = p(item.id, { pace, settle: 0, closing: 5 })
+      assert.ok(plan.cycles && plan.duration === item.minutes * 60, item.id)
+      if (plan.pattern[1] || plan.pattern[3]) assert.ok(plan.cycles <= 4, item.id)
+    }
+  const sides = (id) => [...new Set(p(id).phases.filter((s) => s.nostril).map((s) => s.kind + s.nostril))]
+  assert.deepEqual(sides('chandra-bhedi'), ['0left', '2right'])
+  assert.deepEqual(sides('surya-bhedi'), ['0right', '2left'])
+  assert.deepEqual([...new Set(p('nada').phases.map((s) => s.sound).filter(Boolean))], ['A', 'U', 'M', 'Om'])
+  assert.equal(p('nada', { quiet: true }).mode, 'natural')
+})
+test('the 21 daily lessons never contain a hold', () => {
+  for (const id of ['spark', 'giant', 'alchemist', 'sentinel', 'architect', 'vessel'])
+    for (let day = 1; day <= 21; day++)
+      for (const variation of [false, true])
+        assert.ok(compilePractice(lesson(id, day), { minutes: 5, paced: true, variation }).phases.every((s) => [0, 2, 4].includes(s.kind)))
+})

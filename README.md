@@ -62,9 +62,9 @@ The original invitations and practice compiler are in `app/library.mts`. Local d
 3. Tap the centre to pause or resume. Swipe sideways on a counted guide to change views without pausing. Swipe up or down for volume. Tap the moon to dim, tap the dimmed screen to wake and tap the square to end. A second Back while paused asks before ending.
 4. Open **My Path → History** for recent sessions or **Explore → Practice guide** for background and safety guidance. Settings includes sound, appearance, haptics, Sanskrit labels and a reduced-motion option. Quiet practice disables sound and humming. The system's reduced-motion preference takes priority.
 
-A minute target includes the last full cycle. For example, a one-minute target in Anulom Vilom takes 64 seconds. Switching tabs or putting the app in the background pauses the timer. Slider edits create a custom inhale and exhale from 3 to 6 seconds each in half-second steps, without technique-specific cues.
+A minute target includes the last full cycle. For example, a one-minute target in Anulom Vilom takes 64 seconds. Switching tabs or putting the app in the background pauses the timer. Studio has four sliders in half-second steps: inhale 1 to 12 seconds, hold in 0 to 12, exhale 1 to 16 and hold out 0 to 10. Moving one starts a custom rhythm without technique-specific cues. Save up to 50 on this device, then begin them from Studio, Explore or Today.
 
-Box and 4-7-8 have fixed counts and optional holds. Studio offers up to four cycles. Use your own pace to stop following counts. Settings → Sound includes optional eyes-closed guidance.
+Holds are always your choice. Rhythms with holds start at four cycles and stop at 60 cycles or 30 minutes. **Step Down** moves a running session to an easier count. **Use my own pace** stops counts. Settings → Sound includes optional eyes-closed guidance.
 
 ## Android
 

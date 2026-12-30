@@ -163,6 +163,7 @@ const notes = {
   ],
 }
 type Mode = 'natural' | 'equal' | 'soft' | 'sides' | 'hum' | 'short' | 'resonance' | 'box' | 'windDown'
+  | 'triangle' | 'ratio' | 'lunar' | 'solar' | 'sound'
 type Entry = {
   id: string
   title: string
@@ -174,6 +175,11 @@ type Entry = {
   character?: string
   symbol: string
   silent?: boolean
+  tags?: string[]
+  // Inhale, hold in, exhale, hold out. The first screen offers these as choices.
+  paces?: number[][]
+  mudra?: string
+  more?: [string, string]
 }
 const variations: Record<string, Mode> = {
   spark: 'sides',
@@ -258,6 +264,8 @@ export const standalone: Entry[] = [
   },
   {
     id: 'sama-vritti',
+    tags: ['Focus', 'Traditional'],
+    paces: [[4, 0, 4, 0], [5, 0, 5, 0], [6, 0, 6, 0]],
     title: 'Sama Vṛtti',
     minutes: 2,
     mode: 'equal',
@@ -267,6 +275,8 @@ export const standalone: Entry[] = [
   },
   {
     id: 'anulom-vilom',
+    tags: ['Calm', 'Traditional'],
+    mudra: 'vishnu',
     title: 'Anulom Vilom',
     minutes: 2,
     mode: 'sides',
@@ -276,6 +286,7 @@ export const standalone: Entry[] = [
   },
   {
     id: 'bhramari',
+    tags: ['Calm', 'Sleep', 'Traditional'],
     title: 'Bhrāmarī',
     minutes: 2,
     mode: 'hum',
@@ -285,6 +296,8 @@ export const standalone: Entry[] = [
   },
   {
     id: 'long-exhale',
+    tags: ['Calm', 'Sleep'],
+    paces: [[3, 0, 4, 0], [3, 0, 6, 0], [4, 0, 8, 0]],
     title: 'Long exhale',
     minutes: 2,
     mode: 'soft',
@@ -294,6 +307,7 @@ export const standalone: Entry[] = [
   },
   {
     id: 'resonance',
+    tags: ['Calm', 'Focus'],
     title: 'Resonance',
     minutes: 2,
     mode: 'resonance',
@@ -302,36 +316,106 @@ export const standalone: Entry[] = [
       'A slower equal rhythm. Keep each breath light. Switch to your own pace if the count feels long.',
   },
   {
-    id: 'box', title: 'Sama Vṛtti · Box Breath', symbol: 'architect', mode: 'box', minutes: 1,
-    prompt: 'Box breathing · Inhale, hold, exhale, pause for four counts each. Skip holds if uncomfortable. Choose your own pace anytime.',
+    id: 'box', tags: ['Focus'],
+    paces: [[3, 3, 3, 3], [4, 4, 4, 4], [5, 5, 5, 5]], title: 'Sama Vṛtti · Box Breath', symbol: 'architect', mode: 'box', minutes: 1,
+    prompt: 'Inhale, hold, exhale and pause for the same count. Keep the holds soft. Skip them if uncomfortable. Choose your own pace anytime.',
   },
   {
-    id: 'wind-down', title: '4-7-8 Wind-Down · Viṣama Vṛtti', symbol: 'spark', mode: 'windDown', minutes: 1,
+    id: 'wind-down', tags: ['Sleep'], title: '4-7-8 Wind-Down · Viṣama Vṛtti', symbol: 'spark', mode: 'windDown', minutes: 1,
     prompt: 'Inhale for 4, hold for 7, exhale gently for 8. Never strain to finish a count. Choose your own pace anytime.',
   },
+  {
+    id: 'deep-breath', title: 'Deep yogic breath', symbol: 'giant', mode: 'equal', minutes: 2,
+    tags: ['Calm', 'Traditional'], paces: [[4, 0, 4, 0], [5, 0, 5, 0], [6, 0, 6, 0]],
+    prompt: 'Belly, ribs, then collarbones. Breathe in softly from the belly upward. Let the air leave in reverse, from the top down. Keep every part of the breath easy.',
+    more: ['Where to feel the breath', 'Rest a hand on your belly and notice it rise. Then feel the ribs widen to the sides. Last, sense a small lift near the collarbones. Any one of these is enough on its own.'],
+  },
+  {
+    id: 'chandra-bhedi', title: 'Chandra Bhedī', symbol: 'vessel', mode: 'lunar', minutes: 2,
+    tags: ['Calm', 'Sleep', 'Traditional'], mudra: 'vishnu',
+    prompt: 'Moon breath, traditionally cooling. Always breathe in through the left nostril and out through the right. Close the other side gently each time. Skip if your nose is blocked.',
+  },
+  {
+    id: 'surya-bhedi', title: 'Sūrya Bhedī', symbol: 'spark', mode: 'solar', minutes: 2,
+    tags: ['Energy', 'Traditional'], mudra: 'vishnu',
+    prompt: 'Sun breath, traditionally warming. Always breathe in through the right nostril and out through the left. Close the other side gently each time. Skip if your nose is blocked.',
+  },
+  {
+    id: 'ujjayi', title: 'Ujjāyī', symbol: 'architect', mode: 'equal', minutes: 2,
+    tags: ['Focus', 'Energy', 'Traditional'], paces: [[4, 0, 4, 0], [4, 0, 6, 0]],
+    prompt: 'Ocean breath. Narrow the back of your throat slightly, as if fogging a mirror with your lips closed. Keep the sound soft enough that only you can hear it. Let go if your throat tightens.',
+  },
+  {
+    id: 'shitali', title: 'Śītalī', symbol: 'giant', mode: 'equal', minutes: 2,
+    tags: ['Calm', 'Traditional'], paces: [[4, 0, 4, 0], [4, 0, 6, 0]],
+    prompt: 'Cooling breath through a rolled tongue. Curl the sides of your tongue and sip the air in. Close your lips and breathe out through your nose. If your tongue does not roll, try Śītkārī. Skip it in cold or dusty air.',
+  },
+  {
+    id: 'shitkari', title: 'Śītkārī', symbol: 'spark', mode: 'equal', minutes: 2,
+    tags: ['Calm', 'Traditional'], paces: [[4, 0, 4, 0], [4, 0, 6, 0]],
+    prompt: 'Cooling breath through the teeth. Rest your teeth lightly together, part your lips and draw the air in. Close your lips and breathe out through your nose. Skip it in cold air or with sensitive teeth.',
+  },
+  {
+    id: 'nada', title: 'Nādānusandhāna', symbol: 'sentinel', mode: 'sound', minutes: 3,
+    tags: ['Calm', 'Traditional'], mudra: 'chin',
+    prompt: 'Sound awareness with A, U, M and Om. Chant softly as you breathe out. Feel A in the belly, U in the chest and M in the head, then let Om move through all three. Stop before you run out of air.',
+    more: ['Hands for each sound', 'A with Chin Mudrā. U with Chinmaya Mudrā. M with Ādi Mudrā. Om with Brahma Mudrā. Keep one position throughout if changing feels busy.'],
+  },
+  {
+    id: 'triangle', title: 'Triangle breath', symbol: 'alchemist', mode: 'triangle', minutes: 1,
+    tags: ['Focus'],
+    prompt: 'Inhale, hold and exhale for the same count. Keep the hold soft, with your throat and face relaxed. Skip the hold if it feels uncomfortable. Choose your own pace anytime.',
+  },
+  {
+    id: 'one-one-two', title: 'One · one · two', symbol: 'vessel', mode: 'ratio', minutes: 1,
+    tags: ['Calm', 'Traditional'], paces: [[3, 3, 6, 0], [4, 4, 8, 0]],
+    prompt: 'Exhale for twice as long as you inhale. Hold lightly between the two for the same count as the inhale. Never force the hold or the exhale. Choose your own pace anytime.',
+  },
 ]
-export const modes: Record<Mode, string> = {
-  box: '4 · 4 · 4 · 4',
-  windDown: '4 · 7 · 8',
-  natural: 'Natural breathing',
-  soft: '3s in · 4s out',
-  short: '3s in · 3s out',
-  equal: '4s in · 4s out',
-  hum: 'Soft hum · 4s in · 6s out',
-  sides: 'Alternate sides · 4s in · 4s out',
-  resonance: '5.5s in · 5.5s out',
-}
 const counts: Record<Mode, number[]> = {
-  box: [4, 4, 4, 4],
-  windDown: [4, 7, 8],
   natural: [],
-  soft: [3, 4],
-  short: [3, 3],
-  equal: [4, 4],
-  hum: [4, 6],
-  sides: [4, 4, 4, 4],
-  resonance: [5.5, 5.5],
+  soft: [3, 0, 4, 0],
+  short: [3, 0, 3, 0],
+  equal: [4, 0, 4, 0],
+  hum: [4, 0, 6, 0],
+  sides: [4, 0, 4, 0],
+  resonance: [5.5, 0, 5.5, 0],
+  box: [4, 4, 4, 4],
+  windDown: [4, 7, 8, 0],
+  triangle: [4, 4, 4, 0],
+  ratio: [3, 3, 6, 0],
+  lunar: [4, 0, 6, 0],
+  solar: [4, 0, 6, 0],
+  sound: [4, 0, 6, 0],
 }
+const openings: Partial<Record<Mode, string>> = {
+  hum: 'Soft hum',
+  sides: 'Alternate sides',
+  lunar: 'In left, out right',
+  solar: 'In right, out left',
+  sound: 'A · U · M · Om',
+}
+export function timing(pattern: number[]) {
+  return pattern[1] || pattern[3]
+    ? pattern.filter(Boolean).join(' · ')
+    : pattern[0] + 's in · ' + pattern[2] + 's out'
+}
+export const describeRhythm = (mode: Mode, pattern: number[]) =>
+  mode === 'natural' ? 'Natural breathing' : [openings[mode], timing(pattern)].filter(Boolean).join(' · ')
+export const modes = Object.fromEntries(
+  (Object.keys(counts) as Mode[]).map((mode) => [mode, describeRhythm(mode, counts[mode])]),
+) as Record<Mode, string>
+// The usual pace comes first when nobody has chosen another.
+export const usualPace = (item: Entry) =>
+  Math.max(0, (item.paces ?? []).findIndex((p) => p.join() === counts[item.mode].join()))
+// Pairs of nostrils for each breath in a cycle.
+const nostrils: Partial<Record<Mode, string[][]>> = {
+  sides: [['left', 'right'], ['right', 'left']],
+  lunar: [['left', 'right']],
+  solar: [['right', 'left']],
+}
+// Four rounds of each sound, then Om for the rest.
+const chant = (cycle: number) => ['A', 'U', 'M', 'Om'][Math.min(3, Math.floor((cycle - 1) / 4))]!
 type Options = {
   minutes?: number
   paced?: boolean
@@ -341,6 +425,7 @@ type Options = {
   skipOpening?: boolean
   settle?: unknown
   closing?: unknown
+  pace?: unknown
 }
 type Phase = {
   start: number
@@ -350,6 +435,7 @@ type Phase = {
   hum: boolean
   nostril: string
   cue: string
+  sound?: string
 }
 const chosen = (value: unknown, min: number, max: number, usual: number) =>
   typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : usual
@@ -360,7 +446,7 @@ export function compilePractice(item: Entry, options: Options) {
   const duration = minutes * 60
   const silent = !!(item.silent || options.quiet)
   let mode = options.variation && item.variation ? item.variation : item.mode
-  if (!options.paced || (silent && mode === 'hum')) mode = 'natural'
+  if (!options.paced || (silent && (mode === 'hum' || mode === 'sound'))) mode = 'natural'
   const phases: Phase[] = []
   let time = 0,
     cycles = 0
@@ -374,11 +460,14 @@ export function compilePractice(item: Entry, options: Options) {
       cue,
       nostril,
       hum: mode === 'hum' && kind === 2,
+      ...(mode === 'sound' ? { sound: kind === 2 ? chant(cycles) : '' } : {}),
     })
     time += seconds
   }
-  const lengths = counts[mode]
-  const span = lengths.reduce((a, b) => a + b, 0)
+  const paces = mode === item.mode && item.paces ? item.paces : [counts[mode]]
+  const pattern = paces[chosen(options.pace, 0, paces.length - 1, usualPace(item))] ?? paces[0]!
+  const sides = nostrils[mode] ?? [['', '']]
+  const span = pattern.reduce((a, b) => a + b, 0) * sides.length
   const settle = chosen(options.settle, 0, 15, minutes >= 12 ? 8 : 5)
   const opening = options.skipOpening ? 0 : span ? settle : Math.min(3, settle)
   const closing = chosen(options.closing, 5, 20, minutes >= 4 ? 10 : 5)
@@ -392,14 +481,8 @@ export function compilePractice(item: Entry, options: Options) {
     const rounds = Math.floor(total / sets) + (set < total % sets ? 1 : 0)
     for (let round = 0; round < rounds; round++) {
       cycles++
-      lengths.forEach((seconds, i) =>
-        add(
-          seconds,
-          '',
-          mode === 'box' || mode === 'windDown' ? i : i % 2 === 0 ? 0 : 2,
-          mode === 'sides' ? ['left', 'right', 'right', 'left'][i] : '',
-        ),
-      )
+      for (const pair of sides)
+        pattern.forEach((seconds, kind) => add(seconds, '', kind, pair[kind >> 1]))
     }
   }
   const guided = span * total
@@ -414,6 +497,10 @@ export function compilePractice(item: Entry, options: Options) {
     opening,
     guided,
     sets,
+    pattern,
+    sides,
+    rhythm: describeRhythm(mode, pattern),
+    ...(mode === 'sound' ? { voice: chant } : {}),
     dim: item.id === 'lights-low',
   }
 }

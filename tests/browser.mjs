@@ -244,7 +244,7 @@ test('retired rhythms open a choice, preserving Wave and history until explicit 
   await page.evaluate(() => {
     localStorage.setItem(
       'rhythm',
-      JSON.stringify({ id: -1, pattern: [4, 7, 8, 0], mode: 'cycles', target: 4 }),
+      JSON.stringify({ id: -1, pattern: [4, 7, 8, 0], mode: 'cycles', target: 4, ramp: true }),
     )
     localStorage.setItem('preferences', JSON.stringify({ wave: true, volume: 31 }))
     localStorage.setItem('bolt', '[8]')
@@ -254,7 +254,7 @@ test('retired rhythms open a choice, preserving Wave and history until explicit 
   await page.reload()
   assert.equal(await page.locator('#sheet').isVisible(), true)
   assert.match(await page.locator('#choices').textContent(), /hold/)
-  assert.equal(await page.locator('#choices button').count(), 7)
+  assert.equal(await page.locator('#choices button').count(), 15)
   assert.equal(await page.locator('#trace').isVisible(), true)
   assert.equal(await page.locator('#volume').inputValue(), '31')
   await page.locator('#choices button').first().dispatchEvent('click')
@@ -262,7 +262,7 @@ test('retired rhythms open a choice, preserving Wave and history until explicit 
   await page.locator('[data-tab=practice]').dispatchEvent('click')
   assert.match(await page.locator('#history').textContent(), /Box breathing/)
   await page.locator('#adjust').dispatchEvent('click')
-  assert.equal(await page.locator('#sliders input').count(), 2)
+  assert.equal(await page.locator('#sliders input').count(), 4)
   assert.equal(await page.locator('#assessment,#ramp').count(), 0)
   const data = await page.evaluate(() => {
     const click = (id) => document.getElementById(id).click()
@@ -759,7 +759,7 @@ test('explore opens after discovery, no hidden content, own pace and quiet time 
     window.pulses = []
   })
   assert.equal(await p.locator('#explore').isVisible(), true)
-  assert.equal(await p.locator('[data-entry]').count(), 13)
+  assert.equal(await p.locator('[data-entry]').count(), 22)
   const r = await p.evaluate(() => {
     const click = (id) => document.getElementById(id).click()
     document.querySelector('[data-entry=minute]').click()
@@ -1015,7 +1015,7 @@ test('pages keep today, one week, history and guide separate and support Back', 
     true,
     false,
     true,
-    13,
+    22,
     6,
     false,
     true,
@@ -1351,7 +1351,7 @@ test('pocket history restores a Studio draft without overwriting a later rhythm 
     document.getElementById('toggle').click()
     window.frame(17000)
     const [last] = JSON.parse(localStorage.sessions)
-    localStorage.sessions = JSON.stringify([last, { ...last, recipe: { ...last.recipe, pattern: [4,4,4,4] } }])
+    localStorage.sessions = JSON.stringify([last, { ...last, recipe: { ...last.recipe, pattern: [4,4,4,20] } }])
     localStorage.removeItem('rhythm')
   })
   await p.reload()
@@ -2162,4 +2162,200 @@ test('Orb has an icon and takes the chosen colour without leaving the view', asy
     return [el('orbView').querySelector('use').getAttribute('href'), el('orbView').getAttribute('aria-pressed'), el('silk').style.filter !== '' && el('silk').style.filter === el('bloom').style.filter]
   })
   assert.deepEqual(r, ['#orbIcon', 'true', true])
+})
+test('own rhythms take all four phases, warn calmly without blocking, and cap long hold sessions', async (t) => {
+  const p = await open(t)
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    el('adjust').click()
+    const inputs = [...document.querySelectorAll('#sliders input')]
+    const set = (i, v) => { inputs[i].value = v; inputs[i].dispatchEvent(new Event('input')) }
+    const out = [inputs.map((i) => [i.min, i.max, i.step].join()), el('advice').textContent]
+    el('target').value = 99
+    el('target').dispatchEvent(new Event('change'))
+    set(1, 4)
+    out.push(el('advice').textContent, el('target').value)
+    set(3, 2.5)
+    el('unit').click()
+    out.push(el('target').value, el('apply').disabled)
+    set(1, 0); set(3, 0); set(0, 1); set(2, 1)
+    out.push(el('advice').textContent)
+    set(1, 2)
+    el('apply').click()
+    return [...out, JSON.parse(localStorage.rhythm)]
+  })
+  assert.deepEqual(r[0], ['1,12,0.5', '0,12,0.5', '1,16,0.5', '0,10,0.5'])
+  assert.equal(r[1], '')
+  assert.match(r[2], /never strain/i)
+  assert.deepEqual(r.slice(3, 6), ['60', '30', false])
+  assert.match(r[6], /light-headed/)
+  assert.deepEqual(r[7], { id: -1, pattern: [1, 2, 1, 0], target: 30, mode: 'minutes' })
+})
+test('Step Down eases a running Studio or Explore session, keeps its time and still completes', async (t) => {
+  const p = await open(t)
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    localStorage.sessions = '[]'
+    const out = []
+    el('picker').click()
+    document.querySelectorAll('#choices button')[6].click()
+    el('toggle').click()
+    el('readyTechnique').click()
+    out.push(el('stepDown').hidden, el('letGo').hidden)
+    window.frame(700); window.frame(8000)
+    out.push(el('phase').textContent)
+    el('stepDown').click()
+    out.push(el('phase').textContent, el('number').textContent, el('stepDown').hidden, el('description').textContent)
+    window.frame(4000)
+    out.push(el('phase').textContent + el('number').textContent)
+    window.frame(700)
+    el('stepDown').click()
+    window.frame(4100)
+    out.push(el('description').textContent, el('stepDown').hidden, el('letGo').hidden)
+    for (let i = 0; i < 40; i++) window.frame(1000)
+    out.push(el('sheet').open, JSON.parse(localStorage.sessions)[0].rhythm)
+    el('done').click()
+    out.push(JSON.parse(localStorage.rhythm).pattern)
+    return out
+  })
+  assert.deepEqual(r, [false, false, 'Hold', 'Breathe', '', true, '4s in · 4s out', 'Inhale4', '3s in · 3s out', true, false, true, '4 · 7 · 8 · stepped down', [4, 7, 8, 0]])
+  const entry = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    document.querySelector('[data-tab=explore]').click()
+    document.querySelector('[data-entry=chandra-bhedi]').click()
+    el('beginPlan').click()
+    window.frame(5700)
+    const before = el('phase').textContent
+    el('stepDown').click()
+    window.frame(4000)
+    const after = el('phase').textContent
+    window.frame(3000)
+    const out = el('phase').textContent
+    for (let i = 0; i < 120; i++) window.frame(1000)
+    return [before, after, out, JSON.parse(localStorage.sessions)[0]]
+  })
+  assert.deepEqual(entry.slice(0, 3), ['Inhale left', 'Inhale left', 'Exhale right'])
+  assert.equal(entry[3].practice, 'chandra-bhedi')
+  assert.equal(entry[3].length, 120)
+})
+test('saved rhythms can be named, begun, favourited, edited, duplicated and deleted as plain text', async (t) => {
+  const p = await open(t)
+  const evil = '<img src=x onerror=alert(1)>'
+  await p.evaluate((name) => {
+    const el = (id) => document.getElementById(id)
+    el('adjust').click()
+    const hold = document.querySelectorAll('#sliders input')[1]
+    hold.value = 2
+    hold.dispatchEvent(new Event('input'))
+    el('keepRhythm').click()
+    el('storeRhythm').click()
+    if (!el('sheet').open) throw new Error('empty name saved')
+    el('rhythmName').value = name
+    document.querySelector('[data-tag=Sleep]').click()
+    el('storeRhythm').click()
+  }, evil)
+  const stored = () => p.evaluate(() => JSON.parse(localStorage.savedRhythms))
+  assert.deepEqual((await stored()).map((r) => [r.name, r.tag, r.pattern.join()]), [[evil, 'Sleep', '4,2,4,0']])
+  assert.equal(await p.locator('#savedStrip button').innerText(), evil)
+  assert.equal(await p.locator('#savedStrip img, #explore img[src=x]').count(), 0)
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    const saved = () => JSON.parse(localStorage.savedRhythms)
+    const out = []
+    document.querySelector('[data-launch]').click()
+    out.push(el('name').textContent === saved()[0].name, el('phase').textContent, JSON.parse(localStorage.rhythm).pattern)
+    for (let i = 0; i < 101; i++) window.frame(1000)
+    out.push(el('doneLine').textContent.endsWith('· 10 cycles · 1:40'), JSON.parse(localStorage.sessions)[0].name === saved()[0].name)
+    el('dismiss').click()
+    el('adjust').click()
+    document.querySelector('[data-tab=explore]').click()
+    el('showTechniques').click()
+    const show = (c) => {
+      document.querySelector(`[data-category=${c}]`).click()
+      return [...document.querySelectorAll('#techniques [data-entry],#techniques [data-saved]')].filter((b) => b.offsetWidth).length
+    }
+    out.push(show('Saved'), show('Focus') > 3, show('Sleep') > 2)
+    show('Saved')
+    const manage = () => document.querySelector('[data-saved]').click()
+    manage()
+    el('pinSaved').click()
+    manage()
+    el('copySaved').click()
+    out.push(saved().map((r) => [r.pinned, r.name.length]))
+    manage()
+    el('editSaved').click()
+    el('keepRhythm').click()
+    el('rhythmName').value = 'Dusk'
+    el('storeRhythm').click()
+    out.push(saved().map((r) => r.name)[0], el('keepRhythm').textContent)
+    document.querySelector('[data-tab=practice]').click()
+    out.push([...document.querySelectorAll('#favourites button')].map((b) => b.textContent))
+    document.querySelector('[data-tab=explore]').click()
+    el('showTechniques').click()
+    manage()
+    el('deleteSaved').click()
+    out.push(saved().length)
+    el('deleteSaved').click()
+    out.push(saved().length)
+    return out
+  })
+  assert.equal(await p.locator('#history img').count(), 0)
+  assert.deepEqual(r, [true, 'Inhale', [4, 2, 4, 0], true, true, 1, true, true, [[true, 28], [false, 33]], 'Dusk', 'Save to my rhythms', ['✦ Dusk'], 2, 1])
+})
+test('damaged, denied and reset storage all leave saved rhythms usable', async (t) => {
+  const p = await open(t)
+  await p.evaluate(() => (localStorage.savedRhythms = '[{"key":"a","name":"x","id":-1,"pattern":[4,99,4,0],"target":4,"mode":"cycles"},7]'))
+  await p.reload()
+  await p.evaluate(() => document.getElementById('adjust').click())
+  assert.equal(await p.locator('#savedStrip button').count(), 0)
+  const save = (q) => q.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    if (!document.querySelector('#studio:not([hidden])')) el('adjust').click()
+    el('keepRhythm').click()
+    el('rhythmName').value = 'Kept'
+    el('storeRhythm').click()
+    return [document.querySelectorAll('#savedStrip button').length, el('message').textContent]
+  })
+  assert.deepEqual(await save(p), [1, ''])
+  await p.evaluate(() => { for (const id of ['settings', 'reset', 'confirmReset']) document.getElementById(id).click() })
+  assert.equal(await p.evaluate(() => localStorage.getItem('savedRhythms')), null)
+  const q = await open(t, { denyStorage: true })
+  await q.evaluate(() => {
+    document.getElementById('browse').click()
+    document.querySelector('[data-character]').click()
+    document.getElementById('keepCharacter').click()
+    document.querySelector('[data-tab=sanctuary]').click()
+  })
+  const [count, message] = await save(q)
+  assert.equal(count, 1)
+  assert.match(message, /Storage/)
+})
+test('technique previews offer counts, body notes and one closed hand drawer that never blocks Begin', async (t) => {
+  const p = await open(t)
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    document.querySelector('[data-tab=explore]').click()
+    document.querySelector('[data-entry=chandra-bhedi]').click()
+    const out = [el('seat').open, el('seat').querySelectorAll('svg').length, el('seat').querySelector('.mudra').textContent.slice(0, 5)]
+    el('dismiss').click()
+    document.querySelector('[data-entry=box]').click()
+    document.querySelector('[data-pace="0"]').click()
+    out.push(el('outline').textContent.includes('3 · 3 · 3 · 3'))
+    el('noCounts').click()
+    out.push(el('paces').hidden)
+    el('noCounts').click()
+    el('beginPlan').click()
+    window.frame(5000)
+    out.push(el('phase').textContent + el('number').textContent)
+    el('adjust').click()
+    document.querySelector('[data-entry=nada]').click()
+    el('beginPlan').click()
+    window.frame(9500)
+    out.push(el('phase').textContent)
+    el('adjust').click()
+    el('guides').click()
+    out.push(el('seatGuide').querySelectorAll('svg').length)
+    return out
+  })
+  assert.deepEqual(r, [false, 5, 'Viṣṇu'.normalize(), true, true, 'Inhale3', 'Chant A', 5])
 })

@@ -2,11 +2,13 @@
 const wellnessNotice = 'This app is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. Always consult a healthcare professional for medical advice, diagnosis, or treatment.'
 const policyLink = '<a class="policy-link" href="https://pranatma.com/privacy/" rel="noreferrer">Privacy policy</a>'
 const trail = (() => {
-  const { characters, art, lesson, quick, standalone, modes, stage, localDay, compilePractice } =
+  const { characters, art, lesson, quick, standalone, modes, stage, localDay, compilePractice, timing, usualPace } =
     PranatmaFactory
   const catalogue = [...quick, ...standalone]
   const lookup = (id) => catalogue.find((item) => item.id === id)
   function describe(item) {
+    if (pathChoice.quiet && item.mode === 'sound')
+      return { ...item, prompt: 'Quiet practice is on. Let each breath leave softly and imagine the sound.' }
     if (pathChoice.quiet && item.mode === 'hum')
       return {
         ...item,
@@ -24,6 +26,7 @@ const trail = (() => {
     announce('Resume or end your current practice first.')
     return true
   }
+  const voiced = (mode) => mode === 'hum' || mode === 'sound'
   const image = (id) =>
     `<img alt="" src="${art(id, characters.find((c) => c.id === id)?.color || '#ffbf68')}">`
   function title(record) {
@@ -115,6 +118,13 @@ const trail = (() => {
       shortcut.innerHTML = image(moment.symbol) + '<span>' + moment.title + '</span><small>' + moment.minutes + ' min</small>' + icon('play')
       shortcut.onclick = () => preview(moment)
       $('today').querySelector('.path-intro').append(shortcut)
+      const strip = document.createElement('div')
+      strip.className = 'strip'
+      strip.id = 'favourites'
+      strip.setAttribute('role', 'group')
+      strip.setAttribute('aria-label', 'Favourite rhythms')
+      savedStrip(strip, savedRhythms.filter((r) => r.pinned))
+      if (!strip.hidden) $('today').querySelector('.path-intro').append(strip)
     }
     $('portraitProfile').onclick = () => $('identity').click()
     if ($('continueWeek')) $('continueWeek').onclick = () => preview({ ...next, weekly: true })
@@ -209,6 +219,20 @@ const trail = (() => {
       home()
     }
   }
+  const mudras = {
+    'chin': ['Chin Mudrā', 'Touch the thumb and first finger. Let the other fingers rest open, palm up.'],
+    'chinmaya': ['Chinmaya Mudrā', 'Keep the thumb and first finger touching. Curl the other three into the palm.'],
+    'adi': ['Ādi Mudrā', 'Fold the thumb into the palm and close the fingers softly around it.'],
+    'brahma': ['Brahma Mudrā', 'Make two soft fists with the thumbs inside. Rest them knuckle to knuckle at the navel, palms up.'],
+    'vishnu': ['Viṣṇu Mudrā', 'Fold the first two fingers of the right hand. The thumb closes the right nostril and the ring finger closes the left.'],
+  }
+  const seat = (first) =>
+    '<p class="note">Sit on a chair or cushion with your hips a little higher than your knees. Rest your hands wherever they are easy. Hand positions are optional.</p>' +
+    Object.entries(mudras)
+      .sort(([a], [b]) => Number(b === first) - Number(a === first))
+      .map(([id, [name, how]]) => `<div class="row mudra"><svg aria-hidden="true"><use href="#${id}"/></svg><span>${name}<small>${how}</small></span></div>`)
+      .join('')
+  let category = 'All'
   function explore(group = 'moments') {
     const row = (item) =>
       `<button class="library-item" data-entry="${item.id}">${image(item.symbol)}<span>${item.title}<small>${item.id === 'bhramari' && pathChoice.quiet ? 'Quiet exhale' : item.prompt.split('.')[0]}</small></span><span class="duration">${item.minutes} min</span>${icon('arrow')}</button>`
@@ -218,12 +242,47 @@ const trail = (() => {
 <button id="showMoments" data-page="moments">Quick breaks</button>
 <button id="showTechniques" data-page="techniques">Techniques</button></div>
 <div id="moments"><button id="minuteCard" data-entry="minute"><span><strong>One quiet minute</strong><small>At your own pace</small><span class="start-link">${icon('play')} Breathe now</span></span>${image('ember')}</button>
-   ${quick.map(row).join('')}</div><div id="techniques" hidden>${standalone.slice(1).map(row).join('')}</div>
+   ${quick.map(row).join('')}</div><div id="techniques" hidden><div class="strip" id="categories" role="group" aria-label="Technique categories">${['All', ...tags, 'Saved'].map((t) => `<button class="chip" data-category="${t}">${t}</button>`).join('')}</div>${standalone.slice(1).map(row).join('')}<div id="mySaved"></div></div>
    <div class="path-links"><button id="guides">Practice guide</button><button id="readPrivacy">Privacy &amp; safety</button></div>
    </div>`
+    for (const item of favouritesFirst(savedRhythms)) {
+      const b = document.createElement('button')
+      b.className = 'library-item'
+      b.dataset.saved = item.key
+      const label = document.createElement('span')
+      const detail = document.createElement('small')
+      label.textContent = (item.pinned ? '✦ ' : '') + item.name
+      detail.textContent = timing(item.pattern) + ' · ' + item.tag
+      label.append(detail)
+      b.append(label)
+      b.insertAdjacentHTML('beforeend', icon('arrow'))
+      b.onclick = () => manageSaved(item)
+      $('mySaved').append(b)
+    }
+    $('mySaved').insertAdjacentHTML('beforeend', '<p class="note" id="noSaved"></p>')
+    function filter() {
+      for (const b of $('categories').children) b.setAttribute('aria-pressed', b.dataset.category === category)
+      for (const b of $('techniques').querySelectorAll('[data-entry]'))
+        b.hidden = category !== 'All' && !lookup(b.dataset.entry).tags.includes(category)
+      let shown = 0
+      for (const b of $('mySaved').querySelectorAll('[data-saved]')) {
+        const { tag } = savedRhythms.find((r) => r.key === b.dataset.saved)
+        b.hidden = category !== 'Saved' && category !== tag
+        if (!b.hidden) shown++
+      }
+      content('noSaved', category === 'Saved' && !shown ? 'Set your own counts in Rhythm, then save them here.' : '')
+    }
+    for (const b of $('categories').children)
+      b.onclick = () => {
+        category = b.dataset.category
+        filter()
+      }
+    filter()
     for (const el of $('explore').querySelectorAll('[data-entry]'))
       el.onclick = () => preview(lookup(el.dataset.entry))
     selectPage(group === 'techniques' ? $('showTechniques') : $('showMoments'))
+    const chosen = $('categories').querySelector('[aria-pressed=true]')
+    $('categories').scrollLeft = chosen.offsetLeft - $('categories').offsetLeft - 60
     $('tuneNow').onclick = () => {
       if (!blocked()) changeTab('studio')
     }
@@ -258,22 +317,28 @@ const trail = (() => {
         : variant === 'hum'
           ? 'Add a soft hum · Skip with a nose or ear infection'
           : modes[variant]
+    options.pace = usualPace(item)
     $('details').innerHTML = `<p class="intent">${item.prompt}</p>
+   ${item.paces ? `<div class="options" id="paces" role="group" aria-label="Counts">${item.paces.map((p, i) => `<button class="chip" data-pace="${i}">${p.filter(Boolean).join(' · ')}</button>`).join('')}</div>` : ''}
    ${item.replay ? '<p class="note">Replay · This counts as practice and leaves your next lesson in place.</p>' : ''}
    ${item.day ? `<div class="options">${[1, 5, 12, 20].map((n) => `<button id="minute${n}" data-minutes="${n}" class="chip">${n} min</button>`).join('')}</div>` : ''}
    <div id="outline" aria-live="polite"></div>
-   ${!options.paced && (choice || item.mode !== 'natural') && !(options.quiet && item.mode === 'hum') ? check('useCounts', 'Try counts for this session') : ''}
+   ${!options.paced && (choice || item.mode !== 'natural') && !(options.quiet && voiced(item.mode)) ? check('useCounts', 'Try counts for this session') : ''}
    ${choice ? check('variation', variationText) : ''}
-   ${options.paced && (item.mode !== 'natural' || choice) && !(options.quiet && item.mode === 'hum') ? check('noCounts', 'Use my own pace') : ''}
+   ${options.paced && (item.mode !== 'natural' || choice) && !(options.quiet && voiced(item.mode)) ? check('noCounts', 'Use my own pace') : ''}
    <details class="tweaks"><summary>More options</summary>${check('extra', 'Include more short sets with rests')}${slider('settle', 'Settle in')}${slider('closing', 'Closing rest')}${check('bell', 'Bell at the start and end')}
    </details>
-
+   ${item.more ? `<details class="tweaks"><summary>${item.more[0]}</summary><p class="note">${item.more[1]}</p></details>` : ''}
+   <details class="tweaks" id="seat"><summary>Mudra &amp; seat</summary>${seat(item.mudra)}</details>
    <p class="note">Sit tall and easy. Traditionally practised before a meal.</p>
    <button id="beginPlan" class="primary wide"></button><details class="precautions"><summary>Practice precautions ⓘ</summary><p class="note">${caution}</p></details>`
     function update() {
       const built = compilePractice(item, options)
       for (const b of $('details').querySelectorAll('[data-minutes]'))
         b.setAttribute('aria-pressed', options.minutes === Number(b.dataset.minutes))
+      if ($('paces')) $('paces').hidden = built.mode === 'natural'
+      for (const b of $('details').querySelectorAll('[data-pace]'))
+        b.setAttribute('aria-pressed', options.pace === Number(b.dataset.pace))
       const rest = built.phases[built.phases.length - 1]
       $('settle').parentElement.hidden = built.mode === 'natural'
       for (const [id, usual] of [['settle', built.opening], ['closing', options.minutes >= 4 ? 10 : 5]]) {
@@ -287,7 +352,7 @@ const trail = (() => {
       if (built.opening) lines.push('Settle · ' + clock(built.opening))
       if (built.guided)
         lines.push(
-          modes[built.mode] +
+          built.rhythm +
             ' · ' +
             clock(built.guided) +
             (built.sets > 1 ? ' in ' + built.sets + ' sets' : ''),
@@ -296,7 +361,7 @@ const trail = (() => {
       if (built.sets > 1) lines.push(built.sets === 2 ? 'Short rest between sets' : 'Short rests between sets')
       lines.push('Closing rest · ' + clock(rest.end - rest.start))
       const tip =
-        built.mode === 'sides' ? standalone[2].prompt : built.mode === 'hum' ? standalone[3].prompt : ''
+        built.mode === 'sides' ? lookup('anulom-vilom').prompt : built.mode === 'hum' ? lookup('bhramari').prompt : ''
       $('outline').innerHTML =
         lines.map((line) => '<div>' + line + '</div>').join('') +
         (tip && (item.day || item.variation) ? '<p>' + tip + '</p>' : '')
@@ -305,6 +370,11 @@ const trail = (() => {
     for (const b of $('details').querySelectorAll('[data-minutes]'))
       b.onclick = () => {
         options.minutes = Number(b.dataset.minutes)
+        update()
+      }
+    for (const b of $('details').querySelectorAll('[data-pace]'))
+      b.onclick = () => {
+        options.pace = Number(b.dataset.pace)
         update()
       }
     for (const id of ['settle', 'closing'])
@@ -533,6 +603,7 @@ const trail = (() => {
     sheet.addEventListener('close', refreshToday)
     $('comfort').insertAdjacentHTML('beforeend', '<p class="note">' + wellnessNotice + '</p>' + policyLink)
     $('privacy').onclick = privacy
+    $('seatGuide').insertAdjacentHTML('beforeend', seat())
     $('letGo').onclick = () => {
       if (!session || session.trial || performance.now() < session.guard) return
       session.own = true
@@ -566,5 +637,5 @@ const trail = (() => {
     changeTab('explore')
     preview(lookup(id))
   }
-  return { init, home, explore, openBreak, title, revisit, finish, offerShare, shareAward: share }
+  return { init, home, explore, blocked, openBreak, title, revisit, finish, offerShare, shareAward: share }
 })()

@@ -10,7 +10,7 @@
 
 **Vethathiri Maharishi.** The World Community Service Centre’s [SKY Yoga overview](https://www.vethathiri.edu.in/pages/sky-yoga) describes exercises, meditation, introspection and teacher-guided initiation. Prāṇātma draws on the theme of introspection by inviting a short, non-scored reflection at the end. It does not reproduce an initiation, teach advanced Kundalini exercises or attribute a breath ratio to Maharishi.
 
-**Other rhythms.** Equal breathing, a longer exhale and 5.5-second resonance pacing are selectable options. The names and timings are guides. No physiological measurement is made, and the app cannot determine an individual resonance frequency. The daily path has no holds. Box and 4-7-8 are separate opt-in presets. They introduce holds and need independent safety review. Choose Own pace to stop counts, or end at any time. No automatic increases are used. Older session names may still appear in history.
+**Other rhythms.** Equal breathing, a longer exhale and 5.5-second resonance pacing are selectable options. The names and timings are guides. No physiological measurement is made, and the app cannot determine an individual resonance frequency. The daily path has no holds. Box, 4-7-8, Triangle, one-one-two and custom Studio rhythms may include holds. They are opt-in, show a caution and need independent safety review. Chandra Bhedī, Sūrya Bhedī, Ujjāyī, Śītalī, Śītkārī and Nādānusandhāna are described in their traditional terms only. Their instructions and the hand positions need a qualified teacher's review before release. Choose Own pace to stop counts, or end at any time. No automatic increases are used. Older session names may still appear in history.
 
 ## How strong is the evidence?
 

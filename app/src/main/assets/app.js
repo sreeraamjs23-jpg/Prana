@@ -111,6 +111,9 @@ const recovery = new URLSearchParams(location.search).has('recovery')
 document.documentElement.classList.toggle('recovery', recovery)
 const reduced = () => recovery || settings.reduce || reducedQuery.matches
 const defaults = { id: 0, pattern: [4, 0, 4, 0], target: 10, mode: 'cycles' }
+for (const item of practices)
+  if (item.entry) item.guide = PranatmaFactory.standalone.find((entry) => entry.id === item.entry).prompt
+let savedRhythms = readSaved(read('savedRhythms', []))
 const savedRhythm = read('rhythm', defaults)
 const reviewRhythm = !validRhythm(savedRhythm)
 let config = reviewRhythm ? defaults : savedRhythm
@@ -532,7 +535,7 @@ function preset(id) {
     ...defaults,
     id,
     pattern: [...practices[id].pattern],
-    target: id >= 5 ? 3 : [1, 2].includes(id) ? 5 : 10,
+    target: holds(practices[id].pattern) ? 4 : practices[id].alternate || practices[id].hum ? 5 : 10,
   }
 }
 $('picker').onclick = () => choosePractice(false)
@@ -544,7 +547,7 @@ function choosePractice(retired) {
   if (retired) {
     const note = document.createElement('p')
     note.textContent =
-      'This saved rhythm is no longer supported. Choose equal breathing for a gentle start. Only Box and 4-7-8 include holds.'
+      'This saved rhythm is no longer supported. Choose equal breathing for a gentle start. Rhythms with three or four counts include holds.'
     $('choices').prepend(note)
   }
   modal('choices', 'Choose practice')
@@ -578,6 +581,7 @@ function changeTab(next) {
   if (next === 'studio') {
     $('presets').removeAttribute('data-active')
     draft = { ...config, pattern: [...config.pattern] }
+    editing = null
     updateStudio()
     $('apply').textContent = session ? 'End session and use rhythm' : 'Use this rhythm'
   }
@@ -600,14 +604,15 @@ document.querySelectorAll('nav button').forEach((b) => (b.onclick = () => change
 
 // Studio edits a copy until the user applies it.
 phaseNames.forEach((label, i) => {
-  if (!label || i % 2) return
   const row = document.createElement('label')
+  const [min, max] = ranges[i]
+  const name = ['Inhale', 'Hold in', 'Exhale', 'Hold out'][i]
   row.className = 'row'
-  row.innerHTML =
-    label + '<input type="range" aria-label="' + label + '" min="3" max="6" step=".5"><output></output>'
+  row.innerHTML = `<span>${name}</span><input type="range" aria-label="${name}, ${sanskrit[i]}" min="${min}" max="${max}" step="0.5"><output></output>`
   row.querySelector('input').oninput = (e) => {
     draft.id = -1
     draft.pattern[i] = Number(e.target.value)
+    draft.target = Math.min(draft.target, limit(draft))
     updateStudio()
   }
   $('sliders').append(row)
@@ -626,18 +631,16 @@ function updateStudio() {
     'paceNotice',
     pathChoice.paced ? '' : 'Counts are off. Turn them on in Settings to use this rhythm.',
   )
-  Array.from($('sliders').children).forEach((row, slot) => {
-    const i = slot * 2
+  Array.from($('sliders').children).forEach((row, i) => {
     row.querySelector('input').value = draft.pattern[i]
-    row.querySelector('output').value = draft.pattern[i] + 's'
+    row.querySelector('output').value = draft.pattern[i] ? draft.pattern[i] + 's' : 'Off'
   })
+  content('advice', advice(draft.pattern))
+  content('keepRhythm', editing ? 'Save changes' : 'Save to my rhythms')
+  savedStrip($('savedStrip'), savedRhythms)
   $('target').value = draft.target
   content('unit', draft.mode === 'cycles' ? 'Cycles' : 'Minutes')
-  const fixed = draft.id >= 5
-  $('sliders').hidden = fixed
-  $('unit').disabled = fixed
-  $('target').max = fixed ? '4' : '99'
-  if (fixed) content('pickRhythm', practices[draft.id].name + ' · ' + practices[draft.id].pattern.filter(Boolean).join(' · '))
+  $('target').max = limit(draft)
   const estimate = buildPlan(draft)
   content(
     'estimate',
@@ -655,7 +658,7 @@ function updateStudio() {
   )
 }
 function target(value) {
-  draft.target = Math.min(draft.id >= 5 ? 4 : 99, Math.max(1, Math.round(value) || 1))
+  draft.target = Math.min(limit(draft), Math.max(1, Math.round(value) || 1))
   updateStudio()
 }
 $('target').onchange = (e) => target(e.target.value)
@@ -663,11 +666,112 @@ $('minus').onclick = () => target(draft.target - 1)
 $('plus').onclick = () => target(draft.target + 1)
 $('unit').onclick = () => {
   draft.mode = draft.mode === 'cycles' ? 'minutes' : 'cycles'
-  updateStudio()
+  target(draft.target)
 }
 $('apply').onclick = () => {
   apply(draft)
   changeTab('sanctuary')
+}
+// Saved rhythms. Names are the person's own words, so they only ever reach the page as text.
+let editing = null
+function storeRhythms(next) {
+  savedRhythms = readSaved(next)
+  if (!save('savedRhythms', savedRhythms)) announce('Storage is unavailable or full. Kept until you close the app.')
+}
+const newKey = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10)
+const favouritesFirst = (list) => [...list].sort((a, b) => Number(b.pinned) - Number(a.pinned))
+function savedStrip(box, list) {
+  box.textContent = ''
+  box.hidden = !list.length
+  for (const item of favouritesFirst(list)) {
+    const b = document.createElement('button')
+    b.className = 'chip'
+    b.dataset.launch = item.key
+    b.textContent = (item.pinned ? '✦ ' : '') + item.name
+    b.setAttribute('aria-label', 'Begin ' + item.name)
+    b.onclick = () => launchSaved(item)
+    box.append(b)
+  }
+}
+// Choosing a saved rhythm is an explicit choice, so its counts are shown even when counts are off.
+function launchSaved(item) {
+  if (trail.blocked()) return
+  if (sheet.open) sheet.close()
+  apply(item)
+  changeTab('sanctuary')
+  start(null, false)
+  session.title = item.name
+  render()
+}
+function nameRhythm(item, rhythm) {
+  $('details').innerHTML = `<label class="field">Name<input id="rhythmName" maxlength="40" autocomplete="off" placeholder="Evening wind down"></label>
+    <div class="options" id="rhythmTag" role="group" aria-label="Category">${tags.map((t) => `<button class="chip" data-tag="${t}">${t}</button>`).join('')}</div>
+    <p class="note" id="rhythmNote" role="status">Stays on this device. Reset local data removes it.</p>
+    <button id="storeRhythm" class="primary wide">Save</button>`
+  const input = $('rhythmName')
+  let chosen = item?.tag || 'Calm'
+  input.value = item?.name || ''
+  const mark = () => {
+    for (const b of $('rhythmTag').children) b.setAttribute('aria-pressed', b.dataset.tag === chosen)
+  }
+  for (const b of $('rhythmTag').children)
+    b.onclick = () => {
+      chosen = b.dataset.tag
+      mark()
+    }
+  mark()
+  $('storeRhythm').onclick = () => {
+    if (!input.value.trim()) {
+      content('rhythmNote', 'Give it a name first.')
+      return input.focus()
+    }
+    const entry = { ...rhythm, key: item?.key || newKey(), name: input.value, tag: chosen, pinned: !!item?.pinned }
+    storeRhythms(item ? savedRhythms.map((r) => (r.key === item.key ? entry : r)) : [entry, ...savedRhythms])
+    editing = null
+    sheet.close()
+    if (tab === 'studio') updateStudio()
+    if (tab === 'explore') trail.explore('techniques')
+  }
+  modal('details', item ? 'Edit rhythm' : 'Save this rhythm')
+}
+$('keepRhythm').onclick = () => {
+  if (!editing && savedRhythms.length >= SAVED_MAX) return announce('You have 50 saved rhythms. Delete one to save another.')
+  nameRhythm(editing, { id: draft.id, pattern: [...draft.pattern], target: draft.target, mode: draft.mode })
+}
+function manageSaved(item) {
+  if (trail.blocked()) return
+  $('details').innerHTML = `<p id="savedLine"></p><p class="note">${advice(item.pattern)}</p>
+    <button class="primary wide" id="beginSaved">${icon('play')}Begin</button>
+    <div class="options"><button class="chip" id="pinSaved" aria-pressed="${item.pinned}">${item.pinned ? '✦ Favourite' : 'Favourite'}</button><button class="chip" id="editSaved">Edit</button><button class="chip" id="copySaved">Duplicate</button><button class="chip" id="deleteSaved">Delete</button></div>
+    <p class="note">Favourites also appear on Today.</p>`
+  const length = buildPlan(item)
+  content('savedLine', PranatmaFactory.timing(item.pattern) + ' · ' + item.tag + ' · ' + clock(length.duration))
+  const change = (next) => {
+    storeRhythms(next)
+    sheet.close()
+    trail.explore('techniques')
+  }
+  $('beginSaved').onclick = () => launchSaved(item)
+  $('pinSaved').onclick = () => change(savedRhythms.map((r) => (r.key === item.key ? { ...r, pinned: !r.pinned } : r)))
+  $('editSaved').onclick = () => {
+    sheet.close()
+    changeTab('studio')
+    draft = { id: item.id, pattern: [...item.pattern], target: item.target, mode: item.mode }
+    editing = item
+    updateStudio()
+  }
+  $('copySaved').onclick = (e) => {
+    if (savedRhythms.length >= SAVED_MAX) return (e.target.textContent = 'List is full')
+    const name = Array.from(item.name).slice(0, 35).join('') + ' copy'
+    const at = savedRhythms.findIndex((r) => r.key === item.key) + 1
+    change([...savedRhythms.slice(0, at), { ...item, key: newKey(), name, pinned: false }, ...savedRhythms.slice(at)])
+  }
+  $('deleteSaved').onclick = (e) => {
+    if (e.target.dataset.sure) return change(savedRhythms.filter((r) => r.key !== item.key))
+    e.target.dataset.sure = 'yes'
+    e.target.textContent = 'Tap again to delete'
+  }
+  modal('details', item.name)
 }
 function apply(next) {
   config = { id: next.id, pattern: [...next.pattern], target: next.target, mode: next.mode }
@@ -688,8 +792,31 @@ function updateChips() {
   const skip = transition()
   if (skip) content('skipStep', skip)
   $('skipStep').hidden = !skip
-  $('letGo').hidden = !!skip || !session || session.free || session.trial ||
-    (!session.entry && config.id < 5) || plan.mode === 'natural' || session.own
+  const counted = !skip && session && !session.free && !session.trial && plan.mode !== 'natural' && !session.own
+  $('letGo').hidden = !counted
+  const step = counted && plan.phases[position(plan, session.timer.elapsed / 1000)]
+  $('stepDown').hidden = !step || step.kind === 4 || !stepDown(plan.pattern)
+}
+$('stepDown').onclick = () => {
+  const now = performance.now()
+  if (!session || session.free || session.trial || session.own || now < session.guard) return
+  if (!session.timer.paused) session.timer.sample(now)
+  const eased = stepPlan(plan, session.timer.elapsed / 1000)
+  if (!eased) return
+  cancelAnimationFrame(frameId)
+  hush()
+  still()
+  silence()
+  plan = eased
+  session.eased = true
+  session.index = -1
+  session.summary = ''
+  // The chips move under the finger, so ignore the second half of a double tap.
+  session.guard = now + 600
+  announce('Easier now · ' + PranatmaFactory.timing(plan.pattern))
+  updateControls()
+  if (session.timer.paused) resume()
+  else tick(now)
 }
 $('skipStep').onclick = () => {
   const action = transition()
@@ -735,7 +862,7 @@ function end() {
   cancelAnimationFrame(frameId)
   hush()
   still()
-  if (session?.trial || session?.entry) plan = buildPlan(config)
+  if (session) plan = buildPlan(config)
   session = null
   silence()
   $('dim').hidden = true
@@ -747,7 +874,8 @@ function end() {
 function finish(leaving = false) {
   if (!session) return
   const quiet = leaving || session.free || session.own || plan.silent || document.hidden
-  const { trial, free, entry, receipt } = session
+  const { trial, free, entry, receipt, eased, title } = session
+  const done = plan
   const record = {
     id: trial || session.natural ? -1 : config.id,
     time: Date.now(),
@@ -772,13 +900,14 @@ function finish(leaving = false) {
   )
   if (trial) record.character = trial.id
   if (free) record.free = true
+  if (title) record.name = title
   record.source =
     trial || entry?.day || entry?.weekly || session.origin === 'practice' ? 'My Path' : entry ? 'Explore' : 'Studio'
   if (!entry && !trial && !free && !session.own) {
-    record.rhythm = config.id >= 5 ? technique().label : config.pattern.filter(Boolean).join('s in · ') + 's out'
+    record.rhythm = PranatmaFactory.timing(config.pattern) + (eased ? ' · stepped down' : '')
     record.recipe = { id: config.id, pattern: [...config.pattern], mode: config.mode, target: config.target }
   } else if (free || session.own) record.rhythm = 'Own pace'
-  else if (entry) record.rhythm = PranatmaFactory.modes[plan.mode]
+  else if (entry) record.rhythm = plan.rhythm + (eased ? ' · stepped down' : '')
   else record.rhythm = trial.counts.join('s in · ') + 's out'
   showColours()
   historyLog.unshift(record)
@@ -799,13 +928,11 @@ function finish(leaving = false) {
     return
   }
   $('details').innerHTML =
-    '<p>' +
-    technique().name +
-    ' · ' +
-    plan.cycles +
-    (plan.cycles === 1 ? ' cycle · ' : ' cycles · ') +
-    clock(plan.duration) +
-    '</p><button id="done" class="primary wide">Keep this pace</button>'
+    '<p id="doneLine"></p><button id="done" class="primary wide">Keep this pace</button>'
+  content('doneLine', (title || technique().name) + ' · ' +
+    done.cycles +
+    (done.cycles === 1 ? ' cycle · ' : ' cycles · ') +
+    clock(done.duration))
   $('done').onclick = () => sheet.close()
   trail.offerShare($('details'))
   modal('details', 'Practice complete')
@@ -866,7 +993,7 @@ function resume() {
   tick(now)
 }
 function toggle() {
-  if (!session && ((config.id >= 5 && pathChoice.paced) || config.id === 1 || (config.id === 2 && !pathChoice.quiet))) {
+  if (!session && ((pathChoice.paced && (holds(config.pattern) || config.id >= 5)) || config.id === 1 || (technique().sides && !pathChoice.paced) || (config.id === 2 && !pathChoice.quiet))) {
     $('details').innerHTML =
       '<p>' +
       technique().guide +
@@ -943,6 +1070,7 @@ function render() {
   content(
     'name',
     session?.entry?.title ||
+      session?.title ||
       trial?.practice ||
       (free && (config.id <= 0 || session?.natural)
         ? 'Natural breath'
@@ -957,14 +1085,18 @@ function render() {
       : session?.entry
         ? free
           ? 'Your own pace'
-          : PranatmaFactory.modes[plan.mode]
+          : session.eased
+            ? PranatmaFactory.timing(plan.pattern)
+            : plan.rhythm
         : free
           ? 'Follow your own pace'
           : trial
             ? 'Three easy breaths'
             : quietHum
               ? 'No humming'
-              : technique().label,
+              : session.eased
+                ? PranatmaFactory.timing(plan.pattern)
+                : technique().label,
   )
   const time = session && !session.free ? session.timer.elapsed / 1000 : 0
   const step = plan.phases[position(plan, time)]
@@ -978,6 +1110,7 @@ function render() {
     label = (settings.sanskrit ? sanskrit : phaseNames)[step.kind]
     if (step.hum && !pathChoice.quiet) label = settings.sanskrit ? label + ' · Hum' : 'Hum out'
     if (step.nostril) label += ' ' + step.nostril
+    if (step.sound) label = 'Chant ' + step.sound
     if (free) label = 'Breathe'
     if (resting) label = session.own ? 'Breathe' : step.cue
     if (session.timer.paused) label = 'Paused'
@@ -1038,7 +1171,7 @@ function paintGuide(free, time, resting, step, fraction) {
   if (settings.view === 'wave' && !free && !session?.own) paintTrace($('trace'), plan, time, settings.light, reduced(), settings.sanskrit ? sanskrit : ['In', 'Hold', 'Out', 'Pause'])
   else {
     if (settings.view === 'bloom') {
-      const moving = session && !free && !resting && !reduced()
+      const moving = session && !free && (!resting || step.from) && !session.own && !reduced()
       paintBloom(moving ? fullness(step, time) : 0, !!moving && step.kind === 2)
     } else {
       if (!orb) {
@@ -1047,7 +1180,8 @@ function paintGuide(free, time, resting, step, fraction) {
       }
       // Begin at the ready pose. A fresh session must never shrink on inhale.
       let level = 0.68
-      if (session?.entry && resting && !reduced() && !free) {
+      if (step.from !== undefined && !session?.own && !reduced()) level = fullness(step, time)
+      else if (session?.entry && resting && !reduced() && !free) {
         const x = step.cue === 'Settle' ? Math.min(1, time / step.end) : 1
         level = .68 * (1 - x * x * (3 - 2 * x))
       }
@@ -1150,7 +1284,7 @@ document.addEventListener(
   (e) => {
     cancelGesture()
     blockClick = false
-    if (!e.isPrimary || e.button !== 0 || e.target.closest('input,select,textarea,label,#ember,#dim'))
+    if (!e.isPrimary || e.button !== 0 || e.target.closest('input,select,textarea,label,.strip,#ember,#dim'))
       return
     const target = e.target
     let kind
@@ -1443,6 +1577,7 @@ function drawHistory(limit = 12) {
     const row = document.createElement(reopen ? 'button' : 'div')
     row.className = 'row'
     const name =
+      cleanName(record.name) ||
       trail.title(record) ||
       PranatmaFactory.characters.find((c) => c.id === record.character)?.practice ||
       (record.free === true && record.id <= 0
@@ -1490,7 +1625,7 @@ $('reset').onclick = () => {
     window.Android?.clearCards?.()
     let erased = true
     try {
-      for (const key of ['preferences', 'rhythm', 'sessions', 'bolt', 'th', 'path', 'introduced', 'hasSelectedCharacter'])
+      for (const key of ['preferences', 'rhythm', 'sessions', 'bolt', 'th', 'path', 'introduced', 'hasSelectedCharacter', 'savedRhythms'])
         localStorage.removeItem(key)
     } catch {
       erased = false
@@ -1503,6 +1638,8 @@ $('reset').onclick = () => {
     historySaved = true
     updateHistory()
     draft = null
+    savedRhythms = []
+    editing = null
     Object.assign(settings, initialSettings, { light: isDay() })
     sheet.close()
     apply(defaults)
