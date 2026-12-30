@@ -2336,7 +2336,7 @@ test('technique previews offer counts, body notes and one closed hand drawer tha
     const el = (id) => document.getElementById(id)
     document.querySelector('[data-tab=explore]').click()
     document.querySelector('[data-entry=chandra-bhedi]').click()
-    const out = [el('seat').open, el('seat').querySelectorAll('svg').length, el('seat').querySelector('.mudra').textContent.slice(0, 5)]
+    const out = [el('seat').open, el('seat').querySelectorAll('.mudra img').length, el('seat').querySelector('summary').textContent, el('seat').querySelector('.mudra strong').textContent]
     el('dismiss').click()
     document.querySelector('[data-entry=box]').click()
     document.querySelector('[data-pace="0"]').click()
@@ -2354,10 +2354,29 @@ test('technique previews offer counts, body notes and one closed hand drawer tha
     out.push(el('phase').textContent)
     el('adjust').click()
     el('guides').click()
-    out.push(el('seatGuide').querySelectorAll('svg').length)
+    out.push(el('seatGuide').querySelectorAll('.mudra img').length)
+    // Every breath belongs to one photo, and a tap opens it.
+    out.push(el('seatGuide').querySelectorAll('[data-breath]').length === document.querySelectorAll('#techniques [data-entry]').length)
+    el('seatGuide').querySelector('[data-breath=bhramari]').click()
+    out.push(el('sheetTitle').textContent, el('seat').querySelector('summary').textContent)
+    el('seat').querySelector('[data-breath=resonance]').click()
+    out.push(el('sheetTitle').textContent)
     return out
   })
-  assert.deepEqual(r, [false, 5, 'Viṣṇu'.normalize(), true, true, 'Inhale3', 'Chant A', 5])
+  assert.deepEqual(r, [false, 9, 'Hands · Viṣṇu Mudrā', 'Viṣṇu Mudrā', true, true, 'Inhale3', 'Chant A', 9, true, 'Bhrāmarī', 'Hands · Yoni Mudrā', 'Resonance'])
+})
+test('hand photos load offline and stay light', async (t) => {
+  const p = await open(t)
+  const sizes = await p.evaluate(async () => {
+    document.querySelector('[data-tab=explore]').click()
+    document.querySelector('[data-entry=chandra-bhedi]').click()
+    document.getElementById('seat').open = true
+    const all = [...document.querySelectorAll('#seat .mudra img')]
+    for (const img of all) img.loading = 'eager'
+    await Promise.all(all.map((img) => img.decode()))
+    return all.map((img) => [img.naturalWidth, img.naturalHeight, !!img.alt].join())
+  })
+  assert.deepEqual([...new Set(sizes)], ['640,480,true'])
 })
 test('techniques show no fixed length, and the chosen one is adjustable and remembered', async (t) => {
   const p = await open(t)

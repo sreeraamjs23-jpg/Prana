@@ -269,7 +269,7 @@ export const standalone: Entry[] = [
     title: 'Sama Vṛtti',
     minutes: 2,
     mode: 'equal',
-    symbol: 'architect',
+    mudra: 'jnana', symbol: 'architect',
     prompt:
       'Equal breathing. Breathe in gently through your nose, then let the air out for the same count.',
   },
@@ -290,7 +290,7 @@ export const standalone: Entry[] = [
     title: 'Bhrāmarī',
     minutes: 2,
     mode: 'hum',
-    symbol: 'sentinel',
+    mudra: 'yoni', symbol: 'sentinel',
     prompt:
       'Humming bee breath. With lips softly together, hum gently as you breathe out. Stop before running out of air. Skip humming with a nose or ear infection.',
   },
@@ -301,7 +301,7 @@ export const standalone: Entry[] = [
     title: 'Long exhale',
     minutes: 2,
     mode: 'soft',
-    symbol: 'spark',
+    mudra: 'hridaya', symbol: 'spark',
     prompt:
       'Let the air out a little more slowly, only while comfortable. Return to your own rhythm whenever you wish.',
   },
@@ -311,21 +311,21 @@ export const standalone: Entry[] = [
     title: 'Resonance',
     minutes: 2,
     mode: 'resonance',
-    symbol: 'vessel',
+    mudra: 'anjali', symbol: 'vessel',
     prompt:
       'A slower equal rhythm. Keep each breath light. Switch to your own pace if the count feels long.',
   },
   {
     id: 'box', tags: ['Focus'],
-    paces: [[3, 3, 3, 3], [4, 4, 4, 4], [5, 5, 5, 5]], title: 'Sama Vṛtti · Box Breath', symbol: 'architect', mode: 'box', minutes: 1,
+    paces: [[3, 3, 3, 3], [4, 4, 4, 4], [5, 5, 5, 5]], title: 'Sama Vṛtti · Box Breath', mudra: 'jnana', symbol: 'architect', mode: 'box', minutes: 1,
     prompt: 'Inhale, hold, exhale and pause for the same count. Keep the holds soft. Skip them if uncomfortable. Choose your own pace anytime.',
   },
   {
-    id: 'wind-down', tags: ['Sleep'], title: '4-7-8 Wind-Down · Viṣama Vṛtti', symbol: 'spark', mode: 'windDown', minutes: 1,
+    id: 'wind-down', tags: ['Sleep'], title: '4-7-8 Wind-Down · Viṣama Vṛtti', mudra: 'udara', symbol: 'spark', mode: 'windDown', minutes: 1,
     prompt: 'Inhale for 4, hold for 7, exhale gently for 8. Never strain to finish a count. Choose your own pace anytime.',
   },
   {
-    id: 'deep-breath', title: 'Deep yogic breath', symbol: 'giant', mode: 'equal', minutes: 2,
+    id: 'deep-breath', title: 'Deep yogic breath', mudra: 'udara', symbol: 'giant', mode: 'equal', minutes: 2,
     tags: ['Calm', 'Traditional'], paces: [[4, 0, 4, 0], [5, 0, 5, 0], [6, 0, 6, 0]],
     prompt: 'Belly, ribs, then collarbones. Breathe in softly from the belly upward. Let the air leave in reverse, from the top down. Keep every part of the breath easy.',
     more: ['Where to feel the breath', 'Rest a hand on your belly and notice it rise. Then feel the ribs widen to the sides. Last, sense a small lift near the collarbones. Any one of these is enough on its own.'],
@@ -341,17 +341,17 @@ export const standalone: Entry[] = [
     prompt: 'Sun breath, traditionally warming. Always breathe in through the right nostril and out through the left. Close the other side gently each time. Skip if your nose is blocked.',
   },
   {
-    id: 'ujjayi', title: 'Ujjāyī', symbol: 'architect', mode: 'equal', minutes: 2,
+    id: 'ujjayi', title: 'Ujjāyī', mudra: 'kali', symbol: 'architect', mode: 'equal', minutes: 2,
     tags: ['Focus', 'Energy', 'Traditional'], paces: [[4, 0, 4, 0], [4, 0, 6, 0]],
     prompt: 'Ocean breath. Narrow the back of your throat slightly, as if fogging a mirror with your lips closed. Keep the sound soft enough that only you can hear it. Let go if your throat tightens.',
   },
   {
-    id: 'shitali', title: 'Śītalī', symbol: 'giant', mode: 'equal', minutes: 2,
+    id: 'shitali', title: 'Śītalī', mudra: 'chin', symbol: 'giant', mode: 'equal', minutes: 2,
     tags: ['Calm', 'Traditional'], paces: [[4, 0, 4, 0], [4, 0, 6, 0]],
     prompt: 'Cooling breath through a rolled tongue. Curl the sides of your tongue and sip the air in. Close your lips and breathe out through your nose. If your tongue does not roll, try Śītkārī. Skip it in cold or dusty air.',
   },
   {
-    id: 'shitkari', title: 'Śītkārī', symbol: 'spark', mode: 'equal', minutes: 2,
+    id: 'shitkari', title: 'Śītkārī', mudra: 'chin', symbol: 'spark', mode: 'equal', minutes: 2,
     tags: ['Calm', 'Traditional'], paces: [[4, 0, 4, 0], [4, 0, 6, 0]],
     prompt: 'Cooling breath through the teeth. Rest your teeth lightly together, part your lips and draw the air in. Close your lips and breathe out through your nose. Skip it in cold air or with sensitive teeth.',
   },
@@ -359,15 +359,15 @@ export const standalone: Entry[] = [
     id: 'nada', title: 'Nādānusandhāna', symbol: 'sentinel', mode: 'sound', minutes: 3,
     tags: ['Calm', 'Traditional'], mudra: 'chin',
     prompt: 'Sound awareness with A, U, M and Om. Chant softly as you breathe out. Feel A in the belly, U in the chest and M in the head, then let Om move through all three. Stop before you run out of air.',
-    more: ['Hands for each sound', 'A with Chin Mudrā. U with Chinmaya Mudrā. M with Ādi Mudrā. Om with Brahma Mudrā. Keep one position throughout if changing feels busy.'],
+    more: ['Hands for each sound', 'A, Chin Mudrā: thumb and first finger touching, palm up. U, Chinmaya Mudrā: curl the other three fingers in. M, Ādi Mudrā: thumb inside a soft fist. Om, Brahma Mudrā: both soft fists knuckle to knuckle at the navel. Or keep Chin Mudrā throughout.'],
   },
   {
-    id: 'triangle', title: 'Triangle breath', symbol: 'alchemist', mode: 'triangle', minutes: 1,
+    id: 'triangle', title: 'Triangle breath', mudra: 'chakra', symbol: 'alchemist', mode: 'triangle', minutes: 1,
     tags: ['Focus'],
     prompt: 'Inhale, hold and exhale for the same count. Keep the hold soft, with your throat and face relaxed. Skip the hold if it feels uncomfortable. Choose your own pace anytime.',
   },
   {
-    id: 'one-one-two', title: 'One · one · two', symbol: 'vessel', mode: 'ratio', minutes: 1,
+    id: 'one-one-two', title: 'One · one · two', mudra: 'hridaya', symbol: 'vessel', mode: 'ratio', minutes: 1,
     tags: ['Calm', 'Traditional'], paces: [[3, 3, 6, 0], [4, 4, 8, 0]],
     prompt: 'Exhale for twice as long as you inhale. Hold lightly between the two for the same count as the inhale. Never force the hold or the exhale. Choose your own pace anytime.',
   },

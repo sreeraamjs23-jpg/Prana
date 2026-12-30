@@ -220,18 +220,29 @@ const trail = (() => {
     }
   }
   const mudras = {
-    'chin': ['Chin Mudrā', 'Touch the thumb and first finger. Let the other fingers rest open, palm up.'],
-    'chinmaya': ['Chinmaya Mudrā', 'Keep the thumb and first finger touching. Curl the other three into the palm.'],
-    'adi': ['Ādi Mudrā', 'Fold the thumb into the palm and close the fingers softly around it.'],
-    'brahma': ['Brahma Mudrā', 'Make two soft fists with the thumbs inside. Rest them knuckle to knuckle at the navel, palms up.'],
-    'vishnu': ['Viṣṇu Mudrā', 'Fold the first two fingers of the right hand. The thumb closes the right nostril and the ring finger closes the left.'],
+    vishnu: ['Viṣṇu Mudrā', 'Fold the first two fingers of the right hand. The thumb closes the right nostril and the ring finger closes the left.'],
+    yoni: ['Yoni Mudrā', 'Point the first fingers down and the thumbs up, tips touching. Fold the other fingers together and rest at the navel.'],
+    chin: ['Chin Mudrā', 'Touch the thumb and first finger. Let the other fingers rest open, palm up on the knee.'],
+    jnana: ['Jñāna Mudrā', 'Touch the thumb and first finger. Rest the wrist on the knee and let the other fingers open.'],
+    kali: ['Kālī Mudrā', 'Interlace the fingers and point both first fingers up, pressed lightly together at the chest.'],
+    anjali: ['Añjali Mudrā', 'Bring the palms together at the heart. Keep the touch light and the shoulders low.'],
+    hridaya: ['Hands on the heart', 'Cross both hands over the chest. Feel it soften as the air leaves.'],
+    udara: ['Heart and belly', 'Rest one hand on the chest and one on the belly. Let the lower hand move first.'],
+    chakra: ['Dharmachakra Mudrā', 'Join the thumb and first finger of each hand. Let the two circles meet in front of the chest.'],
   }
+  const photo = (id) => `mudra-${id}.webp`
+  // The paired photo comes first. Each breath opens from the hands that go with it.
   const seat = (first) =>
-    '<p class="note">Sit on a chair or cushion with your hips a little higher than your knees. Rest your hands wherever they are easy. Hand positions are optional.</p>' +
+    '<div class="hands" role="group" aria-label="Hand positions">' +
     Object.entries(mudras)
       .sort(([a], [b]) => Number(b === first) - Number(a === first))
-      .map(([id, [name, how]]) => `<div class="row mudra"><svg aria-hidden="true"><use href="#${id}"/></svg><span>${name}<small>${how}</small></span></div>`)
-      .join('')
+      .map(([id, [name, how]]) => `<figure class="mudra"><img src="${photo(id)}" width="640" height="480" loading="lazy" decoding="async" alt="${name} shown by a person"><figcaption><strong>${name}</strong><span>${how}</span></figcaption><div>${standalone.filter((item) => item.mudra === id).map((item) => `<button class="chip" data-breath="${item.id}">${item.title}</button>`).join('')}</div></figure>`)
+      .join('') +
+    '</div><p class="note">Sit on a chair or cushion with your hips a little higher than your knees. Hand positions are optional. Except for the nostril breaths, the pairings are our suggestion.</p>'
+  const openBreath = (e) => {
+    const button = e.target.closest('[data-breath]')
+    if (button) preview(lookup(button.dataset.breath))
+  }
   let category = 'All'
   function explore(group = 'moments') {
     const row = (item) =>
@@ -332,9 +343,10 @@ const trail = (() => {
    <details class="tweaks"><summary>More options</summary>${check('extra', 'Include more short sets with rests')}${slider('settle', 'Settle in')}${slider('closing', 'Closing rest')}${check('bell', 'Bell at the start and end')}
    </details>
    ${item.more ? `<details class="tweaks"><summary>${item.more[0]}</summary><p class="note">${item.more[1]}</p></details>` : ''}
-   <details class="tweaks" id="seat"><summary>Mudra &amp; seat</summary>${seat(item.mudra)}</details>
+   <details class="tweaks" id="seat"><summary>${item.mudra ? `<img src="${photo(item.mudra)}" alt="">Hands · ${mudras[item.mudra][0]}` : 'Mudra &amp; seat'}</summary>${seat(item.mudra)}</details>
    <p class="note">Sit tall and easy. Traditionally practised before a meal.</p>
    <button id="beginPlan" class="primary wide"></button><details class="precautions"><summary>Practice precautions ⓘ</summary><p class="note">${caution}</p></details>`
+    $('seat').onclick = openBreath
     dial($('settle'), 5)
     dial($('closing'), 5)
     if ($('length')) dial($('length'), 5)
@@ -622,6 +634,7 @@ const trail = (() => {
     $('comfort').insertAdjacentHTML('beforeend', '<p class="note">' + wellnessNotice + '</p>' + policyLink)
     $('privacy').onclick = privacy
     $('seatGuide').insertAdjacentHTML('beforeend', seat())
+    $('seatGuide').onclick = openBreath
     $('letGo').onclick = () => {
       if (!session || session.trial || performance.now() < session.guard) return
       session.own = true

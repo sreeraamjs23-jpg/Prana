@@ -3017,8 +3017,18 @@ html.recovery, html.recovery * {
 #advice:empty, #noSaved:empty {display:none}
 .field {display:block;color:var(--muted);font-size:14px}
 .field input {display:block;width:100%;margin-top:6px;padding:12px;color:var(--text);font:16px DM,sans-serif;background:var(--tint);border:1px solid var(--edge);border-radius:12px}
-.mudra {justify-content:flex-start;gap:14px}
-.mudra svg {width:48px;height:48px;flex:none;color:var(--ac);stroke-width:1.6}
+.hands {display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;touch-action:pan-x pan-y;scrollbar-width:none;padding:4px 0 12px}
+.hands::-webkit-scrollbar {display:none}
+.mudra {flex:0 0 min(84%,340px,80vh);margin:0;scroll-snap-align:start;display:flex;flex-direction:column;overflow:hidden;background:var(--tint);border:1px solid var(--edge);border-radius:20px}
+.mudra img {display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;background:var(--tint)}
+.mudra figcaption {padding:14px 16px 6px}
+.mudra strong {display:block;font:500 19px Lora,serif}
+.mudra span {display:block;margin-top:4px;font-size:14px;line-height:1.5;color:var(--muted)}
+.mudra div {display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding:8px 12px 14px}
+.mudra .chip {min-height:44px;padding:8px 14px;font-size:14px;color:var(--ac)}
+#seat summary {display:flex;align-items:center;justify-content:flex-start;gap:12px}
+#seat summary::after {margin-left:auto}
+#seat summary img {width:44px;height:44px;flex:none;object-fit:cover;border-radius:50%}
 #favourites {padding:0}
 #favourites .chip:first-child {margin-left:auto}
 #favourites .chip:last-child {margin-right:auto}
