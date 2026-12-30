@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { practices, buildPlan, position, fullness, validRhythm, limit, stepDown, stepPlan, advice, readSaved, tags } = require('../app/src/main/assets/rhythm.js')
+const { practices, buildPlan, position, fullness, validRhythm, limit, stepDown, stepPlan, holdFree, advice, readSaved, tags } = require('../app/src/main/assets/rhythm.js')
 function plan(id, options = {}) {
   return buildPlan({ id, pattern: practices[id].pattern, target: practices[id].pattern[1] ? 3 : 10, mode: 'cycles', ...options })
 }
@@ -173,4 +173,20 @@ test('saved rhythms are bounded, and damaged storage never breaks the list', () 
   assert.deepEqual([long.tag, long.pinned, long.extra], ['Calm', false, undefined])
   assert.equal(readSaved(Array.from({ length: 80 }, (_, i) => ({ ...good, key: 'k' + i }))).length, 50)
   assert.deepEqual(tags, ['Calm', 'Focus', 'Energy', 'Sleep', 'Traditional'])
+})
+test('Hold-free mode turns any rhythm into its easy in and out, leaving the original alone', () => {
+  const box = { id: 5, pattern: [4, 4, 4, 4], target: 60, mode: 'cycles' }
+  const p = buildPlan(holdFree(box))
+  assert.deepEqual([...new Set(p.phases.map((s) => s.kind))], [0, 2])
+  assert.equal(p.duration, 480)
+  assert.deepEqual(box.pattern, [4, 4, 4, 4])
+  const sides = { id: 1, pattern: [4, 0, 4, 0], target: 5, mode: 'cycles' }
+  assert.equal(holdFree(sides), sides)
+})
+test('stepping down inside a deeper round leaves the holds for the rest of the session', () => {
+  const deep = { ...buildPlan({ id: -1, pattern: [3, 2, 6, 0], target: 4, mode: 'cycles' }), pattern: [3, 0, 6, 0] }
+  deep.phases.forEach((s) => (s.pattern = [3, 2, 6, 0]))
+  const eased = stepPlan(deep, 4)
+  assert.deepEqual(eased.pattern, [3, 0, 3, 0])
+  assert.ok(eased.phases.slice(3).every((s) => s.kind !== 1))
 })

@@ -485,7 +485,7 @@ test('discovery enforces confirmation on deep links, Back and reload, including 
     const name = document.getElementById('journeyTitle').textContent
     return [gate,cards.length,name,localStorage.getItem('path')]
   })
-  assert.deepEqual(state,[true,6,'Driven Architect',null])
+  assert.deepEqual(state,[true,6,'Dhairya',null])
   await p.reload()
   assert.ok(await p.locator('#find').isVisible())
 })
@@ -510,7 +510,7 @@ test('discovery gives a reason, three real cycles, a single Spark and one check-
     const card = text('discovery')
     click('trial')
     const steps = []
-    for (const delay of [0, 3000, 4000, 3000, 4000, 3000, 3999]) {
+    for (const delay of [0, 3000, 6000, 3000, 6000, 3000, 5999]) {
       window.frame(delay)
       steps.push([text('phase'), text('number')])
     }
@@ -529,17 +529,17 @@ test('discovery gives a reason, three real cycles, a single Spark and one check-
       history: JSON.parse(localStorage.sessions),
     }
   })
-  assert.match(result.card, /Racing Spark/)
+  assert.match(result.card, /Agni/)
   assert.match(result.card, /Switch off/)
   assert.match(result.card, /Sit tall/)
-  assert.match(result.card, /21 sec/)
+  assert.match(result.card, /27 sec/)
   assert.deepEqual(result.steps, [
     ['Inhale', '3'],
-    ['Exhale', '4'],
+    ['Exhale', '6'],
     ['Inhale', '3'],
-    ['Exhale', '4'],
+    ['Exhale', '6'],
     ['Inhale', '3'],
-    ['Exhale', '4'],
+    ['Exhale', '6'],
     ['Exhale', '1'],
   ])
   assert.equal(result.before, null)
@@ -548,13 +548,13 @@ test('discovery gives a reason, three real cycles, a single Spark and one check-
   assert.ok(result.path.spark)
   assert.equal(result.path.minutes, 5)
   assert.equal(result.history.length, 1)
-  assert.equal(result.history[0].length, 21)
+  assert.equal(result.history[0].length, 27)
   assert.equal(result.history[0].character, 'spark')
   await p.reload()
   assert.equal(await p.locator('#discovery').isVisible(), false)
   await p.locator('#identity').dispatchEvent('click')
   await p.locator('#profileCharacter').dispatchEvent('click')
-  assert.equal(await p.locator('#journeyTitle').textContent(), 'Racing Spark')
+  assert.equal(await p.locator('#journeyTitle').textContent(), 'Agni')
 })
 test('discovery own pace ignores the timer and never grants credit for stopping early', async (t) => {
   const p = await open(t, { fresh: true })
@@ -626,7 +626,7 @@ test('discovery offers a real Back action and restores the manual choice after a
     click('keepCharacter')
     return [focus,chosen,title,JSON.parse(localStorage.path).character]
   })
-  assert.deepEqual(state,['journeyTitle','true','Quiet Sentinel','sentinel'])
+  assert.deepEqual(state,['journeyTitle','true','Śānti','sentinel'])
 })
 test('discovery character collection link works for returning users without changing a profile', async (t) => {
   const p = await open(t, { hash: '#characters' })
@@ -652,7 +652,7 @@ test('discovery every intention reaches its own three-breath duration without ch
       ;[1, i].forEach((j) => document.querySelectorAll('[data-answer]')[j].click())
       window.frame(2600)
       click('trial')
-      window.frame([21000, 18000, 24000, 21000, 24000, 24000][i] - 1)
+      window.frame([27000, 24000, 18000, 30000, 33000, 36000][i] - 1)
       if (document.getElementById('discovery').open) throw Error('trial ended early')
       window.frame(1)
       results.push([JSON.parse(localStorage.sessions)[0].character, localStorage.rhythm === rhythm])
@@ -1484,7 +1484,7 @@ test('first use requires explicit confirmation after two choices and attunement'
     click('keepCharacter')
     return [stages,before,localStorage.hasSelectedCharacter]
   })
-  assert.deepEqual(result,[['Listening to your rhythm...','Attuning your breath...','Revealing your archetype...','Foggy Giant'],undefined,'true'])
+  assert.deepEqual(result,[['Listening to your rhythm...','Attuning your breath...','Revealing your archetype...','Sūrya'],undefined,'true'])
 })
 
 test('gold classics show settle, both hold phases, own pace and no session navigation',async t=>{
@@ -1809,7 +1809,7 @@ test('a soft bell opens and closes a lesson, and never sounds in quiet practice'
       el('minute1').click()
       el('beginPlan').click()
       window.frame(5000)
-      window.frame(49000)
+      window.frame(45000)
       window.frame(1000)
       return seen.filter((name) => name === 'bell').length
     })
@@ -2452,4 +2452,55 @@ test('the tab highlight glides to the chosen tab, and reduced motion places it a
   }, reduce)
   assert.deepEqual(await go(false), [1, true, true])
   assert.deepEqual(await go(true), [0, true, true])
+})
+test('a deeper lesson is chosen each time, warns first, and Hold-free mode removes every hold', async (t) => {
+  const p = await open(t)
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    const out = []
+    document.querySelector('[data-tab=practice]').click()
+    out.push(document.querySelector('.path-intro').textContent.includes('3 · 6'))
+    el('planDay').click()
+    out.push(el('deeper').checked, el('holdNote').hidden, el('outline').textContent.includes('3s in · 6s out'))
+    el('deeper').click()
+    out.push(el('holdNote').hidden, el('outline').textContent.includes('3 · 2 · 6'))
+    el('beginPlan').click()
+    window.frame(5000)
+    window.frame(3100)
+    out.push(el('phase').textContent)
+    el('stepDown').click()
+    window.frame(4000)
+    window.frame(3100)
+    out.push(el('phase').textContent)
+    el('adjust').click()
+    el('planDay').click()
+    out.push(el('deeper').checked)
+    el('dismiss').click()
+    el('settings').click()
+    el('holdFree').click()
+    el('dismiss').click()
+    el('planDay').click()
+    out.push(!!el('deeper'))
+    el('dismiss').click()
+    document.querySelector('[data-tab=sanctuary]').click()
+    el('picker').click()
+    document.querySelectorAll('#choices button')[5].click()
+    out.push(el('summary').textContent)
+    el('toggle').click()
+    el('readyTechnique')?.click()
+    window.frame(4100)
+    out.push(el('phase').textContent, JSON.parse(localStorage.preferences).holdFree, JSON.parse(localStorage.rhythm).pattern)
+    return out
+  })
+  assert.deepEqual(r, [true, false, true, true, false, true, 'Hold', 'Exhale', false, false, '4s · 4s4 cycles0:32', 'Exhale', true, [4, 4, 4, 4]])
+})
+test('discovery shows each new name, its meaning and its own counts, and says the characters are original', async (t) => {
+  const p = await open(t, { fresh: true })
+  await p.evaluate(() => document.getElementById('browse').click())
+  const cards = await p.locator('[data-character]').allInnerTexts()
+  assert.equal(new Set(cards.map((c) => c.match(/[\d.]+ · [\d.]+/)?.[0])).size, 6)
+  assert.match(cards[0], /Agni\s+The Flame/)
+  await p.evaluate(() => { document.querySelector('[data-character="0"]').click(); document.getElementById('previewWeeks').click() })
+  assert.match(await p.locator('#details').innerText(), /fire/i)
+  assert.match(await p.locator('#details').innerText(), /original to Prāṇātma/)
 })

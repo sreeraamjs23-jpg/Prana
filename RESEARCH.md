@@ -10,7 +10,7 @@
 
 **Vethathiri Maharishi.** The World Community Service Centre’s [SKY Yoga overview](https://www.vethathiri.edu.in/pages/sky-yoga) describes exercises, meditation, introspection and teacher-guided initiation. Prāṇātma draws on the theme of introspection by inviting a short, non-scored reflection at the end. It does not reproduce an initiation, teach advanced Kundalini exercises or attribute a breath ratio to Maharishi.
 
-**Other rhythms.** Equal breathing, a longer exhale and 5.5-second resonance pacing are selectable options. The names and timings are guides. No physiological measurement is made, and the app cannot determine an individual resonance frequency. The daily path has no holds. Box, 4-7-8, Triangle, one-one-two and custom Studio rhythms may include holds. They are opt-in, show a caution and need independent safety review. Chandra Bhedī, Sūrya Bhedī, Ujjāyī, Śītalī, Śītkārī and Nādānusandhāna are described in their traditional terms only. Their instructions and the hand positions need a qualified teacher's review before release. Choose Own pace to stop counts, or end at any time. No automatic increases are used. Older session names may still appear in history.
+**Other rhythms.** Equal breathing, a longer exhale and 5.5-second resonance pacing are selectable options. The names and timings are guides. No physiological measurement is made, and the app cannot determine an individual resonance frequency. The daily path has no holds unless a person asks for the deeper version of a session. It adds up to four rounds with holds and is never remembered. Hold-free mode in Settings removes every hold. Box, 4-7-8, Triangle, one-one-two and custom Studio rhythms may include holds. They are opt-in, show a caution and need independent safety review. Chandra Bhedī, Sūrya Bhedī, Ujjāyī, Śītalī, Śītkārī and Nādānusandhāna are described in their traditional terms only. Their instructions and the hand positions need a qualified teacher's review before release. Choose Own pace to stop counts, or end at any time. No automatic increases are used. Older session names may still appear in history.
 
 ## Hand photos
 
@@ -40,7 +40,7 @@ Follow your own pace. Sit comfortably, soften the shoulders and avoid forcing ai
 
 ## Character discovery
 
-The six characters, their illustrated motifs and suggested timings are original design choices. They offer a story about what someone wants from practice. They do not diagnose health, temperament or nervous system activity. A touch measures how long a control was pressed. There is no breath sensor, capacity score or medical interpretation. Self-paced completion is marked by the person practising.
+The six characters, their illustrated motifs and suggested timings are original design choices. Their names are Sanskrit words. The characters and counts are not a traditional set. They offer a story about what someone wants from practice. They do not diagnose health, temperament or nervous system activity. A touch measures how long a control was pressed. There is no breath sensor, capacity score or medical interpretation. Self-paced completion is marked by the person practising.
 
 ## Motion and interface
 

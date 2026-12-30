@@ -2,14 +2,6 @@
 // Discovery owns transient answers. Only an explicit choice commits a profile.
 const journey = (() => {
   const { art, Ember, characters, suggest } = PranatmaFactory
-  const names = {
-    spark: 'Agni · Fire',
-    giant: 'Sūrya · Sun',
-    alchemist: 'Ekāgra · One-pointed',
-    sentinel: 'Śānti · Peace',
-    architect: 'Dhairya · Steadiness',
-    vessel: 'Ojas · Vitality',
-  }
   const marker = new Ember()
   const dialog = document.getElementById('discovery')
   const prompts = [
@@ -43,7 +35,7 @@ const journey = (() => {
   const button = (id, text, cls = '') => `<button id="${id}" class="${cls}">${text}</button>`
   const arrow = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12H20M13 5l7 7-7 7"/></svg>'
   const safe =
-    'Sit somewhere safe. Keep breathing easily. If pregnant, recovering from surgery or managing a health condition, ask a clinician about paced breathing.'
+    'Sit somewhere safe. Keep breathing easily. If pregnant, lactating, managing heart, blood pressure or abdominal conditions, or recovering from surgery, keep Hold-free mode on and consult a clinician or qualified teacher.'
   function clear() {
     interrupt()
     answers = []
@@ -290,7 +282,7 @@ const journey = (() => {
   function gallery() {
     $('journeyBody').innerHTML =
       `<div><div class="kicker">Six characters</div><h1 id="journeyTitle">Choose a direction</h1><p>Pick what you need today. You can always change.</p></div>
-  <div class="collection">${characters.map((c, i) => `<button data-character="${i}">${photo(c)}<strong>${c.name}</strong><small>${names[c.id]}</small><small>${prompts[1][1][i]}</small></button>`).join('')}</div>
+  <div class="collection">${characters.map((c, i) => `<button data-character="${i}">${photo(c)}<strong>${c.name}</strong><small>${c.title}</small><small><b class="ratio">${c.counts.join(' · ')}</b> ${prompts[1][1][i]}</small></button>`).join('')}</div>
   <div>${button('retake', 'Start discovery again', 'link')}</div>`
     for (const el of dialog.querySelectorAll('[data-character]'))
       el.onclick = () => {
@@ -325,7 +317,7 @@ const journey = (() => {
       : 'Your own pace · Finish when ready'
     $('journeyBody').style.setProperty('--tone', c.color)
     $('journeyBody').innerHTML = `
-    <div class="portrait-block"><div class="kicker">${names[c.id]}</div>${photo(c)}
+    <div class="portrait-block"><div class="kicker">${c.title}</div>${photo(c)}
     <h1 id="journeyTitle">${c.name}</h1><p>${c.line}</p></div>
     <div class="invitation"><h2>${c.practice}</h2><p>${reason} ${hint ? hint + '.' : ''}</p><strong>${timing}</strong>
     ${button('changeComfort', 'Pace & sound', 'link')}
@@ -334,7 +326,7 @@ const journey = (() => {
     <button class="link" id="previewWeeks">Preview your 21 days</button>
     </div>`
     $('previewWeeks').onclick = () => {
-      $('details').innerHTML = `
+      $('details').innerHTML = `<p>${c.name} means ${c.meaning}. The six characters are original to Prāṇātma and take their names from yogic imagery.</p>
     <div class="weeks">${weeks.map((w, i) => '<span><small>Week ' + (i + 1) + '</small>' + w + '</span>').join('')}</div>
     <div class="preference">${selection.minutes} min daily · ${selection.quiet ? 'Quiet practice' : 'Optional sound'}</div>
 `
@@ -390,7 +382,7 @@ const journey = (() => {
       const c = characters.find((c) => c.id === pathChoice.character)
       $('details').innerHTML =
         '<p>' +
-        (c ? names[c.id] : 'Choose a character for a guided path.') +
+        (c ? c.title + ' · ' + c.practice : 'Choose a character for a guided path.') +
         '</p><button id="profileCharacter" class="chip wide">' +
         (c ? 'View my character' : 'Find my character') +
         '</button><button id="profileHistory" class="chip wide">Practice history</button><button id="profileSettings" class="chip wide">Settings</button><button id="profileHelp" class="chip wide">How to use Prāṇātma</button>'

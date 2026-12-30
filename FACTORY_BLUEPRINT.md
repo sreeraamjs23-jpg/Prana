@@ -26,14 +26,14 @@ These are changeable stories about an intention. The symbols, colours and ratios
 
 | Character and motif | Portrait line | First invitation | What develops |
 | --- | --- | --- | --- |
-| Racing Spark · copper comet curling around a blue moon | Your next idea arrives before the last one rests. | Lunar Brake · 3 / 4 | Unclench the jaw, enjoy a comfortable exhale, optionally try equal alternate nostrils. |
-| Foggy Giant · rising saffron sun behind indigo hills | You find momentum one small beginning at a time. | Morning Light · 3 / 3 | Seated posture, even breathing, quieter visual cues as the session continues. |
-| Scattered Alchemist · gold threads becoming a single braid | Your attention has many places it wants to go. | One Thread · 4 / 4 | Follow one highlight, then count pairs and try equal alternate nostrils. |
-| Quiet Sentinel · a rose halo around a sheltered bell | You notice what others carry. | Gentle Resonance · 3 / 4 | Relax the shoulders, add an optional soft hum, end in quiet. |
-| Driven Architect · interlocking amber arches | You like a clear structure. Today the skill is ease. | Steady Arc · 4 / 4 | Practise even timing, reduce prompts, finish with uncounted observation. |
-| Timeless Vessel · jade reservoir with a reflected star | You want a ritual that fits ordinary days. | Daily Rhythm · 4 / 4 | Notice natural movement, choose an anchor, add an evening settling ritual. |
+| Agni, The Flame · copper comet curling around a blue moon | Your next idea arrives before the last one rests. | Lunar Brake · 3 / 6 | Unclench the jaw, enjoy a comfortable exhale, optionally try the moon breath. |
+| Sūrya, The Dawn · rising saffron sun behind indigo hills | You find momentum one small beginning at a time. | Morning Light · 4 / 4 | Seated posture, even breathing, an optional sun breath, quieter visual cues as the session continues. |
+| Ekāgra, The Weaver · gold threads becoming a single braid | Your attention has many places it wants to go. | One Thread · 3 / 3 | Follow one highlight, then count pairs and try equal alternate nostrils. |
+| Śānti, The Bell · a rose halo around a sheltered bell | You notice what others carry. | Gentle Resonance · 4 / 6 | Relax the shoulders, add an optional soft hum, end in quiet. |
+| Dhairya, The Pillar · interlocking amber arches | You like a clear structure. Today the skill is ease. | Steady Arc · 5.5 / 5.5 | Practise even timing, reduce prompts, finish with uncounted observation. |
+| Ojas, The Vessel · jade reservoir with a reflected star | You want a ritual that fits ordinary days. | Daily Rhythm · 5 / 7 | Notice natural movement, choose an anchor, add an evening settling ritual. |
 
-A person who requests softer pacing keeps the same character. Standard path content includes equal breath, optional mildly longer exhale, gentle humming, and equal alternate nostrils without holds. Alternate nostrils means inhale left, exhale right, inhale right, exhale left. Show one side at a time. Avoid with a blocked nose. Skip humming with nose or ear infection. Offer natural breathing if a technique feels uncomfortable.
+A person who requests softer pacing keeps the same character. A person can ask for a deeper version of one session, with holds for up to four rounds. Standard path content includes equal breath, optional mildly longer exhale, gentle humming, and equal alternate nostrils without holds. Alternate nostrils means inhale left, exhale right, inhale right, exhale left. Show one side at a time. Avoid with a blocked nose. Skip humming with nose or ear infection. Offer natural breathing if a technique feels uncomfortable.
 
 ## Twenty-one completed practices
 

@@ -37,6 +37,7 @@ const initialSettings = {
   tone: 'Amber',
   pan: false,
   sanskrit: false,
+  holdFree: false,
   reduce: false,
   view: 'bloom',
   bell: true,
@@ -45,7 +46,9 @@ const initialSettings = {
   lengths: {},
 }
 const settings = { ...initialSettings }
-for (const key of ['eyes', 'muted', 'haptic', 'pan', 'sanskrit', 'reduce', 'bell']) {
+const playable = (c) => (settings.holdFree ? holdFree(c) : c)
+const rhythmPlan = (c) => buildPlan(playable(c))
+for (const key of ['eyes', 'muted', 'haptic', 'pan', 'sanskrit', 'reduce', 'bell', 'holdFree']) {
   if (typeof stored[key] === 'boolean') settings[key] = stored[key]
 }
 // Null follows the length of the session.
@@ -284,7 +287,7 @@ function refreshSettings() {
   document.querySelector('meta[name=theme-color]').content = settings.light ? '#fbf5ea' : '#0b141f'
   matchBars()
   root.classList.toggle('reduce', reduced())
-  for (const id of ['eyes', 'pan', 'haptic', 'sanskrit', 'reduce']) $(id).checked = settings[id]
+  for (const id of ['eyes', 'pan', 'haptic', 'sanskrit', 'reduce', 'holdFree']) $(id).checked = settings[id]
   $('theme').value = settings.theme
   $('reduce').disabled = reducedQuery.matches
   $('reduce').checked = reduced()
@@ -298,7 +301,7 @@ function refreshSettings() {
   $('sound').value = settings.sound
   $('volume').value = settings.muted ? 0 : settings.volume
   $('paced').checked = pathChoice.paced
-  $('paced').disabled = !!session
+  $('paced').disabled = $('holdFree').disabled = !!session
   $('quiet').checked = pathChoice.quiet
   for (const id of ['volume', 'audio', 'sound', 'pan']) $(id).disabled = pathChoice.quiet
   const quiet = pathChoice.quiet || settings.muted || !settings.volume
@@ -317,6 +320,12 @@ $('quiet').onchange = () => {
 $('paced').onchange = () => {
   if (session) return
   storePath({ paced: $('paced').checked })
+  refreshSettings()
+}
+$('holdFree').onchange = () => {
+  if (session) return
+  settings.holdFree = $('holdFree').checked
+  plan = rhythmPlan(config)
   refreshSettings()
 }
 $('audio').onclick = () => {
@@ -783,13 +792,13 @@ function updateStudio() {
     row.querySelector('output').value = draft.pattern[i] || 'Off'
   })
   syncDials()
-  content('advice', advice(draft.pattern))
+  content('advice', settings.holdFree && holds(draft.pattern) ? 'Hold-free mode is on in Settings, so the holds are skipped.' : advice(draft.pattern))
   content('keepRhythm', editing ? 'Save changes' : 'Save to my rhythms')
   if (shownRhythms !== savedRhythms) savedStrip($('savedStrip'), (shownRhythms = savedRhythms))
   $('target').value = draft.target
   content('unit', draft.mode === 'cycles' ? 'Cycles' : 'Minutes')
   $('target').max = limit(draft)
-  const estimate = buildPlan(draft)
+  const estimate = rhythmPlan(draft)
   content(
     'estimate',
     clock(estimate.duration) + ' · ' + estimate.cycles + ' cycle' + (estimate.cycles === 1 ? '' : 's'),
@@ -898,12 +907,12 @@ $('keepRhythm').onclick = () => {
 }
 function manageSaved(item) {
   if (trail.blocked()) return
-  $('details').innerHTML = `<p id="savedLine"></p><p class="note">${advice(item.pattern)}</p>
+  $('details').innerHTML = `<p id="savedLine"></p><p class="note">${advice(playable(item).pattern)}</p>
     <button class="primary wide" id="beginSaved">${icon('play')}Begin</button>
     <div class="options"><button class="chip" id="pinSaved" aria-pressed="${item.pinned}">${item.pinned ? '✦ Favourite' : 'Favourite'}</button><button class="chip" id="editSaved">Edit</button><button class="chip" id="copySaved">Duplicate</button><button class="chip" id="deleteSaved">Delete</button></div>
     <p class="note">Favourites also appear on Today.</p>`
-  const length = buildPlan(item)
-  content('savedLine', PranatmaFactory.timing(item.pattern) + ' · ' + item.tag + ' · ' + clock(length.duration))
+  const length = rhythmPlan(item)
+  content('savedLine', PranatmaFactory.timing(playable(item).pattern) + ' · ' + item.tag + ' · ' + clock(length.duration))
   const change = (next) => {
     storeRhythms(next)
     sheet.close()
@@ -934,7 +943,7 @@ function manageSaved(item) {
 function apply(next) {
   config = { id: next.id, pattern: [...next.pattern], target: next.target, mode: next.mode }
   save('rhythm', config)
-  plan = buildPlan(config)
+  plan = rhythmPlan(config)
   content('name', technique().name)
   content('description', technique().label)
   end()
@@ -953,7 +962,7 @@ function updateChips() {
   const counted = !skip && session && !session.free && !session.trial && plan.mode !== 'natural' && !session.own
   $('letGo').hidden = !counted
   const step = counted && plan.phases[position(plan, session.timer.elapsed / 1000)]
-  $('stepDown').hidden = !step || step.kind === 4 || !stepDown(plan.pattern)
+  $('stepDown').hidden = !step || step.kind === 4 || !stepDown(step.pattern || plan.pattern)
 }
 $('stepDown').onclick = () => {
   const now = performance.now()
@@ -1020,7 +1029,7 @@ function end() {
   cancelAnimationFrame(frameId)
   hush()
   still()
-  if (session) plan = buildPlan(config)
+  if (session) plan = rhythmPlan(config)
   session = null
   silence()
   $('dim').hidden = true
@@ -1062,7 +1071,7 @@ function finish(leaving = false) {
   record.source =
     trial || entry?.day || entry?.weekly || session.origin === 'practice' ? 'My Path' : entry ? 'Explore' : 'Studio'
   if (!entry && !trial && !free && !session.own) {
-    record.rhythm = PranatmaFactory.timing(config.pattern) + (eased ? ' · stepped down' : '')
+    record.rhythm = PranatmaFactory.timing(playable(config).pattern) + (eased ? ' · stepped down' : '')
     record.recipe = { id: config.id, pattern: [...config.pattern], mode: config.mode, target: config.target }
   } else if (free || session.own) record.rhythm = 'Own pace'
   else if (entry) record.rhythm = plan.rhythm + (eased ? ' · stepped down' : '')
@@ -1299,7 +1308,7 @@ function render() {
       $('setPace').onclick = () => $('settings').click()
     }
   } else if (!session) {
-    const rhythm = config.pattern
+    const rhythm = plan.pattern
       .filter(Boolean)
       .map((n) => n + 's')
       .join(' · ')

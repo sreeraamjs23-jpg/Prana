@@ -411,7 +411,7 @@ info(
  <p>Read the <a href="../privacy/">privacy policy</a> or contact ${contact}.</p>`,
 )
 const screens = [
-  ['today', 'My Path', 'Day two of the Racing Spark journey with a five-minute lesson'],
+  ['today', 'My Path', 'Day two of the Agni journey with a five-minute lesson'],
   ['play', 'Bloom', 'Live Bloom breathing guidance showing an inhale and a countdown'],
   ['map', '21 days', 'Three chapters of the 21-day practice plan'],
   ['history', 'History', 'Sample breathing history showing session lengths and reflections'],

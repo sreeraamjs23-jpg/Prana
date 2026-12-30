@@ -32,7 +32,7 @@ const notes = {
     'Choose a moment after work to put your phone down.',
     'Which softened first, your forehead or your jaw?',
     'Picture the moon behind the moving comet.',
-    'Keep your familiar exhale or try an easy round on each side.',
+    'Keep your familiar exhale, or try the moon breath. In left, out right.',
     'Notice the difference between seeing the light and feeling the air.',
     'Let passing thoughts finish in their own time.',
     'Notice where the air feels cooler. Leave it alone.',
@@ -55,7 +55,7 @@ const notes = {
     'Choose a familiar morning action to follow with a breath.',
     'Notice whether sitting tall felt easier by the end.',
     'Picture a thin line of sunlight at the horizon.',
-    'Try an even rhythm or let the breath set its own pace.',
+    'Keep your even rhythm, or try the sun breath. In right, out left.',
     'Compare the movement of your ribs with the light.',
     'Let the seat support you as you rest between rounds.',
     'Listen to the first sound you notice as you sit up.',
@@ -162,7 +162,7 @@ const notes = {
     'Choose a small ritual to carry into tomorrow.',
   ],
 }
-type Mode = 'natural' | 'equal' | 'soft' | 'sides' | 'hum' | 'short' | 'resonance' | 'box' | 'windDown'
+type Mode = 'natural' | 'equal' | 'soft' | 'sides' | 'hum' | 'resonance' | 'box' | 'windDown'
   | 'triangle' | 'ratio' | 'lunar' | 'solar' | 'sound'
 type Entry = {
   id: string
@@ -178,12 +178,14 @@ type Entry = {
   tags?: string[]
   // Inhale, hold in, exhale, hold out. The first screen offers these as choices.
   paces?: number[][]
+  // Holds for the first few rounds, only when a person asks for them.
+  deeper?: readonly number[]
   mudra?: string
   more?: [string, string]
 }
 const variations: Record<string, Mode> = {
-  spark: 'sides',
-  giant: 'equal',
+  spark: 'lunar',
+  giant: 'solar',
   alchemist: 'sides',
   sentinel: 'hum',
   architect: 'natural',
@@ -192,7 +194,6 @@ const variations: Record<string, Mode> = {
 export function lesson(id: string, day: number): Entry {
   const c = characters.find((item) => item.id === id)
   if (!c || !Number.isInteger(day) || day < 1 || day > 21) throw new RangeError('Unknown invitation')
-  const mode = day === 18 ? 'natural' : c.id === 'giant' ? 'short' : c.counts[0] === 3 ? 'soft' : 'equal'
   return {
     id: 'day-' + day,
     day,
@@ -200,7 +201,7 @@ export function lesson(id: string, day: number): Entry {
     title: days[day - 1]!,
     prompt: notes[c.id][day - 1]!,
     minutes: 5,
-    mode,
+    ...(day === 18 ? { mode: 'natural' as const } : { mode: 'equal' as const, paces: [[c.counts[0], 0, c.counts[1], 0]], deeper: c.deeper }),
     ...(day >= 9 && day !== 18 ? { variation: variations[id]! } : {}),
     symbol: c.id,
     silent: day === 20,
@@ -375,7 +376,6 @@ export const standalone: Entry[] = [
 const counts: Record<Mode, number[]> = {
   natural: [],
   soft: [3, 0, 4, 0],
-  short: [3, 0, 3, 0],
   equal: [4, 0, 4, 0],
   hum: [4, 0, 6, 0],
   sides: [4, 0, 4, 0],
@@ -426,6 +426,8 @@ type Options = {
   settle?: unknown
   closing?: unknown
   pace?: unknown
+  deeper?: boolean
+  holdFree?: boolean
 }
 type Phase = {
   start: number
@@ -436,10 +438,13 @@ type Phase = {
   nostril: string
   cue: string
   sound?: string
+  pattern?: readonly number[]
 }
 const chosen = (value: unknown, min: number, max: number, usual: number) =>
   typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : usual
 const PAUSE = 10
+const DEEP_ROUNDS = 4
+const length = (pattern: readonly number[]) => pattern.reduce((a, b) => a + b, 0)
 export function compilePractice(item: Entry, options: Options) {
   const minutes =
     item.day
@@ -452,7 +457,7 @@ export function compilePractice(item: Entry, options: Options) {
   const phases: Phase[] = []
   let time = 0,
     cycles = 0
-  function add(seconds: number, cue: string, kind = 4, nostril = '') {
+  function add(seconds: number, cue: string, kind = 4, nostril = '', own?: readonly number[]) {
     if (seconds <= 0) return
     phases.push({
       start: time,
@@ -462,22 +467,32 @@ export function compilePractice(item: Entry, options: Options) {
       cue,
       nostril,
       hum: mode === 'hum' && kind === 2,
+      ...(own ? { pattern: own } : {}),
       ...(mode === 'sound' ? { sound: kind === 2 ? chant(cycles) : '' } : {}),
     })
     time += seconds
   }
   const paces = mode === item.mode && item.paces ? item.paces : [counts[mode]]
-  const pattern = paces[chosen(options.pace, 0, paces.length - 1, usualPace(item))] ?? paces[0]!
+  const picked = paces[chosen(options.pace, 0, paces.length - 1, usualPace(item))] ?? paces[0]!
+  const pattern = options.holdFree && picked.length ? [picked[0]!, 0, picked[2]!, 0] : picked
   const sides = nostrils[mode] ?? [['', '']]
-  const span = pattern.reduce((a, b) => a + b, 0) * sides.length
+  const span = length(pattern) * sides.length
   const settle = chosen(options.settle, 0, 15, minutes >= 12 ? 8 : 5)
   const opening = options.skipOpening ? 0 : span ? settle : Math.min(3, settle)
   const closing = chosen(options.closing, 5, 20, minutes >= 4 ? 10 : 5)
-  add(opening, 'Settle')
   // Long lessons always pause at least once, so nobody follows a count for twelve minutes.
   const sets = !span || minutes < 12 ? 1 : minutes < 20 ? (options.extra ? 3 : 2) : options.extra ? 5 : 3
   // Fill the time with whole cycles. The part of a cycle left over joins the closing rest.
-  const total = span ? Math.floor((duration - opening - closing - PAUSE * (sets - 1)) / span) : 0
+  const room = duration - opening - closing - PAUSE * (sets - 1)
+  const deep = options.deeper && !options.holdFree && mode === item.mode && span ? item.deeper : undefined
+  const deepRounds = deep ? Math.min(DEEP_ROUNDS, Math.floor(room / length(deep))) : 0
+  const deepTime = deep ? deepRounds * length(deep) : 0
+  const total = span ? Math.floor((room - deepTime) / span) : 0
+  add(opening, 'Settle')
+  for (let round = 0; round < deepRounds; round++) {
+    cycles++
+    deep!.forEach((seconds, kind) => add(seconds, '', kind, '', deep))
+  }
   for (let set = 0; set < sets; set++) {
     if (set) add(PAUSE, 'Rest')
     const rounds = Math.floor(total / sets) + (set < total % sets ? 1 : 0)
@@ -487,7 +502,7 @@ export function compilePractice(item: Entry, options: Options) {
         pattern.forEach((seconds, kind) => add(seconds, '', kind, pair[kind >> 1]))
     }
   }
-  const guided = span * total
+  const guided = span * total + deepTime
   if (!span) add(duration - time - closing, 'Breathe')
   add(duration - time, 'Rest')
   return {
@@ -501,7 +516,11 @@ export function compilePractice(item: Entry, options: Options) {
     sets,
     pattern,
     sides,
-    rhythm: describeRhythm(mode, pattern),
+    deeper: deepRounds > 0,
+    rhythm: [
+      ...(deepRounds ? [timing([...deep!]) + ' for ' + deepRounds + ' rounds'] : []),
+      ...(total || !deepRounds ? [describeRhythm(mode, pattern)] : []),
+    ].join(', then '),
     ...(mode === 'sound' ? { voice: chant } : {}),
     dim: item.id === 'lights-low',
   }

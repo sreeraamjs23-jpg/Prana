@@ -57,7 +57,7 @@ const practices = [
 ]
 const archivedNames = { 5: 'Box breathing', 6: '4–7–8' }
 const caution =
-  'Sit somewhere safe. Never practise while driving or in water. If pregnant, recovering from surgery or managing a medical condition, ask a clinician about paced breathing. Stop if dizzy, breathless or uncomfortable. Return to ordinary breathing. Seek medical help for severe or persistent symptoms.'
+  'Sit somewhere safe. Never practise while driving or in water. If pregnant, lactating, managing heart, blood pressure or abdominal conditions, or recovering from surgery, keep Hold-free mode on and consult a clinician or qualified teacher. Stop if dizzy, breathless or uncomfortable. Return to ordinary breathing. Seek medical help for severe or persistent symptoms.'
 const custom = {
   name: 'Custom rhythm',
   label: 'Your own timing',
@@ -95,6 +95,9 @@ function validRhythm(c) {
     c.target <= limit(c)
   )
 }
+// The easy in and out of any rhythm. It no longer matches a named practice, so it becomes a custom one.
+const holdFree = (config) =>
+  holds(config.pattern) ? { ...config, id: -1, pattern: [config.pattern[0], 0, config.pattern[2], 0] } : config
 function advice(pattern) {
   if (span(pattern) < 5) return 'Very short counts can leave you light-headed. Keep each breath small and slow down if you need to.'
   return holds(pattern) || span(pattern) > 20
@@ -143,9 +146,11 @@ function buildPlan(config) {
 // The person gets a few seconds to breathe out, then the remaining sets or rounds continue.
 const EASE = 4
 function stepPlan(plan, seconds) {
-  const pattern = plan.pattern && stepDown(plan.pattern)
   const index = position(plan, seconds)
   const now = plan.phases[index]
+  // The opening rounds of a deeper lesson carry their own counts.
+  const usual = now?.pattern || plan.pattern
+  const pattern = usual && stepDown(usual)
   if (!pattern || !now || now.kind === 4) return null
   const phases = plan.phases.slice(0, index)
   if (seconds > now.start) phases.push({ ...now, end: seconds })
@@ -203,4 +208,4 @@ function readSaved(raw) {
   return list
 }
 if (typeof module !== 'undefined')
-  module.exports = { practices, buildPlan, position, fullness, validRhythm, limit, advice, stepDown, stepPlan, readSaved, tags }
+  module.exports = { practices, buildPlan, position, fullness, validRhythm, limit, advice, stepDown, stepPlan, holdFree, readSaved, tags }

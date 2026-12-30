@@ -21,7 +21,7 @@ test('126 distinct invitations, short and full versions, complete rounds, quiet 
               assert.ok(!phase.hum)
               if (!paced) assert.equal(phase.kind, 4)
               if (phase.kind !== 4)
-                assert.ok([0, 2].includes(phase.kind) && phase.end - time >= 3 && phase.end - time <= 6)
+                assert.ok([0, 2].includes(phase.kind) && phase.end - time >= 3 && phase.end - time <= 7)
               time = phase.end
             }
             assert.equal(p.phases.at(-1).kind, 4)
@@ -59,7 +59,7 @@ test('all quick practices have exact lengths, unique IDs and gentle alternatives
   )
 })
 test('optional variation supplies both sides, rests, no cues after switching to natural', () => {
-  const day = lesson('spark', 9)
+  const day = lesson('alchemist', 9)
   const p = compilePractice(day, { minutes: 12, variation: true, paced: true, extra: true })
   assert.deepEqual(
     p.phases
@@ -93,7 +93,7 @@ test('guided sessions spend their time breathing, with short rests and only whol
     for (const variation of [false, true])
       for (const extra of [false, true]) {
         const p = compilePractice(day, { minutes, paced: true, variation, extra })
-        const span = variation ? 16 : 8
+        const span = variation ? 16 : 6
         assert.equal(p.guided, sum(p.phases.filter((s) => s.kind !== 4)))
         assert.equal(p.guided % span, 0)
         assert.ok(p.guided / p.duration >= share, [minutes, variation, extra, p.guided].join())
@@ -172,4 +172,32 @@ test('techniques last as long as a person chooses, from 1 to 30 minutes', () => 
   for (const minutes of [0, 31, 2.5, NaN, '9', null]) assert.equal(compilePractice(nose, { paced: true, minutes }).duration, 120)
   assert.deepEqual([11, 12, 19, 20, 30].map((minutes) => compilePractice(nose, { paced: true, minutes }).sets), [1, 2, 2, 3, 3])
   assert.equal(compilePractice(quick[0], { paced: true, minutes: 9 }).duration, 120)
+})
+test('each character has its own daily rhythm, and only a chosen deeper session holds, for four rounds at most', () => {
+  for (const c of characters) {
+    const day = lesson(c.id, 1)
+    const usual = compilePractice(day, { minutes: 5, paced: true })
+    assert.deepEqual(usual.pattern, [c.counts[0], 0, c.counts[1], 0])
+    for (const minutes of [1, 5, 12, 20]) {
+      const p = compilePractice(day, { minutes, paced: true, deeper: true })
+      const held = new Set(p.phases.filter((s) => s.kind === 1 || s.kind === 3).map((s) => s.cycle))
+      assert.ok(held.size >= 2 && held.size <= 4 && Math.max(...held) === held.size, c.id + minutes)
+      assert.equal(p.phases.at(-1).end, minutes * 60)
+      assert.equal(p.guided, p.phases.filter((s) => s.kind < 4).reduce((n, s) => n + s.end - s.start, 0))
+      if (minutes > 1) assert.equal(p.phases.findLast((s) => s.kind === 2).end - p.phases.findLast((s) => s.kind === 2).start, c.counts[1])
+      p.phases.forEach((s, i) => i && assert.equal(s.start, p.phases[i - 1].end))
+    }
+    for (const o of [{ holdFree: true }, { paced: false }, { variation: true }])
+      assert.ok(compilePractice(lesson(c.id, 9), { minutes: 5, paced: true, deeper: true, ...o }).phases.every((s) => s.kind !== 1 && s.kind !== 3), c.id)
+    assert.ok(compilePractice(lesson(c.id, 18), { minutes: 5, paced: true, deeper: true }).phases.every((s) => s.kind === 4))
+  }
+})
+test('Hold-free mode removes every hold from every technique', () => {
+  for (const item of standalone)
+    for (const pace of (item.paces || [0]).keys()) {
+      const p = compilePractice(item, { paced: true, pace, holdFree: true })
+      assert.ok(p.phases.every((s) => s.kind !== 1 && s.kind !== 3), item.id)
+      assert.doesNotMatch(p.rhythm, /\d · \d+ · \d/)
+      assert.equal(p.duration, item.minutes * 60)
+    }
 })

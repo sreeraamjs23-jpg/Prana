@@ -4,16 +4,17 @@ import { characters, suggest, restorePath, Ember } from '../app/discovery.mts'
 test('all combinations of the four prompts, skips, overrides and quiet choice', () => {
   assert.equal(new Set(characters.map((c) => c.id)).size, 6)
   assert.deepEqual(
-    characters.map((c) => c.counts),
+    characters.map((c) => [c.id, c.name, c.title, c.counts.join(), c.deeper.join()]),
     [
-      [3, 4],
-      [3, 3],
-      [4, 4],
-      [3, 4],
-      [4, 4],
-      [4, 4],
+      ['spark', 'Agni', 'The Flame', '3,6', '3,2,6,0'],
+      ['giant', 'Sūrya', 'The Dawn', '4,4', '4,2,4,0'],
+      ['alchemist', 'Ekāgra', 'The Weaver', '3,3', '4,4,4,4'],
+      ['sentinel', 'Śānti', 'The Bell', '4,6', '3,3,6,0'],
+      ['architect', 'Dhairya', 'The Pillar', '5.5,5.5', '4,4,4,0'],
+      ['vessel', 'Ojas', 'The Vessel', '5,7', '4,7,8,0'],
     ],
   )
+  for (const key of ['counts', 'deeper', 'practice', 'color']) assert.equal(new Set(characters.map((c) => String(c[key]))).size, 6, key)
   for (let first = -1; first < 4; first++)
     for (let goal = -1; goal < 6; goal++)
       for (let duration = -1; duration < 4; duration++)

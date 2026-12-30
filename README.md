@@ -27,7 +27,7 @@ Choose **Find my character** to answer two questions, or browse all six portrait
 
 The ember records only the time between touch and release or two taps. Cancelling, leaving the screen or switching apps discards it. Your intention selects the suggested character, with the first prompt as a fallback. You can override it. The app saves no individual answers or ember samples. Your preferred daily time is saved for My Path.
 
-**Follow easy counts** offers three in/out pairs lasting 18, 21 or 24 seconds, depending on the character. Own pace and unsure use a gently moving guide with no countdown. Confirm when you have taken three breaths, or stop early without marking a completion. The first completed trial earns a Spark. Morning and Evening are optional local preferences with no notifications.
+**Follow easy counts** offers three in/out pairs lasting 18 to 36 seconds, depending on the character. Own pace and unsure use a gently moving guide with no countdown. Confirm when you have taken three breaths, or stop early without marking a completion. The first completed trial earns a Spark. Morning and Evening are optional local preferences with no notifications.
 
 ## Finding your way
 

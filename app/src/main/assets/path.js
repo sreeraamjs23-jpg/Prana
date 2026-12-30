@@ -105,7 +105,7 @@ const trail = (() => {
     $('today').innerHTML = `<div class="path-front">
    <div class="path-image"><div class="eyebrow">${label}</div>${jewel(c, n)}
    <button id="changeDirection" class="change">${c ? c.name : 'Find my character'} ${icon('down')}</button></div>
-   <div class="path-intro"><div class="strand">${c ? c.practice : 'Rediscover the art of breathing'}${c && pathChoice.anchor ? ' · ' + pathChoice.anchor : ''}</div>
+   <div class="path-intro"><div class="strand">${c ? c.practice + (pathChoice.paced ? ' <b class="ratio">' + c.counts.join(' · ') + '</b>' : '') : 'Rediscover the art of breathing'}${c && pathChoice.anchor ? ' · ' + pathChoice.anchor : ''}</div>
     <h1>${completed ? next.title : entry.title}</h1>
     <p>${completed ? intentions[weekday] + ' A new practice tomorrow.' : done ? 'You’ve practised today. Repeat this session whenever you like.' : entry.prompt}</p>
     <div class="begin-row">${session ? '<button class="primary wide" id="returnSession">Return to practice</button>' : completed ? '<button class="primary wide" id="continueWeek">Begin · ' + next.minutes + ' min</button>' : `<button class="primary wide" id="planDay">${icon('play')}${done ? 'Practise again' : 'Begin'} · ${minutes} min</button>`}
@@ -311,6 +311,7 @@ const trail = (() => {
       extra: false,
       settle: settings.settle,
       closing: settings.closing,
+      holdFree: settings.holdFree,
     }
   }
   function preview(item) {
@@ -327,18 +328,21 @@ const trail = (() => {
     const variationText =
       variant === 'sides'
         ? 'Alternate sides · Skip if blocked'
+        : variant === 'lunar' || variant === 'solar'
+          ? `${variant === 'lunar' ? 'Moon' : 'Sun'} breath · ${modes[variant].split(' · ')[0]} · Skip if blocked`
         : variant === 'hum'
           ? 'Add a soft hum · Skip with a nose or ear infection'
           : modes[variant]
     options.pace = usualPace(item)
     $('details').innerHTML = `<p class="intent">${item.prompt}</p>
-   ${item.paces ? `<div class="options" id="paces" role="group" aria-label="Counts">${item.paces.map((p, i) => `<button class="chip" data-pace="${i}">${p.filter(Boolean).join(' · ')}</button>`).join('')}</div>` : ''}
+   ${item.paces?.length > 1 ? `<div class="options" id="paces" role="group" aria-label="Counts">${item.paces.map((p, i) => `<button class="chip" data-pace="${i}">${(settings.holdFree ? [p[0], p[2]] : p).filter(Boolean).join(' · ')}</button>`).join('')}</div>` : ''}
    ${item.replay ? '<p class="note">Replay · This counts as practice and leaves your next lesson in place.</p>' : ''}
    ${item.day ? `<div class="options">${[1, 5, 12, 20].map((n) => `<button id="minute${n}" data-minutes="${n}" class="chip">${n} min</button>`).join('')}</div>` : ''}
    ${item.tags ? '<label class="row" id="lengthRow"><span>Length<small id="lengthTime"></small></span><input type="range" id="length" aria-label="Length in minutes" min="1" max="30" step="1"></label>' : ''}
    <div id="outline" aria-live="polite"></div>
    ${!options.paced && (choice || item.mode !== 'natural') && !(options.quiet && voiced(item.mode)) ? check('useCounts', 'Try counts for this session') : ''}
    ${choice ? check('variation', variationText) : ''}
+   ${item.deeper && options.paced && !settings.holdFree ? check('deeper', `Deeper version<small>${timing([...item.deeper])} to begin, then your usual rhythm</small>`) + '<p id="holdNote" class="note" hidden>This adds breath holds. Keep them light and let go early if you feel any strain. Skip it if you are pregnant or have a heart, blood pressure or abdominal condition.</p>' : ''}
    ${options.paced && (item.mode !== 'natural' || choice) && !(options.quiet && voiced(item.mode)) ? check('noCounts', 'Use my own pace') : ''}
    <details class="tweaks"><summary>More options</summary>${check('extra', 'Include more short sets with rests')}${slider('settle', 'Settle in')}${slider('closing', 'Closing rest')}${check('bell', 'Bell at the start and end')}
    </details>
@@ -371,6 +375,10 @@ const trail = (() => {
       }
       $('extra').parentElement.hidden = options.minutes < 12 || built.mode === 'natural'
       if ($('variation')) $('variation').disabled = !options.paced
+      if ($('deeper')) {
+        $('deeper').disabled = !options.paced
+        $('holdNote').hidden = !built.deeper
+      }
       const lines = []
       if (built.opening) lines.push('Settle · ' + clock(built.opening))
       if (built.guided)
@@ -384,7 +392,7 @@ const trail = (() => {
       if (built.sets > 1) lines.push(built.sets === 2 ? 'Short rest between sets' : 'Short rests between sets')
       lines.push('Closing rest · ' + clock(rest.end - rest.start))
       const tip =
-        built.mode === 'sides' ? lookup('anulom-vilom').prompt : built.mode === 'hum' ? lookup('bhramari').prompt : ''
+        built.mode === 'sides' ? lookup('anulom-vilom').prompt : built.mode === 'lunar' ? lookup('chandra-bhedi').prompt : built.mode === 'solar' ? lookup('surya-bhedi').prompt : built.mode === 'hum' ? lookup('bhramari').prompt : ''
       $('outline').innerHTML =
         lines.map((line) => '<div>' + line + '</div>').join('') +
         (tip && (item.day || item.variation) ? '<p>' + tip + '</p>' : '')
@@ -424,6 +432,9 @@ const trail = (() => {
         if (el.id === 'useCounts') options.paced = el.checked
         else if (el.id === 'noCounts') options.paced = !el.checked
         else options[el.id] = el.checked
+        // Holds and a second technique would be too much at once.
+        const other = { deeper: 'variation', variation: 'deeper' }[el.id]
+        if (other && el.checked && $(other)) $(other).checked = options[other] = false
         update()
       }
     update()
@@ -530,7 +541,7 @@ const trail = (() => {
       line(day ? 'for a breath.' : 'for 21 days.', 1524, '500 100px Lora')
       line('Join me for a quiet minute.', 1700, '46px DM')
     } else {
-      line(c?.name || 'A moment of quiet', 1080, '500 61px Lora')
+      line(c ? c.name + ' · ' + c.title : 'A moment of quiet', 1080, '500 61px Lora')
       line('✧   DAY ' + Math.min(21, Math.max(1, pathChoice.lessons.length)) + '   ✧', 1165, '500 40px DM', '#ffd18d')
       line('Take a quiet', 1395, '500 104px Lora')
       line('minute with me', 1516, '500 104px Lora')

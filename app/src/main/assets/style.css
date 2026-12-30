@@ -3029,6 +3029,8 @@ html.recovery, html.recovery * {
 #seat summary {display:flex;align-items:center;justify-content:flex-start;gap:12px}
 #seat summary::after {margin-left:auto}
 #seat summary img {width:44px;height:44px;flex:none;object-fit:cover;border-radius:50%}
+/* Tabular figures keep the six ratios level in the gallery. */
+.ratio {font-weight:600;color:var(--tone,var(--ac));font-variant-numeric:tabular-nums;white-space:nowrap}
 #favourites {padding:0}
 #favourites .chip:first-child {margin-left:auto}
 #favourites .chip:last-child {margin-right:auto}
