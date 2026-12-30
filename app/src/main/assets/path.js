@@ -119,6 +119,11 @@ const trail = (() => {
       : 'Prāṇātma · Breath Studio'
     const hour = new Date().getHours()
     shownHour = hour
+    const post = weekday === 0 && !session && sundayLetter()
+    const habit = !session && usual(historyLog.filter((r) => lookup(r.practice)), new Date())
+    const last = historyLog[0]
+    const extra = session ? '' : post && read('letterRead', '') !== post.key ? '<button id="letterLink">Sunday letter</button>'
+      : done && last && localDay(new Date(last.time)) === date ? '<button id="shareToday">Share</button>' : ''
     $('today').innerHTML = `<div class="path-front">
    <div class="path-image"><div class="eyebrow">${label}</div>${jewel(c, n, done)}
    <button id="changeDirection" class="change">${c ? c.name + (pathChoice.paced ? ' <b class="ratio">' + today(c).join(' · ') + '</b>' : '') : 'Find my character'} ${icon('down')}</button></div>
@@ -126,7 +131,7 @@ const trail = (() => {
     <h1>${completed ? next.title : entry.title}</h1>
     <p>${resting ? 'Your path, shields and place are safe. Come back early whenever you like.' : completed ? intentions[weekday] + ' A new practice tomorrow.' : done ? 'You’ve practised today. Repeat this session whenever you like.' : entry.prompt}</p>
     <div class="begin-row">${session ? '<button class="primary wide" id="returnSession">Return to practice</button>' : completed ? '<button class="primary wide begin" id="continueWeek">Begin · ' + next.minutes + ' min</button>' : `<button class="primary wide begin" id="planDay">${icon('play')}${done ? 'Practise again' : 'Begin'} · ${minutes} min</button>`}</div>
-    <div class="path-links">${completed && !session ? '<button id="repeatPath">Repeat the path</button>' : resting && !session ? '<button id="endRest">I’m back</button>' : '<button id="breatheHere">Breathe now</button>'}${c && !session ? '<button id="schedule">Time &amp; ritual</button>' : ''}</div>
+    <div class="path-links">${completed && !session ? '<button id="repeatPath">Repeat the path</button>' : resting && !session ? '<button id="endRest">I’m back</button>' : habit ? `<button id="usual">Your ${hourName(habit.hour)} breath</button>` : '<button id="breatheHere">Breathe now</button>'}${c && !session ? '<button id="schedule">Time &amp; ritual</button>' : ''}${extra}</div>
     <button id="allPractices"><span>Techniques<small>${standalone.length - 1} ways to breathe</small></span>${icon('arrow')}</button>
    </div></div>`
     if (!session) {
@@ -147,6 +152,13 @@ const trail = (() => {
     if ($('breatheHere')) $('breatheHere').onclick = () => {
       if (!blocked()) start(null, true)
     }
+    if ($('usual')) {
+      const item = describe(lookup(habit.practice))
+      $('usual').setAttribute('aria-label', $('usual').textContent + '. Begin ' + item.title)
+      $('usual').onclick = () => { if (!blocked()) begin(item, { ...preferencesFor(item), pace: paceOf(item) }) }
+    }
+    if ($('letterLink')) $('letterLink').onclick = openLetter
+    if ($('shareToday')) shareOn($('shareToday'), () => cards.session(last))
     $('allPractices').onclick = () => {
       changeTab('explore')
       selectPage($('showTechniques'))
@@ -171,14 +183,6 @@ const trail = (() => {
           home()
         }
       }
-    const dates = Array.from({ length: 7 }, (_, i) => {
-      const d = new Date()
-      d.setDate(d.getDate() - 6 + i)
-      const active = pathChoice.active.includes(localDay(d))
-      return `<span class="${active ? 'visited' : ''}" aria-label="${d.toLocaleDateString()} ${active ? 'practised' : 'open'}">${d.toLocaleDateString(undefined, { weekday: 'short' })}<b>${active ? '✦' : d.getDate()}</b></span>`
-    })
-    $('weekLog').innerHTML =
-      `<h2>Last seven days</h2><div class="week">${dates.join('')}</div><p>${pathChoice.active.length} practice day${pathChoice.active.length === 1 ? '' : 's'} · Take time off whenever you need.</p>`
     $('calendar').innerHTML = `${
       c
         ? `<h1>Your 21 practices</h1><p>${cycle > 1 ? 'Cycle ' + cycle + ' · ' : ''}${n} complete · ${c.name}</p>${[0, 1, 2]
@@ -522,7 +526,7 @@ const trail = (() => {
   function finish(entry, prior, seconds) {
     const n = pathChoice.lessons.length
     const report = n === 21 && prior === 20
-      ? 'Day 21 complete. Open Today for a new seven-day rotation, or begin another 21 days with a slightly longer breath. Your lessons and notes stay in History.'
+      ? 'Day 21 complete. Open Today for a new seven-day rotation, or begin another 21 days with a slightly longer breath. Your lessons and notes stay in Journey.'
       : entry.replay
       ? 'Replay complete. Your next lesson is still waiting.'
       : entry.day
@@ -533,6 +537,7 @@ const trail = (() => {
     changeTab(entry.day || entry.weekly ? 'practice' : 'explore')
     $('details').innerHTML =
       `<p class="note">${report} · ${clock(seconds)}</p><button id="done" class="primary wide">Keep this pace</button>`
+    feedback($('details'))
     offerShare($('details'))
     modal('details', 'Practice complete')
     $('done').onclick = () => {
@@ -540,161 +545,236 @@ const trail = (() => {
       else sheet.close()
     }
   }
-  const { APP_SHARE_URL } = PranatmaFactory
-  const invitation = 'Take a quiet minute with me on Prāṇātma.'
-  async function postcard(day) {
+  const { APP_SHARE_URL, card, summarise, usual, letter, paint, duration, hourName } = PranatmaFactory
+  // Names that ship with the app. A rhythm someone named stays private.
+  function technique(record) {
+    if (title(record)) return title(record)
+    const own = characters.find((c) => c.id === record.character)
+    if (own) return own.practice
+    if (record.free === true) return 'Natural breath'
+    return archivedNames[record.id] || practices[record.id]?.name || 'My own rhythm'
+  }
+  const kind = (record) => {
+    if (record.day || record.character) return 'your path'
+    const name = technique(record)
+    return { 'Natural breath': 'natural breathing', 'My own rhythm': 'your own rhythm' }[name] || name
+  }
+  const spokenRhythm = (record) =>
+    typeof record.rhythm === 'string' && record.rhythm !== 'Own pace' ? record.rhythm.split(' · stepped')[0].slice(0, 40) : 'At my own pace'
+  const tally = () => summarise(historyLog, pathChoice.active, new Date(), kind)
+  const sundayLetter = () => letter(historyLog, pathChoice.active, new Date(), kind)
+  const cards = {
+    session: (record) => ({ card: card('session', { record, technique: technique(record), rhythm: spokenRhythm(record) }) }),
+    award: (day) => ({ day, card: card('award', { day, name: shelf.name(day), cycle: shelf.crown(day) + 1 }) }),
+    journey: () => {
+      const c = character()
+      return { ring: pathChoice.lessons.length, card: card('journey', { summary: tally(), shields: shelf.count(), character: c && c.name + ' · ' + c.title }) }
+    },
+    week: () => ({ card: card('week', { letter: sundayLetter() }) }),
+  }
+  const picture = async (src) => {
+    const img = new Image()
+    img.src = src
+    await img.decode()
+    return img
+  }
+  let speckle
+  function grain() {
+    if (speckle) return speckle
+    speckle = document.createElement('canvas')
+    speckle.width = speckle.height = 128
+    const ctx = speckle.getContext('2d'), dots = ctx.createImageData(128, 128)
+    for (let i = 0; i < dots.data.length; i += 4) {
+      dots.data.fill(Math.random() * 255, i, i + 3)
+      dots.data[i + 3] = 255
+    }
+    ctx.putImageData(dots, 0, 0)
+    return speckle
+  }
+  // The last few pictures stay ready, so sharing the same moment twice is instant.
+  const drawn = new Map()
+  function postcard({ card, day, ring }, look) {
     const c = character()
-    const ember = new Image()
-    ember.src = day !== undefined ? shelf.art(day, shelf.crown(day)) : art(c?.id || 'ember', c?.color || '#ffbf68')
-    const crest = new Image()
-    crest.src = art(c?.id || 'ember', c?.color || '#ffbf68')
-    await Promise.all([ember.decode(), crest.decode(), document.fonts.load('500 86px Lora', 'Prāṇātma'),
-      document.fonts.load('500 42px DM', 'Prāṇātma')])
-    const paper = document.createElement('canvas')
-    paper.width = 1080
-    paper.height = 1920
-    const ctx = paper.getContext('2d')
-    const sky = ctx.createLinearGradient(0, 0, 0, 1920)
-    for (const [y, tone] of [
-      [0, '#080f1b'],
-      [0.43, '#181a24'],
-      [0.68, '#805c32'],
-      [1, '#081326'],
-    ])
-      sky.addColorStop(y, tone)
-    ctx.fillStyle = sky
-    ctx.fillRect(0, 0, 1080, 1920)
-    for (let i = 1; i <= 220; i++) {
-      ctx.fillStyle = i % 4 ? '#ffdda180' : '#fff1d9'
-      ctx.beginPath()
-      ctx.arc((i * 787) % 1080, (i * i * 19) % 1180, (i % 3) + 0.5, 0, Math.PI * 2)
-      ctx.fill()
+    const key = [look, c?.id, day, ring, card.key].join('|')
+    if (!drawn.has(key)) {
+      if (drawn.size > 3) drawn.delete(drawn.keys().next().value)
+      const job = (async () => {
+        const face = art(c?.id || 'ember', c?.color || '#ffbf68')
+        const [relic, crest] = await Promise.all([picture(day === undefined ? face : shelf.art(day, shelf.crown(day))), day === undefined ? null : picture(face),
+          document.fonts.load('500 86px Lora', 'Prāṇātma'), document.fonts.load('500 42px DM', 'Prāṇātma')])
+        const paper = document.createElement('canvas')
+        paper.width = 1080
+        paper.height = 1920
+        paint(paper.getContext('2d'), card, { look, link: APP_SHARE_URL, relic, crest, ring: day === undefined ? ring : day || 21, laurel: day !== undefined, grain: grain() })
+        return paper.toDataURL('image/png')
+      })()
+      drawn.set(key, job)
+      job.catch(() => drawn.delete(key))
     }
-    for (const [index, color] of ['#4c392c', '#302736', '#1a1f33', '#0a1424'].entries()) {
-      ctx.beginPath()
-      ctx.moveTo(0, 1920)
-      for (let x = 0; x <= 1080; x += 9) {
-        const ridge =
-          140 * Math.sin(x / 345) +
-          28 * Math.sin(x / 80 + index * 4) +
-          16 * Math.cos(x / 29 - index) +
-          6 * Math.sin(x / 6)
-        ctx.lineTo(x, 986 + index * 71 + ridge)
+    return drawn.get(key)
+  }
+  const words = (made) => made.card.text + ' ' + APP_SHARE_URL
+  // Opens the phone's own share sheet. False means this browser has none.
+  async function send(made, look) {
+    const src = await postcard(made, look)
+    if (window.Android?.exportCard) {
+      window.Android.exportCard(src, words(made), false)
+      return true
+    }
+    if (!navigator.share || !navigator.canShare) return false
+    const bytes = Uint8Array.from(atob(src.split(',')[1]), (ch) => ch.charCodeAt(0))
+    const payload = { files: [new File([bytes], 'Prāṇātma.png', { type: 'image/png' })], title: 'Prāṇātma', text: made.card.text, url: APP_SHARE_URL }
+    if (!navigator.canShare(payload)) return false
+    try {
+      await navigator.share(payload)
+    } catch (e) {
+      if (e.name !== 'AbortError') return false
+    }
+    return true
+  }
+  // One tap shares. The picture's style is there for anyone who wants it.
+  function shareOn(button, make) {
+    button.onclick = async () => {
+      if (button.getAttribute('aria-busy')) return
+      button.setAttribute('aria-busy', 'true')
+      const made = make()
+      try {
+        if (!(await send(made, settings.card))) style(made)
+      } catch {
+        style(made)
       }
-      ctx.lineTo(1080, 1920)
-      ctx.fillStyle = color
-      ctx.fill()
+      button.removeAttribute('aria-busy')
     }
-    if (day === undefined) ctx.drawImage(ember, 160, 316, 760, 760)
-    else {
-      ctx.drawImage(ember, 214, 350, 652, 652)
-      ctx.drawImage(crest, 762, 812, 190, 190)
-    }
-    ctx.save()
-    ctx.translate(540, 167)
-    ctx.strokeStyle = '#ffd18d'
-    ctx.lineWidth = 3
-    for (const angle of [-64,-32,0,32,64]) {
-      ctx.save()
-      ctx.rotate(angle * Math.PI / 180)
-      ctx.stroke(new Path2D('M0 0 Q-37 -35 0 -78 Q37 -35 0 0Z'))
-      ctx.restore()
-    }
-    ctx.restore()
-    ctx.textAlign = 'center'
-    function line(value, y, font, color = '#fff3dd') {
-      ctx.font = font
-      ctx.fillStyle = color
-      ctx.fillText(value, 540, y, 980)
-    }
-    line('Prāṇātma', 294, '500 86px Lora')
-    if (day !== undefined) {
-      line(shelf.name(day), 1080, '500 66px Lora')
-      const cycle = shelf.crown(day) ? 'CYCLE ' + (shelf.crown(day) + 1) + '   ·   ' : ''
-      line(cycle + (day ? 'DAY ' + day + '   /   21' : '21 DAYS COMPLETE'), 1165, '500 40px DM', '#ffd18d')
-      line(day ? 'I made time' : 'I came back', 1400, '500 100px Lora')
-      line(day ? 'for a breath.' : 'for 21 days.', 1524, '500 100px Lora')
-      line('Join me for a quiet minute.', 1700, '46px DM')
-    } else {
-      line(c ? c.name + ' · ' + c.title : 'A moment of quiet', 1080, '500 61px Lora')
-      line('✧   DAY ' + Math.min(21, Math.max(1, pathChoice.lessons.length)) + '   ✧', 1165, '500 40px DM', '#ffd18d')
-      line('Take a quiet', 1395, '500 104px Lora')
-      line('minute with me', 1516, '500 104px Lora')
-      line('Sit somewhere safe. Soften your shoulders.', 1660, '42px DM')
-      line('Breathe at your own pace.', 1720, '42px DM')
-    }
-    line(APP_SHARE_URL, 1830, '500 42px DM', '#ffd18d')
-    return paper.toDataURL('image/png')
   }
-  function offerShare(container) {
-    feedback(container)
-    const b = document.createElement('button')
-    b.id = 'previewInvite'
-    b.className = 'chip wide'
-    b.textContent = 'Preview an invitation'
-    b.onclick = () => share()
-    container.append(b)
+  function offerShare(container, make = cards.session.bind(null, historyLog[0]), label = 'Share this pause') {
+    const box = document.createElement('div')
+    box.className = 'share'
+    box.innerHTML = `<button class="chip wide" data-share>${label}</button><button class="link" data-style>Preview or change style</button>`
+    shareOn(box.firstElementChild, make)
+    box.lastElementChild.onclick = () => style(make())
+    container.append(box)
   }
-  async function share(day) {
-    const award = day !== undefined
-    const text = award ? (day ? 'Day ' + day + ' · I earned the ' + shelf.name(day) + ' shield on Prāṇātma.' : 'I completed the 21-day path on Prāṇātma!') : invitation
+  function style(made) {
     $('details').innerHTML = `
-      <img id="postcard" alt="${award ? shelf.name(day) : 'Your character and path day'} over golden hills" hidden>
-      <p class="note">${award ? 'Only your award and progress appear on the card.' : 'The image includes your character and path day.'}</p>
-      <textarea id="inviteText" rows="2" aria-label="Invitation" readonly>${text} ${APP_SHARE_URL}</textarea>
-      <button class="primary wide" id="sendText" hidden>${award ? 'Share award' : 'Share invitation'}</button>
-      <a class="chip wide" id="saveArt" download="Prāṇātma.png" hidden>Download Image</a>
-      <button class="chip wide" id="copyInvite">Copy Invite Link</button>
-      <p class="fine" role="status" id="shareStatus">🔒 Stored privately on this device</p>`
-    modal('details', 'Invite a friend')
-    const card = $('postcard'), note = $('shareStatus'), field = $('inviteText')
-    const send = $('sendText'), download = $('saveArt')
+      <img id="postcard" alt="" hidden>
+      <div class="tray" id="cardLook" role="group" aria-label="Picture style">${['dusk', 'dawn'].map((v) => `<button data-look="${v}">${v === 'dusk' ? 'Dusk' : 'Dawn'}</button>`).join('')}</div>
+      <button class="primary wide" id="sendCard">Share</button>
+      <button class="chip wide" id="saveArt">Download PNG</button>
+      <button class="chip wide" id="copyInvite">Copy invite link</button>
+      <p class="fine" role="status" id="shareStatus">Only what you see here is shared. Notes and feelings stay private.</p>`
+    modal('details', 'Your card')
+    const image = $('postcard'), note = $('shareStatus')
+    image.alt = [made.card.eyebrow, ...made.card.big, ...made.card.small].join(' ')
+    async function show() {
+      const look = settings.card
+      for (const b of $('cardLook').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.look === look)
+      try {
+        const src = await postcard(made, look)
+        if (!image.isConnected || settings.card !== look) return
+        image.src = src
+        image.hidden = false
+      } catch {
+        note.textContent = 'You can still copy the invite link.'
+      }
+    }
+    $('cardLook').onclick = (e) => {
+      const { look } = e.target.dataset
+      if (!look) return
+      settings.card = look
+      save('preferences', settings)
+      show()
+    }
+    const failed = () => { note.textContent = 'Download the picture or copy the link instead.' }
+    $('sendCard').onclick = () => send(made, settings.card).then((sent) => { if (!sent) failed() }, failed)
+    $('saveArt').onclick = async () => {
+      try {
+        const src = await postcard(made, settings.card)
+        if (window.Android?.exportCard) return window.Android.exportCard(src, words(made), true)
+        download(src, 'Prāṇātma.png')
+      } catch { note.textContent = 'You can still copy the invite link.' }
+    }
     $('copyInvite').onclick = async () => {
       try {
         await navigator.clipboard.writeText(APP_SHARE_URL)
         note.textContent = 'Link copied.'
       } catch {
-        field.focus()
-        field.setSelectionRange(field.value.indexOf(APP_SHARE_URL), field.value.length)
-        note.textContent = document.execCommand?.('copy') ? 'Link copied.' : 'Copy the selected link.'
+        note.innerHTML = `<input readonly aria-label="Invite link" value="${APP_SHARE_URL}">`
+        note.firstElementChild.select()
+        if (document.execCommand?.('copy')) note.textContent = 'Link copied.'
       }
     }
-    try {
-      const src = await postcard(day)
-      if (!card.isConnected) return
-      card.src = src
-      card.hidden = download.hidden = false
-      if (window.Android?.exportCard) {
-        download.href = '#'
-        download.onclick = e => {
-          e.preventDefault()
-          window.Android.exportCard(src, field.value, true)
-        }
-        send.hidden = false
-        send.onclick = () => window.Android.exportCard(src, field.value, false)
-      } else {
-        download.href = src
-        if (!navigator.share || !navigator.canShare) return
-        const bytes = Uint8Array.from(atob(src.split(',')[1]), ch => ch.charCodeAt(0))
-        const files = [new File([bytes], 'Prāṇātma.png', { type: 'image/png' })]
-        const payload = { files, title: 'Prāṇātma', text, url: APP_SHARE_URL }
-        if (!navigator.canShare(payload)) return
-        send.hidden = false
-        send.onclick = async () => {
-          try {
-            await navigator.share(payload)
-          } catch (e) {
-            if (e.name !== 'AbortError') note.textContent = 'Download the image or copy the link below.'
-          }
-        }
-      }
-    } catch {
-      note.textContent = 'You can still copy the invitation link.'
+    show()
+  }
+  function download(href, name) {
+    const a = document.createElement('a')
+    a.href = href
+    a.download = name
+    a.click()
+  }
+  let insight = 'times'
+  const capital = (text) => text[0].toUpperCase() + text.slice(1)
+  function journeyPage() {
+    const s = tally(), post = sundayLetter(), n = pathChoice.lessons.length
+    const count = s.calendar.filter((d) => d.active).length
+    const tile = (value, name, detail) => `<div class="tile"><b>${value}</b><span>${name}</span><small>${detail}</small></div>`
+    const days = (n) => n + (n === 1 ? ' day' : ' days')
+    $('story').innerHTML = `<div class="gift"><h2>${s.hero}</h2><p>${s.sessions ? [s.breaths ? s.breaths.toLocaleString('en') + (s.breaths === 1 ? ' calm breath.' : ' calm breaths.') : '', days(s.days) + ' you chose peace.'].filter(Boolean).join(' ') : 'Whenever you like. Nothing here keeps score.'}</p></div>
+    ${post ? `<div class="menu"><button id="openLetter"><span>${read('letterRead', '') === post.key ? 'Your Sunday letter' : 'A new Sunday letter'}</span>${icon('arrow')}</button></div>` : ''}
+    <div class="tiles">
+    ${!s.sessions ? '' : tile(capital(duration(s.seconds)), 'Time in stillness', 'About ' + duration(s.average) + ' each time') +
+      tile(s.sessions, s.sessions === 1 ? 'Session' : 'Sessions', s.breaths ? s.breaths.toLocaleString('en') + ' counted breaths' : 'At your own pace') +
+      tile(s.days, s.days === 1 ? 'Day you came' : 'Days you came', s.best > 1 ? 'Best run so far, ' + days(s.best) : 'Any day is a good day')}
+    <button class="tile" id="openShelf"><b>${n} / 21</b><span>Path practices</span><small>Cycle ${cycleOf(pathChoice)} · See my shields</small></button></div>
+    <h2>Your last 28 days</h2>
+    <div class="calm" role="img" aria-label="${count} of the last 28 days had a practice">${s.calendar.slice(0, 7).map((d) => `<small>${d.date.toLocaleDateString(undefined, { weekday: 'narrow' })}</small>`).join('')}${s.calendar.map((d, i) => `<i class="${d.active ? 'lit' : ''}${i === 27 ? ' now' : ''}"></i>`).join('')}</div>
+    <p>${count ? days(count) + ' with a quiet moment. The others were simply days.' : 'Every day here is open.'}</p>
+    ${s.pattern ? `<h2>Your quiet pattern</h2><p>${s.pattern}</p>
+    <div class="tray" id="insight" role="group" aria-label="Look closer"><button data-insight="times">Time of day</button><button data-insight="mix">Practices</button><button data-insight="feelings">How it felt</button></div><div id="bars"></div>` : ''}`
+    if (s.sessions) offerShare($('story').querySelector('.gift'), cards.journey, 'Share my journey')
+    $('openShelf').onclick = shelf.show
+    if (post) $('openLetter').onclick = openLetter
+    if (!s.pattern) return
+    const bars = () => {
+      for (const b of $('insight').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.insight === insight)
+      const rows = s[insight], most = Math.max(1, ...rows.map((r) => r.count))
+      $('bars').innerHTML = rows.map((r) => `<div class="bar"><span>${capital(r.name)}</span><b>${r.count}</b><svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect width="${(r.count / most) * 100}" height="8"/></svg></div>`).join('') +
+        (insight !== 'feelings' ? '' : `<p class="note">${rows.length ? '🔒 Only you can see this. It is never on a shared picture.' : 'Choose how you feel after a practice and it will gather here, only for you.'}</p>`)
+    }
+    $('insight').onclick = (e) => {
+      if (!e.target.dataset.insight) return
+      insight = e.target.dataset.insight
+      bars()
+    }
+    bars()
+    gliding($('insight'))
+  }
+  function openLetter() {
+    const post = sundayLetter()
+    if (!post) return
+    const show = (key) => new Date(key + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'long' })
+    $('details').innerHTML = `<div class="letter"><p class="strand">${show(post.from)} to ${show(post.key)}</p>${post.lines.map((l) => `<p>${l}</p>`).join('')}<p>With care,<br>Prāṇātma</p></div><p class="note">🔒 Written on this phone, from your own sessions. Nobody else can read it.</p>`
+    if (post.sessions) offerShare($('details'), cards.week, 'Share my week')
+    modal('details', 'A letter for you')
+    save('letterRead', post.key)
+    if ($('letterLink')) $('letterLink').remove()
+    journeyPage()
+  }
+  function exportHistory() {
+    $('details').innerHTML = `<p>This saves a file with every session on this phone: dates, techniques, times, feelings and your private reflections. Keep it somewhere only you can open.</p><button class="primary wide" id="saveHistory">Save the file</button><p class="note" role="status" id="historyStatus"></p>`
+    modal('details', 'Export my history')
+    $('saveHistory').onclick = () => {
+      const { lessons, active, advanced, completed } = pathChoice
+      const json = JSON.stringify({ app: 'Prāṇātma', format: 1, exported: new Date().toISOString(), sessions: historyLog, path: { character: pathChoice.character, lessons, active, advanced, completed } }, null, 2)
+      if (window.Android?.saveHistory) return window.Android.saveHistory(json)
+      const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
+      download(url, 'pranatma-history.json')
+      setTimeout(() => URL.revokeObjectURL(url), 10000)
+      content('historyStatus', 'Your browser is saving the file.')
     }
   }
   function privacy() {
     $('details').innerHTML =
-      '<p>Your practice is private to this installation. No account, analytics or cloud sync.</p><details><summary>What stays here</summary><p>Your character, comfort settings, rhythm and practice dates stay in local storage. Each completion can include its source, technique, time, duration, planned rhythm, optional feeling and private reflection. Quiz answers and timed exhale samples are discarded. No camera or microphone is used.</p></details><details><summary>Retention and deletion</summary><p>History has no automatic expiry. Anyone with access to this unlocked profile can read it. Storage limits, clearing browser data or uninstalling can cause loss. Settings → Reset local data erases this installation’s records. There is no server backup.</p></details><details><summary>Sharing and connections</summary><p>Reminders run locally at the times you choose. Android may request notification permission. Reset turns reminders off. A running practice stays in Android’s notification with its name until you end it. The player blocks network loads. A YouTube button opens that video in YouTube or your browser, under their own terms. Web hosts may log requests and IP addresses. Invitation images show your character and path day. Your notes, answers and feelings stay here. Exported copies may remain with other apps after reset.</p></details><h2>Practice safely</h2><p>' + wellnessNotice + ' Characters are creative prompts.</p><p>' +
+      '<p>Your practice is private to this installation. No account, analytics or cloud sync.</p><details><summary>What stays here</summary><p>Your character, comfort settings, rhythm and practice dates stay in local storage. Each completion can include its source, technique, time, duration, breath count, planned rhythm, optional feeling and private reflection. Quiz answers and timed exhale samples are discarded. Your totals and Sunday letter are worked out on this phone from those records. No camera or microphone is used.</p></details><details><summary>Retention and deletion</summary><p>History has no automatic expiry. Anyone with access to this unlocked profile can read it. Storage limits, clearing browser data or uninstalling can cause loss. Settings → Reset local data erases this installation’s records. There is no server backup. Settings → Export my history saves a readable file, with your reflections, where you choose.</p></details><details><summary>Sharing and connections</summary><p>Reminders run locally at the times you choose. Android may request notification permission. Reset turns reminders off. A running practice stays in Android’s notification with its name until you end it. The player blocks network loads. A YouTube button opens that video in YouTube or your browser, under their own terms. Web hosts may log requests and IP addresses. A shared picture shows your character and only the words you see on it, such as a technique, minutes, days and shields. Your notes, answers, feelings and the names you give rhythms stay here. Exported copies may remain with other apps after reset.</p></details><h2>Practice safely</h2><p>' + wellnessNotice + ' Characters are creative prompts.</p><p>' +
       caution +
       '</p><h2>Contact</h2><p>kognitivlabs@gmail.com</p>' + policyLink
     modal('details', 'Privacy & safety')
@@ -754,5 +834,5 @@ const trail = (() => {
     changeTab('explore')
     preview(lookup(id))
   }
-  return { settle, init, home, explore, blocked, openBreak, beginNow, title, revisit, finish, offerShare, shareAward: share }
+  return { settle, init, home, explore, blocked, openBreak, beginNow, title, revisit, finish, offerShare, shareAward: (button, day) => shareOn(button, () => cards.award(day)), styleAward: (day) => style(cards.award(day)), journeyPage, exportHistory }
 })()

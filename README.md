@@ -37,9 +37,9 @@ Tap the colour swatch in Studio or use Settings → Display to choose five initi
 
 The Sanskrit words paired with each portrait are creative associations. They have no diagnostic meaning.
 
-After your practice, tap Add a private reflection and save up to 400 characters in History. After day 21, Today rotates through seven short guides. Use Settings → Widget & daily reminders to add Quick Breath or choose local reminders around 8 am, 1 pm and 8 pm. Android controls widget placement and delivery.
+After your practice, tap Add a private reflection and save up to 400 characters in Journey. After day 21, Today rotates through seven short guides. Use Settings → Widget & daily reminders to add Quick Breath or choose local reminders around 8 am, 1 pm and 8 pm. Android controls widget placement and delivery.
 
-My Path opens on Today. Choose **21 days** to see a week at a time, or **History** to see your practice days. The clock next to Begin sets your daily ritual. Explore separates Quick breaks and Techniques. Swipe sideways between these views or tap their names. Swipe on the bottom bar to switch main tabs while idle. Drag down on a sheet heading to dismiss it, or use Close. Sound, vibration and display settings have their own groups.
+My Path opens on Today. Choose **21 days** to see a week at a time, or **Journey** for your totals, a 28-day calendar, your quiet pattern, a short Sunday letter and every past session. Near an hour you often practise, Today offers your usual technique in one tap. The clock next to Begin sets your daily ritual. Explore separates Quick breaks and Techniques. Swipe sideways between these views or tap their names. Swipe on the bottom bar to switch main tabs while idle. Drag down on a sheet heading to dismiss it, or use Close. Sound, vibration and display settings have their own groups.
 
 For a private release check, read [Release review](RELEASE_REVIEW.md) and [Pilot guide](PILOT.md). The blank observation template contains no participant data.
 
@@ -51,16 +51,16 @@ The first finished trial or daily session earns day one. Completing a daily prac
 
 Open `#path`, `#studio` or `#explore` directly in the web build. A link such as `#practice=quiet-noise` opens a preview that waits for Begin. Explore offers one quiet minute, five short practices and five techniques. You can try counts once without changing your default. All eleven are available before discovery.
 
-After practice, preview a 1080 × 1920 invitation with your character and path day. Android opens a chooser or a file picker. Web sharing depends on browser support. Download and link copy are available separately. Read [Privacy and safety](PRIVACY.md).
+After practice, one tap shares a 1080 × 1920 card through Android’s chooser. There are cards for a session, a shield or cup, your week and your whole journey, each in Dusk or Dawn. **Preview or change style** also offers PNG download and link copy. Web sharing depends on browser support. Settings → Export my history saves a JSON file where you choose. Read [Privacy and safety](PRIVACY.md).
 
-The original invitations and practice compiler are in `app/library.mts`. Local date and migration logic lives in `app/progress.mts`. The interface and postcard renderer are in `app/src/main/assets/path.js`.
+The original invitations and practice compiler are in `app/library.mts`. Local date and migration logic lives in `app/progress.mts`. Totals, the Sunday letter and the only words a card may carry are in `app/stats.mts`. `app/postcard.mts` paints the cards. The interface is in `app/src/main/assets/path.js`.
 
 ## First Studio practice
 
 1. Sit somewhere comfortable. Choose Settings → Practice → Follow easy counts to try **Sama Vṛtti** for ten gentle cycles, four seconds in and four seconds out. Stop if the timing feels uncomfortable. You can shorten the counts in **Studio**.
 2. Tap the practice title to choose a technique. Tap its description for instructions. Switch between Bloom, Orb and Wave during a counted practice. The moon dims the screen. The right opens Studio before you begin and stops an active session.
 3. Tap the centre to pause or resume. Swipe sideways on a counted guide to change views without pausing. Swipe up or down for volume. Tap the moon to dim, tap the dimmed screen to wake and tap the square to end. A second Back while paused asks before ending.
-4. Open **My Path → History** for recent sessions or **Explore → Practice guide** for background and safety guidance. Settings includes sound, appearance, haptics, Sanskrit labels and a reduced-motion option. Quiet practice disables sound and humming. The system's reduced-motion preference takes priority.
+4. Open **My Path → Journey** for recent sessions or **Explore → Practice guide** for background and safety guidance. Settings includes sound, appearance, haptics, Sanskrit labels and a reduced-motion option. Quiet practice disables sound and humming. The system's reduced-motion preference takes priority.
 
 A minute target includes the last full cycle. For example, a one-minute target in Anulom Vilom takes 64 seconds. On Android the session keeps guiding you with sound and vibration while the screen is off or another app is open. Pause, resume or end it from the notification or lock screen. Paused sessions stay there for an hour. In a browser, leaving the page pauses the timer. Studio has four sliders in half-second steps: inhale 1 to 12 seconds, hold in 0 to 12, exhale 1 to 16 and hold out 0 to 10. Moving one starts a custom rhythm without technique-specific cues. Save up to 50 on this device, then begin them from Studio, Explore or Today.
 

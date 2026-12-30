@@ -40,6 +40,8 @@ public class MainActivity extends Activity {
     private int pendingChoices;
     private static final int SAVE_CARD = 61;
     private Uri pendingCard;
+    private static final int SAVE_HISTORY = 62;
+    private byte[] pendingHistory;
 
     private void cardError() {
         runOnUiThread(() -> android.widget.Toast.makeText(this,
@@ -64,9 +66,38 @@ public class MainActivity extends Activity {
         } catch (RuntimeException e) { cardError(); }
     }
 
+    private void historyNote(String text) {
+        runOnUiThread(() -> android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show());
+    }
+    @SuppressWarnings("deprecation")
+    private void askWhereToSave(byte[] history) {
+        if (isFinishing() || isDestroyed()) return;
+        try {
+            pendingHistory = history;
+            startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json")
+                .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, "pranatma-history.json"), SAVE_HISTORY);
+        } catch (RuntimeException e) { pendingHistory = null; historyNote("Couldn’t save the file."); }
+    }
+    /** The history goes straight from memory to the place the person picked. No copy is kept. */
+    private void writeHistory(Uri target) {
+        byte[] history = pendingHistory;
+        pendingHistory = null;
+        if (target == null) return;
+        if (history == null || !"content".equals(target.getScheme())) { historyNote("Couldn’t save the file. Please try again."); return; }
+        new Thread(() -> {
+            try (java.io.OutputStream output = getContentResolver().openOutputStream(target)) {
+                if (output == null) throw new java.io.IOException();
+                output.write(history);
+                output.flush();
+                historyNote("History saved.");
+            } catch (java.io.IOException | RuntimeException e) { historyNote("Couldn’t save the file. Please try again."); }
+        }).start();
+    }
+
     @SuppressWarnings("deprecation")
     @Override protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
+        if (code == SAVE_HISTORY) { writeHistory(result == RESULT_OK && data != null ? data.getData() : null); return; }
         if (code != SAVE_CARD) return;
         Uri source = pendingCard;
         pendingCard = null;
@@ -94,6 +125,11 @@ public class MainActivity extends Activity {
                 Uri card = CardProvider.store(MainActivity.this, png);
                 runOnUiThread(() -> presentCard(card, text, save));
             } catch (java.io.IOException | RuntimeException e) { cardError(); }
+        }
+        @JavascriptInterface public void saveHistory(String json) {
+            if (json == null || json.length() > 6000000 || !json.startsWith("{")) { historyNote("Couldn’t save the file."); return; }
+            byte[] history = json.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            runOnUiThread(() -> askWhereToSave(history));
         }
         @JavascriptInterface public void setThemeChrome(boolean light) {
             runOnUiThread(() -> {

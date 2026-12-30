@@ -191,7 +191,7 @@ const journey = (() => {
   }
   function guide() {
     $('details').innerHTML =
-      '<h2>My Path</h2><p>Build a habit. Follow one of 21 guided practices a day. Missed days cost nothing.</p><h2>Studio</h2><p>Set your own rhythm. Choose a technique by tapping its name or use the sliders to customise your counts.</p><h2>Explore</h2><p>Take a quick break or learn a technique. Switch practices anytime.</p><p>Every completed session goes to My Path → History. Only daily lessons and your first trial advance the path.</p>'
+      '<h2>My Path</h2><p>Build a habit. Follow one of 21 guided practices a day. Missed days cost nothing.</p><h2>Studio</h2><p>Set your own rhythm. Choose a technique by tapping its name or use the sliders to customise your counts.</p><h2>Explore</h2><p>Take a quick break or learn a technique. Switch practices anytime.</p><p>Every completed session goes to My Path → Journey. Only daily lessons and your first trial advance the path.</p>'
     modal('details', 'Find your way')
   }
   function welcomePage() {
@@ -369,6 +369,7 @@ const journey = (() => {
       `<div>${photo(c)}<div class="kicker">${earnedSpark ? 'Day 1 · Spark earned' : 'Three breaths complete'}</div>
     <h1 id="journeyTitle">Three breaths together</h1><p>Let your breath settle.</p></div>
     <div class="journey-actions">${button('keepPace', 'Keep this pace', 'primary wide')}${button('easier', 'Go easier · Use my own pace', 'link')}</div>`
+    feedback($('journeyBody').querySelector('.journey-actions'))
     trail.offerShare($('journeyBody').querySelector('.journey-actions'))
     const close = () => leave(earnedSpark ? () => shelf.reveal(1, true) : undefined)
     $('keepPace').onclick = close
@@ -385,7 +386,7 @@ const journey = (() => {
         (c ? c.title + ' · ' + c.practice : 'Choose a character for a guided path.') +
         '</p><div class="menu"><button id="profileCharacter">' +
         (c ? 'View my character' : 'Find my character') +
-        arrow + '</button><button id="profileHistory">Practice history' + arrow + '</button><button id="profileSettings">Settings' + arrow + '</button><button id="profileHelp">How to use Prāṇātma' + arrow + '</button></div>'
+        arrow + '</button><button id="profileHistory">Journey &amp; history' + arrow + '</button><button id="profileSettings">Settings' + arrow + '</button><button id="profileHelp">How to use Prāṇātma' + arrow + '</button></div>'
       modal('details', c?.name || 'Prāṇātma')
       $('profileCharacter').onclick = () => {
         sheet.close()

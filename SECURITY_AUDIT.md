@@ -22,6 +22,7 @@ Findings 2, 3 (native half) and 4 are checked by source contract tests and a suc
 ## Checked, no change needed
 
 - **Exported components.** Only the launcher activity and the widget receiver are exported. Presets and sections are allowlisted and nothing auto-starts. The reminder receiver and card provider are private.
+- **History export.** `saveHistory` accepts at most 6,000,000 characters, holds them in memory only and writes to the `content:` address the person picks. A file path is refused.
 - **PendingIntents** are explicit and immutable. **CardProvider** accepts one UUID file name, is read-only and needs a per-URI grant.
 - **WebView.** File access, content access and network loads are off. Navigation is refused except a tapped link to the privacy policy, which opens in the browser. Renderer loss has a bounded recovery.
 - **Bridge inputs** are bounded: pulse names, reminder windows, routine choices, card size and PNG prefix.

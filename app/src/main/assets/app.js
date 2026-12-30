@@ -51,6 +51,7 @@ const initialSettings = {
   gentle: false,
   reduce: false,
   view: 'bloom',
+  card: 'dusk',
   bell: true,
   settle: null,
   closing: null,
@@ -94,6 +95,7 @@ if (['soft', 'normal', 'strong'].includes(stored.strength)) settings.strength = 
 if (Array.from($('sound').options).some((o) => o.value === stored.sound)) settings.sound = stored.sound
 if (Number.isFinite(stored.volume) && stored.volume >= 0 && stored.volume <= 100)
   settings.volume = stored.volume
+if (['dusk', 'dawn'].includes(stored.card)) settings.card = stored.card
 if (['bloom', 'wave', 'orb'].includes(stored.view)) settings.view = stored.view
 else if (typeof stored.wave === 'boolean') settings.view = stored.wave ? 'wave' : 'bloom'
 // Older versions saved dark for everyone, so only a saved light theme was a real choice.
@@ -683,7 +685,7 @@ $('about').onclick = () => {
   $('details').innerHTML =
     '<p>' +
     (!session
-      ? 'Studio is for a rhythm you choose. Tap the title for a technique or the sliders to set your timing. Completed sessions go to My Path → History.</p><p>'
+      ? 'Studio is for a rhythm you choose. Tap the title for a technique or the sliders to set your timing. Completed sessions go to My Path → Journey.</p><p>'
       : '') +
     practiceInstructions() +
     '</p><p>' +
@@ -1093,6 +1095,9 @@ function finish(leaving = false) {
       seconds: free ? record.length : plan.duration,
     }),
   )
+  // Breaths are the counted in-breaths. At someone's own pace nobody counted, so nothing is claimed.
+  const breaths = free || session.own ? 0 : done.phases.filter((p) => p.kind === 0).length
+  if (breaths) record.breaths = breaths
   if (trial) record.character = trial.id
   if (free) record.free = true
   if (title) record.name = title
@@ -1118,6 +1123,7 @@ function finish(leaving = false) {
     $('details').innerHTML =
       '<button class="primary wide" id="done">Keep this pace</button>'
     $('done').onclick = () => sheet.close()
+    feedback($('details'))
     trail.offerShare($('details'))
     modal('details', 'Practice complete')
     return
@@ -1129,6 +1135,7 @@ function finish(leaving = false) {
     (done.cycles === 1 ? ' cycle · ' : ' cycles · ') +
     clock(done.duration))
   $('done').onclick = () => sheet.close()
+  feedback($('details'))
   trail.offerShare($('details'))
   modal('details', 'Practice complete')
 }
@@ -1792,7 +1799,7 @@ function feedback(container) {
         ? 'Stop and breathe normally. Seek medical help for severe or persistent symptoms. '
         : '') +
       (historySaved
-        ? 'Saved in My Path → History'
+        ? 'Saved in My Path → Journey'
         : 'Storage unavailable or full. This session is only in memory.')
   }
   box.onclick = (e) => {
@@ -1833,6 +1840,7 @@ function originOf(r) {
         : 'Earlier'
 }
 function updateHistory() {
+  trail.journeyPage()
   setFilter('All')
   drawHistory()
 }
@@ -1900,6 +1908,7 @@ function drawHistory(limit = 12) {
   $('older').hidden = limit >= list.length
   $('older').onclick = () => drawHistory(limit + 12)
 }
+$('exportHistory').onclick = () => trail.exportHistory()
 $('reset').onclick = () => {
   $('details').innerHTML =
     '<p>This ends the current practice and removes your preferences, saved rhythm, sessions and old hold records from this device.</p><button class="primary wide" id="cancelReset">Keep my data</button><button class="chip wide" id="confirmReset">Erase local data</button>'
@@ -1909,7 +1918,7 @@ $('reset').onclick = () => {
     window.Android?.clearCards?.()
     let erased = true
     try {
-      for (const key of ['preferences', 'rhythm', 'sessions', 'bolt', 'th', 'path', 'introduced', 'hasSelectedCharacter', 'savedRhythms'])
+      for (const key of ['preferences', 'rhythm', 'sessions', 'bolt', 'th', 'path', 'introduced', 'hasSelectedCharacter', 'savedRhythms', 'letterRead'])
         localStorage.removeItem(key)
     } catch {
       erased = false

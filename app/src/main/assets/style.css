@@ -1896,33 +1896,6 @@ body.inside:has(#practice:not([hidden]) #today[hidden]) #landscape:after {
 .path-links button:first-child {
   order: -1;
 }
-.week {
-  display: flex;
-  justify-content: space-between;
-  gap: 3px;
-  padding: 16px 0 8px;
-}
-.week span {
-  display: grid;
-  justify-items: center;
-  font-size: 13px;
-  gap: 8px;
-  color: var(--muted);
-}
-.week b {
-  border-radius: 100%;
-  border: 1px solid var(--edge);
-  width: clamp(32px, 10vw, 45px);
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  font-weight: 500;
-}
-.week .visited b {
-  background: var(--select);
-  color: var(--ac);
-  font-size: 20px;
-}
 .chapter summary {
   cursor: pointer;
   color: var(--text);
@@ -2209,17 +2182,6 @@ body.inside:has(#practice:not([hidden]) #today[hidden]) #landscape:after {
   border-radius: 13px;
   border: 1px solid var(--edge);
 }
-#inviteText {
-  width: 100%;
-  font: inherit;
-  color: inherit;
-  background: var(--tint);
-  padding: 14px;
-  border-radius: 16px;
-  line-height: 1.4;
-  border: 1px solid var(--edge);
-  resize: vertical;
-}
 #saveArt {
   display: flex;
   justify-content: center;
@@ -2228,9 +2190,6 @@ body.inside:has(#practice:not([hidden]) #today[hidden]) #landscape:after {
 }
 #details label:has(:disabled) {
   color: var(--muted);
-}
-#previewInvite {
-  margin-top: 8px;
 }
 
 /* One task at a time */
@@ -2322,9 +2281,6 @@ body.inside:has(#practice:not([hidden]) #today[hidden]) #landscape:after {
 }
 #calendar .chapter button {
   padding: 4px 8px;
-}
-#weekLog p {
-  font-size: 14px;
 }
 #studio details {
   margin-top: 12px;
@@ -2461,11 +2417,6 @@ nav,
 }
 #discovery .complete img {
   width: min(50vw, 23vh, 240px);
-}
-#discovery .complete #previewInvite {
-  background: none;
-  border: 0;
-  margin: 0;
 }
 #discovery .reveal .routes button {
   font-size: clamp(14px, 3.65vw, 16px);
@@ -2832,7 +2783,7 @@ body.immersive {--nav:0px}
   #discovery .complete h1 {display:none}
   #discovery .complete #keepPace {grid-area:2/2}
   #discovery .complete #easier {grid-area:3/2}
-  #discovery .complete #previewInvite {grid-area:4/2}
+  #discovery .complete .share {grid-area:4/2;margin:0}
   #discovery .gallery > div:first-child p, #discovery .gallery .kicker {display:none}
   #discovery .gallery .collection {gap:6px}
   #discovery .gallery .collection img {width:min(14dvh,70px)}
@@ -3083,3 +3034,32 @@ select {border:0;border-radius:16px;background-color:var(--well)}
 .mudra figcaption {position:relative}
 .mudra .watch {position:absolute;right:12px;top:8px}
 .mudra strong {padding-right:56px}
+/* Journey: words first, then a few plain numbers */
+.gift {margin:10px 0 18px;padding:26px 20px 14px;border-radius:26px;text-align:center;background:radial-gradient(circle at 50% -10%,#f6b86238,transparent 70%),var(--lift)}
+.gift h2 {margin:0;text-transform:none;letter-spacing:0;font:500 clamp(25px,7vw,34px)/1.25 Lora,serif;color:var(--text)}
+.gift p {font-size:16px}
+.share {margin-top:10px;text-align:center}
+.share .chip {margin:0}
+.share .link {min-height:48px;padding:0 16px;font-size:14px;color:var(--muted)}
+[aria-busy] {opacity:.6}
+.tile:only-child {grid-column:1/-1}
+.tiles {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 26px}
+.tile {display:flex;flex-direction:column;gap:3px;min-width:0;padding:16px;border-radius:20px;text-align:left;background:var(--tint)}
+.tile b {font:500 25px/1.2 Lora,serif;color:var(--text)}
+.tile span {font-size:15px;color:var(--text)}
+.tile small {font-size:13px;line-height:1.4;color:var(--muted)}
+button.tile {align-items:flex-start;background:var(--lift);box-shadow:var(--raise)}
+.calm {display:grid;grid-template-columns:repeat(7,1fr);gap:10px 0;max-width:340px;margin:16px auto;justify-items:center}
+.calm small {font-size:13px;color:var(--muted)}
+.calm i {width:22px;height:22px;border-radius:50%;background:var(--well)}
+.calm .lit {background:radial-gradient(circle at 38% 32%,#ffe4ae,#eda650 75%)}
+.calm .now {box-shadow:0 0 0 3px var(--surface),0 0 0 4px var(--ac)}
+.bar {display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:14px 2px;font-size:15px}
+.bar b {font-weight:600;font-variant-numeric:tabular-nums}
+.bar svg {grid-column:1/-1;width:100%;height:8px;border-radius:4px;background:var(--well)}
+.bar rect {fill:var(--ac);stroke:none}
+#total {margin-top:30px}
+.letter p {margin:14px 0;font:400 18px/1.6 Lora,serif;color:var(--text)}
+.letter .strand {font:500 14px DM,sans-serif;color:var(--ac)}
+#shareStatus input {width:100%;min-height:48px;font:inherit;color:inherit}
+#letterLink, #shareToday {padding-left:14px;background:linear-gradient(var(--edge),var(--edge)) 0 50%/1px 16px no-repeat}

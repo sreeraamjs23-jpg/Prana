@@ -13,12 +13,12 @@
 
 1. Use a new test profile. Verify com.pranatma.app and the lotus icon. Start offline, complete a trial and a Studio practice. Choose Wave and an evening anchor.
 2. Close the app and reopen it. Confirm the character, anchor, Wave and history. Long press the launcher icon after first launch. Try My Path, Studio and Explore. During practice, each must leave your current practice paused and intact.
-3. Open History and tap Revisit. Studio opens a draft. A replay of a prior lesson must not advance the next day. Check the widget’s four entry points and confirm none starts breathing automatically.
+3. Open Journey and tap Revisit. Studio opens a draft. A replay of a prior lesson must not advance the next day. Check the widget’s four entry points and confirm none starts breathing automatically.
 
 4. Open Safety info on the welcome page and under Settings → Practice. Check the Privacy policy link opens only the public policy in a separate browser. Verify Back restores Prāṇātma. Offline, check that Privacy & safety remains readable.
 
 5. On a real launcher, test pin acceptance, cancellation and unsupported pinning. Check the return from Android. Choose only morning and evening, then test notification denial and grant, clock change and restart. Check that only selected slots post and that a tap opens the correct destination without auto-starting. Reset must cancel pending reminders.
-6. Write and save a private reflection. Reopen History, check its exact text, and verify it never appears in invitations or reminders. After Day 21, check the rotating practice and confirm all 21 lessons remain complete.
+6. Write and save a private reflection. Reopen Journey, check its exact text, and verify it never appears on a card or in reminders. After Day 21, check the rotating practice and confirm all 21 lessons remain complete.
 
 ### Release 2.1 checks
 
@@ -27,13 +27,14 @@
 - Check the entry chime in normal, silent, vibrate-only and muted modes. Tap the splash. Check both character routes, Back, large text, a cutout and rotation.
 - Pin and resize Quick Breath. Check morning, midday and evening images and all four shortcuts. Set a time, expand a notification, use its practice action, then defer another once. Delivery is approximate. Toggle reminders off and confirm no repeat after restart.
 - From Explore check the five-second countdown, Start now, Box and 4-7-8. Verify holds visually without attempting them. Tap Own pace during a hold and ensure all count and haptic cues stop. Tap Step Down during a hold and confirm the count softens, then restarts with an inhale. Save, favourite, edit and delete a Studio rhythm with the keyboard open. Check reduced motion and the eyes-closed option separately.
-- Preview an invitation. Verify only the character and path day appear. Cancel the chooser, save the PNG via Files and test the image, caption and URL in a compatible app with a test profile. Never send real history.
+- Tap Share after a session, on a shield, in Journey and in the Sunday letter. The chooser should open in about a second each time. Verify only the words on the card and your character appear. Cancel the chooser, try Dusk and Dawn, save the PNG via Files and test the image, caption and URL in a compatible app with a test profile. Never send real history.
+- Use Settings → Export my history. Cancel once, then save through Files. Open the JSON and check every session is there.
 
 ## 2 · Follow a real day
 
 - Choose the one-minute option for today. Complete it and choose Calmer. The path advances once if this is the first lesson today.
 - In Studio, choose a comfortable rhythm, finish and choose Same. A second entry should appear without advancing the path. Repeat in Explore with One quiet minute and skip feedback.
-- Open History through the portrait. Filter each source, reload, then check that the entries, time, duration and chosen feelings match. Confirm that previewing an invitation excludes them.
+- Open Journey through the portrait. Filter each source, reload, then check that the entries, time, duration and chosen feelings match. Confirm that no card contains a feeling.
 - Open Anulom Vilom in Studio and Explore. Before any cue, confirm left-in, right-out, right-in, left-out and the blocked-nose precaution. Review the humming precaution. No one needs to perform a technique to test this screen.
 
 ## 3 · Senses and interruptions

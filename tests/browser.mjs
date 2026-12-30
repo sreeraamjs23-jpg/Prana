@@ -889,29 +889,25 @@ test('path invitation is local, anonymous and previewed before any export', asyn
     click('minute1')
     click('beginPlan')
     window.frame(60000)
-    click('previewInvite')
+    document.querySelector('#details [data-share]').click()
     return window.shares
   })
   assert.deepEqual(before, [])
-  await p.waitForFunction(() => document.querySelector('#postcard')?.naturalWidth > 0, null, {
-    polling: 50,
-    timeout: 5000,
+  await p.waitForFunction(() => window.shares.length, null, { polling: 50, timeout: 5000 })
+  const [[text, url, type]] = await p.evaluate(() => window.shares)
+  assert.equal(text, 'I paused for 1 minute with Prāṇātma. Join me for a quiet breath.')
+  assert.deepEqual([url, type], ['https://pranatma.com/', 'image/png'])
+  assert.equal(await p.locator('#done').isVisible(), true)
+  await p.evaluate(() => document.querySelector('#details [data-style]').click())
+  await p.waitForFunction(() => document.querySelector('#postcard')?.naturalWidth > 0, null, { polling: 50, timeout: 5000 })
+  const looks = await p.evaluate(async () => {
+    const img = document.getElementById('postcard'), dusk = img.src
+    document.querySelector('[data-look=dawn]').click()
+    while (img.src === dusk) await new Promise((r) => setTimeout(r, 30))
+    return [img.naturalWidth, img.naturalHeight, dusk.startsWith('data:image/png;base64,iVBORw0KGgo'), dusk.length < 6e6, img.src.length < 6e6, JSON.parse(localStorage.preferences).card, img.alt]
   })
-  const result = await p.evaluate(() => {
-    const el = (id) => document.getElementById(id)
-    el('sendText').click()
-    return [
-      el('postcard').naturalWidth,
-      el('postcard').naturalHeight,
-      el('postcard').src.slice(0, 22),
-      el('inviteText').value,
-      window.shares,
-    ]
-  })
-  assert.deepEqual(result.slice(0, 3), [1080, 1920, 'data:image/png;base64,'])
-  assert.match(result[3], /Prāṇātma/)
-  assert.doesNotMatch(result[3], /spark|evening|day|2025|seat|\d/i)
-  assert.deepEqual(result[4], [[result[3].split(' https')[0], 'https://pranatma.com/', 'image/png']])
+  assert.deepEqual(looks.slice(0, 6), [1080, 1920, true, true, true, 'dawn'])
+  assert.match(looks[6], /I paused for 1 minute/)
 })
 test('explore gives a local privacy explanation and technique precautions before starting', async (t) => {
   const p = await open(t, { hash: '#explore' })
@@ -988,7 +984,7 @@ test('pages keep today, one week, history and guide separate and support Back', 
     window.handleBack()
     out.push(visible('today'))
     click('showHistory')
-    out.push(visible('history'), visible('calendar'), visible('weekLog'))
+    out.push(visible('history'), visible('calendar'), visible('story'))
     click('showToday')
     click('allPractices')
     const count = () => document.querySelectorAll('[data-entry]').length
@@ -1706,7 +1702,7 @@ test('short screens fit welcome, both questions, attunement, reveal and the quic
     assert.deepEqual(overflow,[],String(width)+' '+JSON.stringify(overflow))
   }
 })
-test('Android invitation needs a deliberate share or download and never exports notes',async t=>{
+test('one tap opens the Android share sheet and never exports notes or feelings',async t=>{
   const p=await returning(t)
   await p.evaluate(()=>{
     window.exports=[]
@@ -1718,18 +1714,20 @@ test('Android invitation needs a deliberate share or download and never exports 
     window.frame(60000)
     document.getElementById('reflection').value='private note'
     click('saveReflection')
-    click('previewInvite')
+    document.querySelector('[data-feel="Calmer"]').click()
+    const share=document.querySelector('#details [data-share]')
+    share.click()
+    share.click()
   })
-  await p.waitForSelector('#sendText:not([hidden])',{timeout:6000})
-  const result=await p.evaluate(()=>{
-    const before=window.exports.length
-    document.getElementById('sendText').click()
-    document.getElementById('saveArt').click()
-    return [before,window.exports]
-  })
-  assert.equal(result[0],0)
-  assert.deepEqual(result[1].map(([ok,,save])=>[ok,save]),[[true,false],[true,true]])
-  assert.match(result[1][0][1],/https:\/\/pranatma.com\//)
+  await p.waitForFunction(()=>window.exports.length,null,{polling:50,timeout:6000})
+  await p.evaluate(()=>document.querySelector('#details [data-style]').click())
+  await p.waitForSelector('#postcard:not([hidden])',{timeout:6000})
+  await p.evaluate(()=>document.getElementById('saveArt').click())
+  await p.waitForFunction(()=>window.exports.length>1,null,{polling:50,timeout:6000})
+  const result=await p.evaluate(()=>[window.exports,document.getElementById('postcard').alt])
+  assert.deepEqual(result[0].map(([ok,,save])=>[ok,save]),[[true,false],[true,true]])
+  assert.match(result[0][0][1],/https:\/\/pranatma.com\//)
+  assert.doesNotMatch(JSON.stringify(result),/calmer/i)
   assert.doesNotMatch(JSON.stringify(result),/private note/)
 })
 test('reminder setup previews the selected scene and saves three local wall clock times',async t=>{
@@ -1774,21 +1772,21 @@ test('shield shelf rewards each course day, keeps the trophy across repeats and 
     click('viewShelf')
     const designs=new Set(Array.from(document.querySelectorAll('[data-shield] img'),img=>img.src))
     click('trophy')
-    click('shareAward')
+    click('styleAward')
     return [before,trophy,designs.size]
   })
   assert.deepEqual(state,[20,'The Constellation Cup',21])
   await p.waitForSelector('#postcard:not([hidden])',{timeout:5000})
   assert.doesNotMatch(await p.locator('#details').innerText(),/private thought/)
-  assert.match(await p.locator('#inviteText').inputValue(),/21/)
+  assert.match(await p.locator('#postcard').getAttribute('alt'),/21 days complete/)
   await p.evaluate(()=>{
     for(const id of ['dismiss','repeatPath','confirmRepeat','showMap','showShelf']) document.getElementById(id).click()
   })
   assert.equal(await p.locator('[data-shield]:enabled').count(),21)
   await p.locator('[data-shield="7"]').dispatchEvent('click')
-  await p.locator('#shareAward').dispatchEvent('click')
+  await p.locator('#styleAward').dispatchEvent('click')
   await p.waitForSelector('#postcard:not([hidden])',{timeout:5000})
-  assert.match(await p.locator('#inviteText').inputValue(),/Day 7/)
+  assert.match(await p.locator('#postcard').getAttribute('alt'),/Day 7 of 21/)
 })
 
 test('canvas failure still allows timed breathing and pause', async t => {
@@ -2757,4 +2755,78 @@ test('leaving a lesson early is met kindly and keeps its place', async (t) => {
   })
   assert.match(r[0], /place is kept/)
   assert.equal(r[1], true)
+})
+
+const seeded = (p, rows) => p.evaluate((rows) => {
+  localStorage.sessions = JSON.stringify(rows.map(([daysAgo, hour, extra]) => {
+    const d = new Date()
+    d.setDate(d.getDate() - daysAgo)
+    d.setHours(hour, 0, 0, 0)
+    return { id: -1, time: +d, length: 300, practice: 'long-exhale', source: 'Explore', ...extra }
+  }))
+}, rows)
+test('Journey tells an honest story, keeps feelings private and writes a Sunday letter', async (t) => {
+  const p = await returning(t)
+  await p.evaluate(() => document.getElementById('showHistory').click())
+  assert.match(await p.locator('#story').innerText(), /first quiet minute is waiting/)
+  assert.equal(await p.locator('#openLetter, #insight, #story [data-share]').count(), 0)
+  await seeded(p, [[8, 9, { breaths: 25, feeling: 'Calmer', note: 'a private worry' }], [8, 8, { breaths: 30, name: 'After the divorce' }], [9, 9, {}]])
+  await p.reload()
+  await p.evaluate(() => document.getElementById('showHistory').click())
+  const story = await p.locator('#story').innerText()
+  assert.match(story, /15 minutes of stillness/)
+  assert.match(story, /55 calm breaths/)
+  assert.match(story, /settle around/)
+  assert.doesNotMatch(story, /private worry|divorce|streak|missed|broken/i)
+  assert.equal(await p.locator('.calm i').count(), 28)
+  await p.evaluate(() => document.querySelector('[data-insight=feelings]').click())
+  assert.match(await p.locator('#bars').innerText(), /Calmer[\s\S]*Only you can see this/)
+  await p.evaluate(() => document.getElementById('openLetter').click())
+  assert.match(await p.locator('.letter').innerText(), /With care/)
+  assert.ok(await p.evaluate(() => localStorage.letterRead))
+  await p.evaluate(() => { document.getElementById('dismiss').click(); document.getElementById('openShelf').click() })
+  assert.equal(await p.locator('.shelf').count(), 1)
+})
+test('a counted session saves its breaths, and letting go of the count claims none', async (t) => {
+  const p = await returning(t)
+  const saved = await p.evaluate(() => {
+    const click = (id) => document.getElementById(id).click()
+    click('planDay'); click('minute1'); click('beginPlan')
+    window.frame(60000)
+    click('dismiss')
+    click('breatheHere')
+    window.frame(20000)
+    click('completeFree')
+    return JSON.parse(localStorage.sessions).map((r) => r.breaths)
+  })
+  assert.equal(saved[0], undefined)
+  assert.ok(saved[1] > 2 && saved[1] < 20, String(saved[1]))
+})
+test('Today offers the usual practice at its hour and starts it in one tap', async (t) => {
+  const p = await returning(t)
+  const hour = await p.evaluate(() => new Date().getHours())
+  await seeded(p, [[1, hour, {}], [2, hour, {}], [3, hour, {}]])
+  await p.reload()
+  assert.equal(await p.locator('#breatheHere').count(), 0)
+  assert.match(await p.locator('#usual').innerText(), /^Your \d+ [AP]M breath$/)
+  await p.evaluate(() => document.getElementById('usual').click())
+  assert.equal(await p.locator('#visual').evaluate((el) => el.classList.contains('active')), true)
+})
+test('history exports as JSON through Android and only after a clear choice', async (t) => {
+  const p = await returning(t)
+  await seeded(p, [[1, 9, { note: 'mine' }]])
+  await p.reload()
+  const [before, file] = await p.evaluate(() => {
+    const files = []
+    window.Android = { saveHistory: (json) => files.push(json) }
+    document.getElementById('exportHistory').click()
+    const before = files.length
+    document.getElementById('saveHistory').click()
+    return [before, files[0]]
+  })
+  assert.equal(before, 0)
+  const data = JSON.parse(file)
+  assert.equal(data.sessions[0].note, 'mine')
+  assert.equal(data.path.character, 'spark')
+  assert.equal(data.path.receipts, undefined)
 })

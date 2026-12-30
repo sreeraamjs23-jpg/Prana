@@ -89,7 +89,7 @@ const shelf = (() => {
       <div class="relic ${day?'shield':'cup'}">${fresh?'<b class="petals" aria-hidden="true">'+'<i></i>'.repeat(8)+'</b>':''}<img src="${picture}" alt="">${fresh?'<b class="gleam" aria-hidden="true"></b>':''}</div>
       <div class="words"><h2>${name(day)}</h2>${rank}<p>${message}</p>
       <button class="primary wide" id="shareAward">Share ${day?'shield':'trophy'}</button>
-      <button class="wide" id="viewShelf">${day?'My shelf':'See all 21 shields'}</button></div></div>`
+      <div class="path-links"><button id="viewShelf">${day?'My shelf':'See all 21 shields'}</button><button id="styleAward">Preview or style</button></div></div></div>`
     if (fresh) {
       const mask='url("'+picture+'") center/contain no-repeat'
       const gleam=$('details').querySelector('.gleam')
@@ -97,7 +97,8 @@ const shelf = (() => {
       gleam.style.mask=mask
     }
     modal('details',day?'Day '+day+' · Shield earned':'21 days complete')
-    $('shareAward').onclick=()=>trail.shareAward(day)
+    trail.shareAward($('shareAward'),day)
+    $('styleAward').onclick=()=>trail.styleAward(day)
     $('viewShelf').onclick=show
     $('shareAward').focus({preventScroll:true})
     if (!fresh) return

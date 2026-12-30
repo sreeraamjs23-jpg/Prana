@@ -6,6 +6,8 @@ export { Orb } from './orb'
 export { characters, suggest, restorePath, Ember, rhythmIn, moments } from './discovery.mjs'
 export { art } from './portraits.mjs'
 export { restoreProgress, stage, recordDay, localDay, repeatPath, cycleOf, earned, restDays, REST_MAX } from './progress.mts'
+export { summarise, usual, letter, card, duration, hourName } from './stats.mts'
+export { paint } from './postcard.mts'
 export { lesson, quick, standalone, compilePractice, modes, timing, usualPace, videoFor, handVideos } from './library.mts'
 
 // Point this at the Google Play listing once it is public. See HANDOFF.md.
