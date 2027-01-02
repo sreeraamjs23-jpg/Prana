@@ -11,6 +11,7 @@ function read(key, fallback) {
 function save(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value))
+    localStorage.setItem('rev', String(++revision))
     keepCopy()
     return true
   } catch {
@@ -18,11 +19,20 @@ function save(key, value) {
   }
 }
 // Android's own backup carries this one copy. Switched off, or after a reset, an empty one takes its place.
-const { vault } = PranatmaFactory
+const { vault, keep } = PranatmaFactory
 let keeping
+// Rescue copies stay in the app's own folder on this phone, whatever the backup choice is.
+const shelfOf = () => window.Android?.keepRescue ? { read: (slot) => window.Android.rescue(slot), write: (slot, text) => window.Android.keepRescue(slot, text) } : null
+// Counts every change, so the newer of two copies can be told.
+let revision = 0
 function writeCopy() {
   clearTimeout(keeping)
   keeping = null
+  try {
+    const now = keep.readAll(localStorage)
+    // Storage that was emptied from outside never replaces a good copy. Reset clears the copies itself.
+    if (now.path || now.sessions) shelfOf()?.write('latest', keep.wrap(now, revision, PranatmaFactory.BUILD, Date.now()))
+  } catch { /* The progress on this phone is untouched. */ }
   try {
     window.Android?.keepProgress?.(settings.backup ? vault.pack((key) => localStorage.getItem(key), Date.now()) : '{}')
   } catch { /* The progress on this phone is untouched. */ }
@@ -38,6 +48,8 @@ function bring(copy) {
   const put = (key, value) => (typeof value === 'string' ? localStorage.setItem(key, value) : localStorage.removeItem(key))
   try {
     for (const key of vault.KEYS) put(key, copy.data[key])
+    localStorage.setItem('rev', String(++revision))
+    localStorage.removeItem('schema')
     return true
   } catch {
     for (const key of vault.KEYS) localStorage.removeItem(key)
@@ -45,6 +57,15 @@ function bring(copy) {
     return false
   }
 }
+const mended = (() => {
+  try {
+    const state = keep.prepare(localStorage, shelfOf(), PranatmaFactory.BUILD, Date.now())
+    revision = Math.max(revision, state.rev)
+    return state.mended
+  } catch {
+    return false // Storage is denied. The app still opens.
+  }
+})()
 // A new phone starts empty. Android has already put the copy back by the time the app first opens.
 const returned = (() => {
   try {
@@ -233,9 +254,7 @@ let draft,
   tab = 'sanctuary',
   toastTimer
 const savedHistory = read('sessions', [])
-const historyLog = Array.isArray(savedHistory)
-  ? savedHistory.filter(
-      (record) =>
+const usable = (record) =>
         Number.isInteger(record?.id) &&
         record.id >= -1 &&
         (record.id < practices.length || archivedNames[record.id]) &&
@@ -244,11 +263,14 @@ const historyLog = Array.isArray(savedHistory)
         record.time <= 8640000000000000 &&
         Number.isFinite(record.length) &&
         record.length > 0 &&
-        record.length <= 31 * 86400,
-    )
-  : []
+        record.length <= 31 * 86400
+const historyLog = Array.isArray(savedHistory) ? keep.once(savedHistory.filter(usable)) : []
+// Records this version cannot show. They are written back untouched, in case another version can.
+const setAside = Array.isArray(savedHistory) ? savedHistory.filter((record) => record && typeof record === 'object' && !usable(record)) : []
+const saveHistory = () => save('sessions', [...historyLog, ...setAside])
 plus.load()
 const sheet = $('sheet')
+let historySaved = true, jotted = false
 const clock = (value) => {
   const t = Math.ceil(value)
   return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0')
@@ -1218,6 +1240,7 @@ function updateControls() {
   $('visual').classList.toggle('active', !!session)
   $('visual').style.cursor = session ? 'pointer' : 'default'
   bed.sync()
+  jotSession()
   tellSession()
 }
 function end() {
@@ -1235,24 +1258,78 @@ function end() {
   updateControls()
   render()
 }
-// `early` keeps the minutes of a practice that was ended before its close. It never counts as the day's lesson.
+// What History will say about the open practice, apart from when it ended and how long it took.
+function sketch() {
+  const { trial, free, entry, eased, title } = session
+  const record = { id: entry || trial || session.natural ? -1 : config.id }
+  if (entry?.day) {
+    record.character = entry.character
+    record.day = entry.day
+    if (entry.path) record.path = entry.path
+  } else if (entry) record.practice = entry.id
+  if (trial) record.character = trial.id
+  if (free) record.free = true
+  if (title) record.name = title
+  record.source =
+    trial || entry?.day || entry?.weekly || session.origin === 'practice' ? 'My Path' : entry ? 'Explore' : 'Studio'
+  if (!entry && !trial && !free && !session.own) {
+    record.rhythm = PranatmaFactory.timing(playable(config).pattern) + (eased ? ' · stepped down' : '')
+    record.recipe = { id: config.id, pattern: [...config.pattern], mode: config.mode, target: config.target }
+  } else if (free || session.own) record.rhythm = 'Own pace'
+  else if (entry) record.rhythm = plan.rhythm + (eased ? ' · stepped down' : '')
+  else record.rhythm = trial.counts.join('s in · ') + 's out'
+  return record
+}
+const marksNow = () => session.free || session.own || plan.mode === 'natural' ? { breaths: [], cycles: [] } : keep.marks(plan.phases, session.late)
+// Whole breaths and whole cycles up to a moment in the plan.
+function counted(until) {
+  const { breaths, cycles } = marksNow()
+  const done = { breaths: keep.reached(breaths, until), cycles: keep.reached(cycles, until) }
+  return { ...(done.breaths && { breaths: done.breaths }), ...(done.cycles && { cycles: done.cycles }) }
+}
+// One practice has one record, however many times its end is reported.
+function addRecord(record) {
+  const at = historyLog.findIndex((r) => r.key === record.key)
+  if (at < 0) historyLog.unshift(record)
+  else historyLog[at] = { ...historyLog[at], ...record }
+  historySaved = saveHistory()
+}
+// The open practice is written down as it goes, so closing the app at any moment loses nothing.
+// Three first breaths are only a try, so they are left out.
+const jot = (key, text) => {
+  try {
+    text ? localStorage.setItem(key, text) : localStorage.removeItem(key)
+  } catch { /* The practice goes on without it. */ }
+}
+function jotSession() {
+  // A record that could not be saved stays in the note, for the next launch.
+  if (!session && (!jotted || !historySaved)) return
+  jotted = !!session && !session.trial
+  const text = jotted ? JSON.stringify({
+    key: session.receipt, start: session.began, late: session.late, total: session.free ? 0 : plan.duration,
+    lesson: !!session.entry?.day && !session.entry.replay, planned: !!session.entry?.programme, at: session.timer.elapsed / 1000, when: Date.now(), ...marksNow(), record: sketch(),
+  }) : ''
+  jot('open', text)
+  jot('openAt', '')
+  window.Android?.keepSession?.(text)
+}
+// Out of sight the phone keeps the count instead.
+function checkpoint() {
+  if (session && jotted && !away && !session.timer.paused) jot('openAt', Math.round(session.timer.sample(performance.now())) + ' ' + Date.now())
+}
+setInterval(checkpoint, 5000)
+// `early` says how a practice ended before its close: 'stopped' or 'interrupted'. It never counts as the day's lesson.
 function finish(leaving = false, early = false) {
   if (!session) return
   const quiet = leaving || early || session.free || session.own || plan.silent || document.hidden || away
-  const { trial, free, entry, receipt, eased, title, late } = session
+  const { trial, free, entry, receipt, title, late } = session
   const done = plan
   const record = {
-    id: trial || session.natural ? -1 : config.id,
+    ...sketch(),
     time: Date.now(),
     length: free ? Math.max(0.001, session.timer.sample(performance.now()) / 1000) : (session.length ?? plan.duration - late),
-  }
-  if (entry) {
-    record.id = -1
-    if (entry.day) {
-      record.character = entry.character
-      record.day = entry.day
-      if (entry.path) record.path = entry.path
-    } else record.practice = entry.id
+    key: receipt,
+    ended: early || 'completed',
   }
   const prior = pathChoice.lessons.length, sparked = !!pathChoice.spark
   storePath(
@@ -1265,23 +1342,10 @@ function finish(leaving = false, early = false) {
     }),
   )
   // Breaths are the counted in-breaths. At someone's own pace nobody counted, so nothing is claimed.
-  const until = session.length === undefined ? Infinity : late + session.length
-  const breaths = free || session.own ? 0 : done.phases.filter((p) => p.kind === 0 && p.start >= late && p.end <= until).length
-  if (breaths) record.breaths = breaths
-  if (trial) record.character = trial.id
-  if (free) record.free = true
-  if (title) record.name = title
-  record.source =
-    trial || entry?.day || entry?.weekly || session.origin === 'practice' ? 'My Path' : entry ? 'Explore' : 'Studio'
-  if (!entry && !trial && !free && !session.own) {
-    record.rhythm = PranatmaFactory.timing(playable(config).pattern) + (eased ? ' · stepped down' : '')
-    record.recipe = { id: config.id, pattern: [...config.pattern], mode: config.mode, target: config.target }
-  } else if (free || session.own) record.rhythm = 'Own pace'
-  else if (entry) record.rhythm = plan.rhythm + (eased ? ' · stepped down' : '')
-  else record.rhythm = trial.counts.join('s in · ') + 's out'
+  Object.assign(record, counted(session.length === undefined ? Infinity : late + session.length))
   showColours()
-  historyLog.unshift(record)
-  historySaved = save('sessions', historyLog)
+  addRecord(record)
+  writeCopy() // A finished practice does not wait for the next change.
   if (!quiet) {
     feel('complete')
     feeling = false
@@ -1310,21 +1374,22 @@ function finish(leaving = false, early = false) {
   trail.offerShare($('details'))
   modal('details', 'Practice complete')
 }
-// Most of a lesson is the lesson. Less than a minute is a look around, so it leaves no trace.
-const ENOUGH = 0.8, WORTH = 60
+// Most of a lesson is the lesson. One whole cycle is worth a line in History, and a minute makes a practice day.
+const { ENOUGH } = keep
 function spent() {
   const seconds = session.timer.sample(performance.now()) / 1000 - session.late
   return Math.max(0, session.free ? seconds : Math.min(seconds, plan.duration - session.late))
 }
 const enough = () => (!!session.entry?.day && !session.entry.replay || !!session.entry?.programme) && spent() >= plan.duration * ENOUGH
-function stopPractice() {
+const worth = () => keep.worthKeeping(spent(), counted(session.late + spent()).cycles || 0)
+function stopPractice(how = 'stopped') {
   if (!session) return
   const { trial, entry } = session
   const seconds = trial ? 0 : spent()
   if (!trial && !session.free) session.length = seconds
   if (enough()) return finish()
-  const kept = seconds >= WORTH ? seconds : 0
-  if (kept) finish(false, true)
+  const kept = !trial && worth() ? seconds : 0
+  if (kept) finish(false, how)
   else end()
   if (entry) {
     changeTab(entry.day || entry.weekly ? 'practice' : 'explore')
@@ -1352,6 +1417,7 @@ function start(trial = null, free = !pathChoice.paced, entry = null, late = 0) {
     late,
     entry,
     origin,
+    began: Date.now(),
     receipt: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2),
     index: -1,
     trial,
@@ -1552,7 +1618,7 @@ function tellSession() {
 window.syncSession = (shown) => {
   if (shown === true) away = false
   if (!session?.carried) return
-  const [state, time] = window.Android.carried().split(' ')
+  const [state, time, why] = window.Android.carried().split(' ')
   const now = performance.now()
   syncing = true
   try {
@@ -1560,7 +1626,7 @@ window.syncSession = (shown) => {
       // Ended from outside. Only the time the phone counted is real.
       session.timer = new PranatmaFactory.SessionClock(now - (Number(time) || 0))
       session.timer.pause(now)
-      return stopPractice()
+      return stopPractice(why === 'lapsed' ? 'interrupted' : 'stopped')
     }
     if (state === 'done') return finish()
     const drift = session.timer.sample(now) - Number(time)
@@ -1770,7 +1836,7 @@ PranatmaFactory.bindLifecycle(window, background, () => {
     if (!session.timer.paused) pause()
     else {
       $('details').innerHTML =
-        '<p>This practice is paused. ' + (session.trial || spent() < WORTH && !enough() ? 'Less than a minute isn’t added to your history.' : enough() ? 'You’ve done enough to complete today.' : 'Ending now keeps the minutes you’ve done.') + '</p><button class="primary wide" id="keepPaused">Stay paused</button><button class="chip wide" id="endPaused">End practice</button>'
+        '<p>This practice is paused. ' + (session.trial || !worth() && !enough() ? 'A few seconds aren’t added to your history.' : enough() ? 'You’ve done enough to complete today.' : 'Ending now keeps the minutes you’ve done.') + '</p><button class="primary wide" id="keepPaused">Stay paused</button><button class="chip wide" id="endPaused">End practice</button>'
       modal('details', 'End this practice?')
       $('keepPaused').onclick = () => sheet.close()
       $('endPaused').onclick = () => {
@@ -2089,7 +2155,7 @@ if (window.Android?.routine) {
   $('comfort').prepend(manage)
 }
 
-let historySaved = true
+const endings = { completed: 'Completed', stopped: 'Ended early', interrupted: 'Interrupted' }
 const feelings = ['Calmer', 'Energised', 'Same', 'Uncomfortable']
 function feedback(container) {
   const record = historyLog[0]
@@ -2117,7 +2183,7 @@ function feedback(container) {
     record.feeling = record.feeling === choice ? undefined : choice
     for (const b of box.querySelectorAll('button'))
       b.setAttribute('aria-pressed', b.dataset.feel === record.feeling)
-    historySaved = save('sessions', historyLog)
+    historySaved = saveHistory()
     status()
     updateHistory()
   }
@@ -2130,7 +2196,7 @@ function feedback(container) {
   }
   journal.querySelector('button').onclick = () => {
     record.note = input.value.trim().slice(0, 400)
-    historySaved = save('sessions', historyLog)
+    historySaved = saveHistory()
     journal.querySelector('summary').textContent = record.note ? 'Edit reflection' : 'Add a private reflection'
     journal.open = !historySaved
     status()
@@ -2191,7 +2257,7 @@ function drawHistory(limit = 12) {
     const label = document.createElement('span')
     label.textContent = name
     for (const line of [
-      [originOf(record), feelings.includes(record.feeling) ? record.feeling : null]
+      [originOf(record), ['completed', 'stopped', 'interrupted'].includes(record.ended) ? endings[record.ended] : null, Number.isInteger(record.cycles) && record.cycles > 0 ? record.cycles + (record.cycles === 1 ? ' cycle' : ' cycles') : null, feelings.includes(record.feeling) ? record.feeling : null]
         .filter(Boolean)
         .join(' · '),
       typeof record.rhythm === 'string' ? record.rhythm.slice(0, 60) : '',
@@ -2229,7 +2295,7 @@ $('reset').onclick = () => {
     widgetTold = ''
     let erased = true
     try {
-      for (const key of ['preferences', 'rhythm', 'sessions', 'bolt', 'th', 'path', 'introduced', 'hasSelectedCharacter', 'savedRhythms', 'letterRead', 'meeting', ...plus.KEYS])
+      for (const key of ['preferences', 'rhythm', 'sessions', 'bolt', 'th', 'path', 'introduced', 'hasSelectedCharacter', 'savedRhythms', 'letterRead', 'meeting', 'rev', 'schema', 'build', 'open', 'openAt', ...plus.KEYS, ...vault.KEYS.map((key) => key + '.damaged')])
         localStorage.removeItem(key)
     } catch {
       erased = false
@@ -2239,7 +2305,8 @@ $('reset').onclick = () => {
     journey.reset()
     $('tones').textContent = ''
     showColours()
-    historyLog.length = 0
+    historyLog.length = setAside.length = 0
+    for (const slot of keep.SLOTS) shelfOf()?.write(slot, '{}')
     historySaved = true
     updateHistory()
     draft = null
@@ -2256,6 +2323,42 @@ $('reset').onclick = () => {
   }
   modal('details', 'Reset local data?')
   $('cancelReset').focus()
+}
+
+// The app was closed in the middle of a practice. Whatever was breathed is added once, as interrupted.
+function rescueSession() {
+  let text = '', clock = ''
+  try {
+    const phone = (window.Android?.openSession?.() || '').split('\n')
+    text = phone[0] || localStorage.getItem('open')
+    clock = (phone[0] && phone[1]) || localStorage.getItem('openAt')
+    if (!text) return null
+  } catch {
+    return null
+  }
+  const found = keep.salvage(text, clock, Date.now())
+  let fresh = null
+  if (found && usable(found.record) && !historyLog.some((r) => r.key === found.key)) {
+    fresh = found
+    const prior = pathChoice.lessons.length
+    storePath(PranatmaFactory.recordDay(pathChoice, {
+      id: found.key,
+      day: PranatmaFactory.localDay(new Date(found.when)),
+      source: found.lesson ? 'lesson' : 'general',
+      seconds: found.seconds,
+    }))
+    found.advanced = pathChoice.lessons.length > prior
+    addRecord(found.record)
+    if (found.planned) plus.finished()
+    writeCopy()
+  }
+  // Only once it is in History may the note about it go.
+  if (historySaved) {
+    jot('open', '')
+    jot('openAt', '')
+    window.Android?.keepSession?.('')
+  }
+  return fresh
 }
 
 // Widget IDs 0 and 1 are permanently retired. All links wait for Begin.
@@ -2310,6 +2413,7 @@ window.addEventListener('hashchange', () => window.openPreset(widgetId()))
 const arrival = performance.now()
 if (!session && !reduced() && settings.view === 'bloom') idleFrame = requestAnimationFrame(welcome)
 
+const rescued = rescueSession()
 journey.init()
 trail.init()
 guideReady = true
@@ -2325,5 +2429,6 @@ window.addEventListener('focus', followDay)
 setInterval(followDay, 60000)
 window.pranatmaReady = true
 keepCopy()
-if (returned) setTimeout(() => announce('Welcome back. Your progress is here.'), recovery ? 0 : 4500)
+if (returned || mended) setTimeout(() => announce('Welcome back. Your progress is here.'), recovery ? 0 : 4500)
+else if (rescued) setTimeout(() => session || announce((rescued.record.ended === 'completed' ? 'Your last practice is saved · ' : 'Your last practice was cut short. Saved · ') + clock(Math.floor(rescued.seconds)) + '.', 5000), recovery ? 0 : 4500)
 tellReturn()

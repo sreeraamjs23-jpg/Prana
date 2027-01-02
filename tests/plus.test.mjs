@@ -5,10 +5,22 @@ import rhythm from '../app/src/main/assets/rhythm.js'
 const { compileFlow, easeFlow, readFlows, made, taste, flowable, minutesOf, validSteps, FREE_MINUTES } = await import('../app/flow.mts')
 const { goals, DAYS, WEEKS, LENGTHS, makeProgramme, readProgramme, nextSession, recordSession, total } = await import('../app/programme.mts')
 const { patterns, say } = await import('../app/patterns.mts')
+const { marks, salvage } = await import('../app/keep.mts')
 const options = { paced: true, quiet: false, settle: null, closing: null, holdFree: false }
 const joined = (plan) => plan.phases.every((p, i) => p.end > p.start && p.start === (i ? plan.phases[i - 1].end : 0)) && plan.phases.at(-1).end === plan.duration
 const day = (n, hour = 9) => new Date(2026, 0, 1 + n, hour).getTime()
 
+test('a flow counts every round of every technique, and an abandoned plan session knows it was one', () => {
+  const plan = compileFlow(made[0].steps, options)
+  const counted = new Set()
+  let part = 0
+  for (const p of plan.phases) { if (p.next) part++; if (p.cycle && p.kind !== 4) counted.add(part + '-' + p.cycle) }
+  const { cycles } = marks(plan.phases)
+  assert.equal(cycles.length, counted.size)
+  assert.ok(cycles.every((at, i) => !i || at > cycles[i - 1]))
+  const draft = (at) => JSON.stringify({ key: 'a-1', start: 1e12, late: 0, total: 100, planned: true, at, when: 1e12 + at * 1000, breaths: [], cycles: [10], record: { id: -1 } })
+  assert.deepEqual([79, 80].map((at) => salvage(draft(at), '', 2e12).planned), [false, true])
+})
 test('a flow fills its minutes exactly, rests at each change and never holds the breath', () => {
   for (const { name, steps } of made) {
     for (const list of [steps, taste(steps)]) {

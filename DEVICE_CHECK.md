@@ -4,10 +4,18 @@
 
 ## Vivo Y31 5G · 2.2.1 upgrade check
 
-- Keep the original installation and data. Use the same distribution channel and signing identity. A Play installation should receive code 19 through the Play test track.
+- Keep the original installation and data. Use the same distribution channel and signing identity. A Play installation should receive the new version code through the Play test track.
 - Launch offline after a full stop. Check that the title opens into labelled controls or character discovery. In Studio, open Settings, return, begin, pause and resume. Check a previous reflection and the shelf. Repeat after locking and unlocking the phone.
 - A shell showing just the dial and icons is a failure. If the Android recovery panel appears after eight seconds, test the quiet minute, background the phone to stop it, then try simple mode. Expect system text, no moving canvas and a manual start. The fallback minute does not write to History.
 - Record which screen appeared and whether Settings responded. Include version code, Android and WebView versions. Avoid collecting personal history in screenshots.
+
+## Updating over real progress · 2.3.0
+
+- Install the version people have now. Practise a few days, earn a shield, write a reflection, save a rhythm and change the colour. Note the totals in Journey. Save a locked copy.
+- Install the new build **over** it, never after a removal. Android asks for a removal only when the signatures differ. Stop if it does.
+- Compare Journey totals, shields, path day, reflection, rhythm, colour, reminders and purchase. Nothing may be lower.
+- Begin a lesson. After two minutes swipe the app away from Recents. Reopen it: History shows the minutes once, as Interrupted. Repeat with the screen off, after Force stop, and after a restart of the phone.
+- End one practice from the notification and one in the app. Both say Ended early.
 
 ## 1 · Start fresh
 
@@ -27,8 +35,10 @@
 - Open 21 days → Choose a path. Start Sleep, leave it, return to the first path and check that both places are kept. Day 4 must show the price for your country from Google Play.
 - Put the phone on silent. Begin a lesson: a message above the controls must say so. Tap the speaker and check the guide plays, also with the screen off. Turn that off, connect headphones and check it plays in them alone.
 - Finish a lesson, leave its sheet open and press Home. Tap Begin today on the widget: it must start.
-- With a slow test card, close the app before the payment clears. The paths must open at the next visit.
-- Follow "The one purchase" in LAUNCH.md with a licence tester account.
+- With a slow test card, close the app before the payment clears. Plus must open at the next visit.
+- Follow "Prāṇātma Plus" in LAUNCH.md with a licence tester account.
+- Play a flow of three techniques with the screen off. Each change must be heard, and the lock screen must show the right time.
+- Make a plan, finish a session, then update the app. The plan, flows and Plus must still be there.
 - Listen to day 4 of Agni: "Catch the light. Ride it home."
 
 ### Release 2.1 checks

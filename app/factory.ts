@@ -8,6 +8,10 @@ export { art } from './portraits.mjs'
 export { restoreProgress, stage, recordDay, localDay, repeatPath, choosePath, doneOn, cycleOf, earned, restDays, REST_MAX } from './progress.mts'
 export { summarise, usual, letter, card, duration, hourName } from './stats.mts'
 export * as vault from './vault.mts'
+export * as keep from './keep.mts'
+declare const __BUILD__: number
+/** The versionCode in build.gradle. A change means the app was updated. */
+export const BUILD = __BUILD__
 export * as together from './together.mts'
 export * as sounds from './sounds.mts'
 export { paint } from './postcard.mts'

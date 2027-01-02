@@ -1,6 +1,6 @@
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
 import { chromium } from 'playwright-core'
 
@@ -3523,7 +3523,9 @@ test('ending early keeps the minutes, and most of a lesson is the lesson', async
       return [log.map((r) => Math.round(r.length)), path.lessons.length, path.active.length, el('message').textContent, sheet.open]
     }, [seconds, how])
   }
-  assert.deepEqual(await end(40), [[], 1, 1, 'Rest here. Your place is kept.', false])
+  assert.deepEqual(await end(4), [[], 1, 1, 'Rest here. Your place is kept.', false])
+  // A short one is in History. It is not a practice day.
+  assert.deepEqual(await end(40), [[40], 1, 1, 'Saved · 0:40. Your place is kept.', false])
   assert.deepEqual(await end(150), [[150], 1, 2, 'Saved · 2:30. Your place is kept.', false])
   assert.deepEqual(await end(150, 'phone'), [[150], 1, 2, 'Saved · 2:30. Your place is kept.', false])
   const most = await end(245)
@@ -3600,7 +3602,18 @@ test('a personal plan is made, practised, counted once and asks for Plus after i
   assert.equal(saved[0].done[0].at, saved[1].time)
   assert.equal(saved[1].practice, 'long-exhale')
   assert.deepEqual(saved[2], path)
-  await p.evaluate(() => { sheet.close(); plus.plan() })
+  // Most of a session counts when the app is closed on it, and only once.
+  await p.evaluate(() => {
+    sheet.close()
+    localStorage.programme = JSON.stringify({ ...JSON.parse(localStorage.programme), done: [] })
+  })
+  await p.reload()
+  await p.evaluate(() => { plus.plan(); document.getElementById('beginPlan').click(); window.frame(170000); checkpoint() })
+  for (let i = 0; i < 2; i++) {
+    await p.reload()
+    assert.deepEqual(await p.evaluate(() => [historyLog.length, historyLog[0].ended, JSON.parse(localStorage.programme).done.map((d) => d.at === historyLog[0].time)]), [2, 'interrupted', [true]])
+  }
+  await p.evaluate(() => { sheet.open && sheet.close(); plus.plan() })
   assert.match(await p.locator('#details').innerText(), /waits for tomorrow/)
   // Three sessions later the plan stays where it is and the offer opens instead.
   await p.evaluate(() => {
@@ -3686,4 +3699,118 @@ test('progress saved by 2.2.1 opens unchanged, and damaged new data never blocks
   await p.evaluate(() => { plus.flowPage(); sheet.close(); plus.plan() })
   assert.equal(await p.locator('#sheetTitle').innerText(), 'A plan for you')
   assert.deepEqual(await p.evaluate(() => ['path', 'sessions', 'savedRhythms'].map((k) => localStorage[k])), old)
+})
+// The phone's own folder, kept between launches, and a clock that goes on without the page.
+const folder = (files) => {
+  const all = (window.files = JSON.parse(sessionStorage.files || 'null') || files || {})
+  const store = (name, text) => { all[name] = text; sessionStorage.files = JSON.stringify(all) }
+  window.phone = { state: 'none', at: 0 }
+  window.Android = {
+    pulse: () => {},
+    keepProgress: (json) => store('backup', json), keptProgress: () => all.backup || '',
+    keepRescue: (slot, json) => store(slot, json), rescue: (slot) => all[slot] || '',
+    keepSession: (json) => { store('open', json); store('clock', '') }, openSession: () => (all.open ? all.open + '\n' + (all.clock || '') : ''),
+    carry: (title, cues, elapsed, length, volume, running) => { window.phone = { state: !cues ? 'none' : running ? 'running' : 'paused', at: elapsed }; return true },
+    carried: () => window.phone.state + ' ' + window.phone.at + (window.phone.why ? ' ' + window.phone.why : ''),
+  }
+}
+async function updated(t, saved, files) {
+  const p = await open(t, { fresh: true })
+  await p.evaluate((saved) => { localStorage.clear(); sessionStorage.clear(); for (const [k, v] of Object.entries(saved)) localStorage.setItem(k, v) }, saved)
+  await p.addInitScript(`(${folder})(${JSON.stringify(files || null)})`)
+  await p.reload()
+  return p
+}
+const savedBy = readdirSync('tests/saved').map((file) => [file, JSON.parse(readFileSync('tests/saved/' + file, 'utf8'))])
+const inside = (p) => p.evaluate(() => {
+  const { lessons, active, advanced, completed, character } = JSON.parse(localStorage.path)
+  return { sessions: JSON.parse(localStorage.sessions).length, lessons: lessons.length, active: active.length, advanced: advanced.length, completed: completed.length, character, shields: Array.from({ length: 21 }, (_, i) => PranatmaFactory.earned(pathChoice, i + 1, 'first')).filter(Boolean).length, volume: settings.volume, tone: settings.tone, holdFree: settings.holdFree, rhythms: savedRhythms.length, open: $('discovery').open }
+})
+test('updating from every earlier version opens on the same progress, and a new practice only adds to it', async (t) => {
+  for (const [name, saved] of savedBy) {
+    const p = await updated(t, saved)
+    const now = await inside(p)
+    assert.deepEqual(now, { sessions: 29, lessons: 3, active: 24, advanced: 24, completed: 1, character: 'giant', shields: 21, volume: 33, tone: 'Jade', holdFree: JSON.parse(saved.preferences).holdFree === true, rhythms: saved.savedRhythms ? 1 : 0, open: false }, name)
+    const notes = await p.evaluate(() => historyLog.filter((r) => r.note).map((r) => r.note))
+    assert.deepEqual(notes, ['शांत 🌙 "quiet"'], name)
+    await p.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); start(); window.frame(plan.duration * 1000 + 10); window.frame(10) })
+    await p.reload()
+    const next = await inside(p)
+    assert.deepEqual([next.sessions, next.active, next.shields], [30, 25, 21], name)
+    assert.deepEqual(JSON.parse(await p.evaluate(() => JSON.parse(window.files.update).data.sessions)).length, 29, name)
+  }
+})
+test('damaged progress and changes lost in a shutdown come back by themselves', async (t) => {
+  const p = await updated(t, savedBy.at(-1)[1])
+  await p.evaluate(() => writeCopy())
+  await p.evaluate(() => { localStorage.setItem('path', '{"version":3,"les'); localStorage.setItem('sessions', 'x') })
+  await p.reload()
+  let now = await inside(p)
+  assert.deepEqual([now.sessions, now.active, now.open], [29, 24, false])
+  await p.evaluate(() => {
+    const before = { ...localStorage }
+    storePath({ minutes: 20 })
+    writeCopy()
+    for (const [k, v] of Object.entries(before)) localStorage.setItem(k, v)
+  })
+  await p.reload()
+  assert.equal(await p.evaluate(() => pathChoice.minutes), 20)
+  await p.evaluate(() => localStorage.clear())
+  await p.reload()
+  now = await inside(p)
+  assert.deepEqual([now.sessions, now.active, now.open], [29, 24, false])
+  await p.evaluate(() => { $('reset').click(); $('confirmReset').click() })
+  await p.reload()
+  assert.deepEqual(await p.evaluate(() => [historyLog.length, pathChoice.active.length, $('discovery').open]), [0, 0, true])
+})
+test('a record this version cannot show is written back untouched', async (t) => {
+  const saved = savedBy.at(-1)[1], odd = { id: 99, time: 5, length: 60, from: 'a later version' }
+  const p = await updated(t, { ...saved, sessions: JSON.stringify([...JSON.parse(saved.sessions), odd]) })
+  await p.evaluate(() => saveHistory())
+  assert.deepEqual(await p.evaluate(() => [historyLog.length, JSON.parse(localStorage.sessions).at(-1)]), [29, odd])
+})
+const open4 = { character: 'giant', version: 3, paced: true, minutes: 5, lessons: [ago(1)], active: [ago(1)], advanced: [ago(1)] }
+test('swiping the app away keeps the minutes once, as interrupted, and most of a lesson still counts', async (t) => {
+  for (const [seconds, lessons] of [[150, 1], [250, 2]]) {
+    const p = await updated(t, { path: JSON.stringify(open4) })
+    await p.evaluate((seconds) => {
+      for (const d of document.querySelectorAll('dialog[open]')) d.close()
+      $('planDay').click()
+      window.frame(1000)
+      Android.keepRescue('clockless', '')
+      window.files.clock = seconds * 1000 + ' ' + Date.now()
+      sessionStorage.files = JSON.stringify(window.files)
+    }, seconds)
+    assert.equal(await p.evaluate(() => localStorage.sessions), undefined)
+    for (let launch = 0; launch < 2; launch++) {
+      await p.reload()
+      const [log, done, left] = await p.evaluate(() => [JSON.parse(localStorage.sessions), pathChoice, [localStorage.open, window.files.open]])
+      assert.deepEqual([log.length, log[0].length, log[0].ended, log[0].day, done.lessons.length, done.active.length], [1, seconds, 'interrupted', 2, lessons, 2])
+      assert.ok(log[0].cycles > 3 && log[0].breaths >= log[0].cycles)
+      assert.deepEqual(left, [undefined, ''])
+    }
+    await p.evaluate(() => { document.querySelector('[data-tab="practice"]').click(); updateHistory() })
+    assert.match(await p.locator('#history').textContent(), /Interrupted · \d+ cycles/)
+  }
+})
+test('a page that closes without a phone service keeps its own count, and three first breaths stay a try', async (t) => {
+  const p = await returning(t)
+  await p.evaluate(() => { start(); window.frame(33000); checkpoint() })
+  await p.reload()
+  assert.deepEqual(await p.evaluate(() => historyLog.map((r) => [r.length, r.ended, r.cycles])), [[33, 'interrupted', 4]])
+  await p.evaluate(() => { start(PranatmaFactory.characters[0]); window.frame(9000); checkpoint() })
+  await p.reload()
+  assert.equal(await p.evaluate(() => historyLog.length), 1)
+})
+test('completed, stopped and lapsed sessions are told apart, and no end is written twice', async (t) => {
+  const p = await updated(t, { path: JSON.stringify(open4) })
+  const r = await p.evaluate(() => {
+    for (const d of document.querySelectorAll('dialog[open]')) d.close()
+    const close = () => sheet.open && sheet.close()
+    start(); window.frame(plan.duration * 1000 + 10); window.frame(10); close()
+    start(); window.frame(20000); pause(); resume(); window.frame(5000); $('adjust').click(); close()
+    start(); window.frame(1000); window.phone = { state: 'none', at: 41000, why: 'lapsed' }; window.syncSession(); window.syncSession(); close()
+    return historyLog.map((r) => [Math.round(r.length), r.ended, r.cycles])
+  })
+  assert.deepEqual(r, [[41, 'interrupted', 5], [25, 'stopped', 3], [80, 'completed', 10]])
 })

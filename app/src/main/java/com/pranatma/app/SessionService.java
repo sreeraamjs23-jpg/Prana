@@ -35,6 +35,8 @@ public final class SessionService extends Service {
     private static boolean running;
     private static String state = "none";
     private static boolean away, aloud;
+    /** The practice ended because nobody was there, not because someone chose to. */
+    private static boolean lapsed;
     private static SessionService live;
     private static Runnable changed;
 
@@ -52,6 +54,7 @@ public final class SessionService extends Service {
     private PowerManager.WakeLock awake;
     private android.graphics.Bitmap art;
     private int at;
+    private long marked;
     private final BroadcastReceiver unplugged = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) { if (running && volume > 0) toggle(); }
     };
@@ -59,6 +62,7 @@ public final class SessionService extends Service {
     /** Starts, replaces, pauses or resumes. Returns false when this phone will not allow it. */
     static boolean carry(Context context, String name, Script cues, long elapsed, long total, float loudness, boolean run, boolean anyway) {
         title = name;
+        lapsed = false;
         script = cues;
         length = total;
         volume = loudness;
@@ -82,6 +86,7 @@ public final class SessionService extends Service {
     }
     static void drop(Context context) {
         if ("done".equals(state)) { state = "none"; return; } // The closing notice stays until the app is opened.
+        mark(context);
         state = "none";
         running = false;
         if (live != null) live.close();
@@ -90,7 +95,11 @@ public final class SessionService extends Service {
         long now = running ? SystemClock.elapsedRealtime() - origin : held;
         return length > 0 ? Math.min(now, length) : now;
     }
-    static String report() { return state + " " + elapsed(); }
+    static String report() { return state + " " + elapsed() + (lapsed ? " lapsed" : ""); }
+    /** Writes the time down, so that it survives even if Android closes the whole app next. */
+    private static void mark(Context context) {
+        if ("running".equals(state) || "paused".equals(state)) Kept.mark(context.getFilesDir(), elapsed(), System.currentTimeMillis());
+    }
     /** The page plays its own cues while it is on screen. */
     static void away(Context context, boolean left) {
         away = left;
@@ -165,7 +174,7 @@ public final class SessionService extends Service {
     }
 
     /** Swiping the app away closes the page that keeps History, so the session ends with it. */
-    @Override public void onTaskRemoved(Intent root) { end(); }
+    @Override public void onTaskRemoved(Intent root) { lapse(); }
 
     @Override public void onDestroy() {
         clock.removeCallbacksAndMessages(null);
@@ -184,6 +193,7 @@ public final class SessionService extends Service {
             running = false;
             state = "paused";
             quiet();
+            mark(this);
         } else {
             origin = SystemClock.elapsedRealtime() - held;
             running = true;
@@ -192,7 +202,12 @@ public final class SessionService extends Service {
         follow();
         tell();
     }
+    private void lapse() {
+        lapsed = true;
+        end();
+    }
     private void end() {
+        mark(this);
         held = elapsed(); // The page keeps the minutes that were practised.
         state = "none";
         running = false;
@@ -217,7 +232,7 @@ public final class SessionService extends Service {
         if (!running) {
             quiet();
             awake.release();
-            clock.postDelayed(this::end, LONGEST_PAUSE);
+            clock.postDelayed(this::lapse, LONGEST_PAUSE);
             return;
         }
         long left = (length > 0 ? length : LONGEST_OPEN) - elapsed();
@@ -236,6 +251,7 @@ public final class SessionService extends Service {
             return;
         }
         long now = SystemClock.elapsedRealtime() - origin;
+        if (Math.abs(now - marked) >= 5000) { marked = now; mark(this); }
         boolean said = false;
         while (at < script.cues.size() && script.cues.get(at).at <= now) {
             Script.Cue cue = script.cues.get(at++);
@@ -255,6 +271,7 @@ public final class SessionService extends Service {
         clock.postDelayed(this::step, Math.max(1, Math.min(next - now, 5000)));
     }
     private void complete() {
+        mark(this);
         held = length;
         running = false;
         state = "done";

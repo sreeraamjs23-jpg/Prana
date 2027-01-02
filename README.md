@@ -1,6 +1,6 @@
 # Prāṇātma — Breath Studio
 
-An Android breathing guide with a visual timer, guided pranayama and 21 daily lessons, all free. Three more 21-day paths (Sleep, Focus and Calm under pressure) start free and open for life with one Google Play payment. The public website offers a [custom breathing timer](https://pranatma.com/breathing-timer/) with adjustable counts, an own-pace option and [eight practice guides](https://pranatma.com/#exercises).
+An Android breathing guide with a visual timer, guided pranayama and 21 daily lessons, all free. Prāṇātma Plus adds a personal plan, longer flows, patterns in your own history and three more 21-day paths. Each has a free part. Plus opens with a yearly plan or one payment for life, through Google Play. The public website offers a [custom breathing timer](https://pranatma.com/breathing-timer/) with adjustable counts, an own-pace option and [eight practice guides](https://pranatma.com/#exercises).
 
 ## Website and Android release
 
