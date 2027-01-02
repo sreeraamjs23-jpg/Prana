@@ -3130,3 +3130,9 @@ button.tile {align-items:flex-start;background:var(--lift);box-shadow:var(--rais
 #details .primary:disabled {opacity:.55;filter:saturate(.5)}
 @media (max-height:600px) and (orientation:portrait) {.greet.drawn .ring {scale:1.06}}
 @media (max-height:500px) and (orientation:landscape) {#discovery .greet.held #who {display:block;font-size:17px}}
+
+/* The plan, flows and the offer */
+.menu:has(small) button {padding-block:10px}
+#flowSteps .panel {padding-bottom:10px}
+#flowSteps .link, #dropFlow {display:block;margin-inline:auto}
+#dropFlow {margin-top:12px}

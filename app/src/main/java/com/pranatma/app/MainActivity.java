@@ -135,8 +135,9 @@ public class MainActivity extends Activity {
 
     private Shop shop;
     private Shop counter() {
-        if (shop == null) shop = new Shop(this, (owned, price, note) -> {
-            if (w != null) w.evaluateJavascript("window.shopNews && window.shopNews(" + owned + "," + org.json.JSONObject.quote(price) + "," + org.json.JSONObject.quote(note) + ")", null);
+        if (shop == null) shop = new Shop(this, (owned, plan, price, yearPrice, note) -> {
+            if (w != null) w.evaluateJavascript("window.shopNews && window.shopNews(" + owned + "," + org.json.JSONObject.quote(price) + "," + org.json.JSONObject.quote(note)
+                + "," + org.json.JSONObject.quote(plan) + "," + org.json.JSONObject.quote(yearPrice) + ")", null);
         });
         return shop;
     }
@@ -293,6 +294,8 @@ public class MainActivity extends Activity {
             if (action != null && !"owned".equals(action)) runOnUiThread(() -> { if (!isDestroyed()) counter().act(action); });
             return getSharedPreferences("shop", MODE_PRIVATE).getBoolean("owned", false);
         }
+        /** Which way Plus was bought: "life", "year", "both" or nothing. */
+        @JavascriptInterface public String shopPlan() { return Shop.plan(getSharedPreferences("shop", MODE_PRIVATE)); }
         @JavascriptInterface public String carried() {
             return onMain("none 0", SessionService::report);
         }

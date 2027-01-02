@@ -19,7 +19,7 @@ test('Android build uses generated web assets, same CLI and CI project', () => {
 
 test('Android bridge exposes bounded pulse and routine methods and blocks external navigation', () => {
   const src = read('app/src/main/java/com/pranatma/app/MainActivity.java')
-  assert.equal(src.match(/@JavascriptInterface/g)?.length, 21)
+  assert.equal(src.match(/@JavascriptInterface/g)?.length, 22)
   assert.match(src, /void saveHistory[\s\S]*?length\(\) > 6000000/)
   assert.match(src, /private void writeHistory[\s\S]*?"content"\.equals\(target\.getScheme\(\)\)/)
   assert.match(src, /Intent.ACTION_SEND[\s\S]*Intent.EXTRA_STREAM[\s\S]*Intent.EXTRA_TEXT/)
@@ -44,17 +44,19 @@ test('Android bridge exposes bounded pulse and routine methods and blocks extern
   for (const name of ['INTERNET', 'ACCESS_NETWORK_STATE']) assert.match(manifest, new RegExp('uses-permission tools:node="remove" android:name="android.permission.' + name + '"'))
 })
 
-test('one purchase, once: Google Play keeps the record, and an unclear answer never takes the paths away', () => {
+test('a yearly plan or one payment: Google Play keeps the record, and an unclear answer never takes anything away', () => {
   const shop = read('app/src/main/java/com/pranatma/app/Shop.java')
   assert.match(shop, /LIFETIME = "lifetime_paths"/)
-  assert.doesNotMatch(shop, /ProductType\.SUBS|consumeAsync|https?:/)
+  assert.match(shop, /YEARLY = "premium_yearly", YEARLY_PLAN = "yearly"/)
+  assert.doesNotMatch(shop, /consumeAsync/)
+  assert.deepEqual(shop.match(/https?:[^"]+/g), ['https://play.google.com/store/account/subscriptions?sku='])
   assert.match(shop, /acknowledgePurchase\(/)
   assert.match(shop, /PurchaseState\.PENDING\) waiting = true/)
-  assert.match(shop, /getResponseCode\(\) != BillingResponseCode\.OK\) \{ say\("offline"\); return; \}\s*String note = settle\(purchases, true\)/)
-  assert.match(shop, /if \(mine \|\| complete\) kept\.edit\(\)\.putBoolean\("owned", mine\)/)
+  assert.match(shop, /if \(mine \|\| complete\) remember\(/)
   // Only a debuggable build may open the paths without Google Play.
   assert.match(shop, /FLAG_DEBUGGABLE\) != 0\) \{\s*if \(checking\) return;\s*if \("buy"/)
-  assert.equal(shop.match(/putBoolean\("owned"/g).length, 3)
+  assert.equal(shop.match(/putBoolean\("owned"/g).length, 1)
+  assert.equal(shop.match(/ remember\(/g).length, 5)
   const gradle = read('app/build.gradle')
   assert.match(gradle, /exclude group: 'com\.google\.android\.datatransport'/)
 })
@@ -374,40 +376,48 @@ const counter = (steps) => {
   const files = {
     'android/content/pm/ApplicationInfo.java': 'package android.content.pm; public class ApplicationInfo { public static final int FLAG_DEBUGGABLE = 2; public int flags; }',
     'android/content/Context.java': 'package android.content; public class Context { public static final int MODE_PRIVATE = 0; }',
+    'android/content/Intent.java': 'package android.content; public class Intent { public static final String ACTION_VIEW = "view"; public Intent(String a, android.net.Uri u) {} }',
+    'android/net/Uri.java': 'package android.net; public class Uri { public static Uri parse(String s) { return null; } }',
     'android/content/SharedPreferences.java': `package android.content; import java.util.*; public class SharedPreferences {
       Map<String, Boolean> m = new HashMap<>(); public boolean getBoolean(String k, boolean d) { return m.getOrDefault(k, d); }
       public SharedPreferences edit() { return this; } public SharedPreferences putBoolean(String k, boolean v) { m.put(k, v); return this; } public void apply() {} }`,
-    'android/app/Activity.java': `package android.app; public class Activity extends android.content.Context { android.content.SharedPreferences p = new android.content.SharedPreferences();
+    'android/app/Activity.java': `package android.app; public class Activity extends android.content.Context { public android.content.SharedPreferences p = new android.content.SharedPreferences();
       public android.content.SharedPreferences getSharedPreferences(String n, int m) { return p; } public android.content.pm.ApplicationInfo getApplicationInfo() { return new android.content.pm.ApplicationInfo(); }
-      public void runOnUiThread(Runnable r) { r.run(); } }`,
+      public void runOnUiThread(Runnable r) { r.run(); } public void startActivity(android.content.Intent i) {} public String getPackageName() { return "p"; } }`,
     'android/os/Looper.java': 'package android.os; public class Looper { public static Looper getMainLooper() { return null; } }',
     'android/os/Handler.java': `package android.os; public class Handler { public static java.util.ArrayDeque<Runnable> later = new java.util.ArrayDeque<>(); public Handler(Looper l) {}
       public boolean postDelayed(Runnable r, long ms) { return later.add(r); } public void removeCallbacksAndMessages(Object o) { later.clear(); } }`,
     'com/android/billingclient/api/BillingClientStateListener.java': 'package com.android.billingclient.api; public interface BillingClientStateListener { void onBillingSetupFinished(BillingResult r); void onBillingServiceDisconnected(); }',
     'com/android/billingclient/api/BillingResult.java': 'package com.android.billingclient.api; public class BillingResult { int c; public BillingResult(int c) { this.c = c; } public int getResponseCode() { return c; } }',
     'com/android/billingclient/api/Purchase.java': `package com.android.billingclient.api; import java.util.*; public class Purchase { public static class PurchaseState { public static final int PURCHASED = 1, PENDING = 2; }
-      public int state = 1; public boolean done; public List<String> getProducts() { return List.of("lifetime_paths"); } public int getPurchaseState() { return state; } public boolean isAcknowledged() { return done; } public String getPurchaseToken() { return "t"; } }`,
+      public int state = 1; public boolean done, renews = true; public String id = "lifetime_paths"; public Purchase() {} public Purchase(String id) { this.id = id; done = true; } public boolean isAutoRenewing() { return renews; } public List<String> getProducts() { return List.of(id); } public int getPurchaseState() { return state; } public boolean isAcknowledged() { return done; } public String getPurchaseToken() { return id; } }`,
     'com/android/billingclient/api/AcknowledgePurchaseParams.java': 'package com.android.billingclient.api; public class AcknowledgePurchaseParams { public static AcknowledgePurchaseParams newBuilder() { return new AcknowledgePurchaseParams(); } public AcknowledgePurchaseParams setPurchaseToken(String t) { return this; } public AcknowledgePurchaseParams build() { return this; } }',
     'com/android/billingclient/api/PendingPurchasesParams.java': 'package com.android.billingclient.api; public class PendingPurchasesParams { public static PendingPurchasesParams newBuilder() { return new PendingPurchasesParams(); } public PendingPurchasesParams enableOneTimeProducts() { return this; } public PendingPurchasesParams build() { return this; } }',
-    'com/android/billingclient/api/QueryPurchasesParams.java': 'package com.android.billingclient.api; public class QueryPurchasesParams { public static QueryPurchasesParams newBuilder() { return new QueryPurchasesParams(); } public QueryPurchasesParams setProductType(String t) { return this; } public QueryPurchasesParams build() { return this; } }',
-    'com/android/billingclient/api/QueryProductDetailsParams.java': `package com.android.billingclient.api; public class QueryProductDetailsParams { public static QueryProductDetailsParams newBuilder() { return new QueryProductDetailsParams(); } public QueryProductDetailsParams setProductList(java.util.List<Product> l) { return this; } public QueryProductDetailsParams build() { return this; }
-      public static class Product { public static Product newBuilder() { return new Product(); } public Product setProductId(String i) { return this; } public Product setProductType(String t) { return this; } public Product build() { return this; } } }`,
-    'com/android/billingclient/api/ProductDetails.java': `package com.android.billingclient.api; public class ProductDetails { public String getProductId() { return "lifetime_paths"; } public OneTimePurchaseOfferDetails getOneTimePurchaseOfferDetails() { return new OneTimePurchaseOfferDetails(); }
+    'com/android/billingclient/api/QueryPurchasesParams.java': 'package com.android.billingclient.api; public class QueryPurchasesParams { public String type; public static QueryPurchasesParams newBuilder() { return new QueryPurchasesParams(); } public QueryPurchasesParams setProductType(String t) { type = t; return this; } public QueryPurchasesParams build() { return this; } }',
+    'com/android/billingclient/api/QueryProductDetailsParams.java': `package com.android.billingclient.api; public class QueryProductDetailsParams { public String id; public static QueryProductDetailsParams newBuilder() { return new QueryProductDetailsParams(); } public QueryProductDetailsParams setProductList(java.util.List<Product> l) { id = l.get(0).id; return this; } public QueryProductDetailsParams build() { return this; }
+      public static class Product { String id; public static Product newBuilder() { return new Product(); } public Product setProductId(String i) { id = i; return this; } public Product setProductType(String t) { return this; } public Product build() { return this; } } }`,
+    'com/android/billingclient/api/ProductDetails.java': `package com.android.billingclient.api; public class ProductDetails { String id; public ProductDetails(String id) { this.id = id; } public String getProductId() { return id; } public OneTimePurchaseOfferDetails getOneTimePurchaseOfferDetails() { return id.equals("lifetime_paths") ? new OneTimePurchaseOfferDetails() : null; }
+      public java.util.List<SubscriptionOfferDetails> getSubscriptionOfferDetails() { return id.equals("lifetime_paths") ? null : java.util.List.of(new SubscriptionOfferDetails("intro", "1"), new SubscriptionOfferDetails(null, "99")); }
+      public static class SubscriptionOfferDetails { String offer, price; SubscriptionOfferDetails(String o, String p) { offer = o; price = p; } public String getOfferId() { return offer; } public String getBasePlanId() { return "yearly"; } public String getOfferToken() { return "token-" + price; } public PricingPhases getPricingPhases() { return new PricingPhases(price); } }
+      public static class PricingPhases { String price; PricingPhases(String p) { price = p; } public java.util.List<PricingPhase> getPricingPhaseList() { return java.util.List.of(new PricingPhase(price)); } }
+      public static class PricingPhase { String price; PricingPhase(String p) { price = p; } public String getFormattedPrice() { return price; } }
       public static class OneTimePurchaseOfferDetails { public String getFormattedPrice() { return "299"; } public String getOfferToken() { return null; } } }`,
-    'com/android/billingclient/api/QueryProductDetailsResult.java': 'package com.android.billingclient.api; public class QueryProductDetailsResult { public java.util.List<ProductDetails> getProductDetailsList() { return java.util.List.of(new ProductDetails()); } }',
+    'com/android/billingclient/api/QueryProductDetailsResult.java': 'package com.android.billingclient.api; public class QueryProductDetailsResult { String id; QueryProductDetailsResult(String id) { this.id = id; } public java.util.List<ProductDetails> getProductDetailsList() { return java.util.List.of(new ProductDetails(id)); } }',
     'com/android/billingclient/api/BillingFlowParams.java': `package com.android.billingclient.api; public class BillingFlowParams { public static BillingFlowParams newBuilder() { return new BillingFlowParams(); } public BillingFlowParams setProductDetailsParamsList(java.util.List<ProductDetailsParams> l) { return this; } public BillingFlowParams build() { return this; }
-      public static class ProductDetailsParams { public static Builder newBuilder() { return new Builder(); } public static class Builder { public Builder setProductDetails(ProductDetails p) { return this; } public Builder setOfferToken(String t) { return this; } public ProductDetailsParams build() { return new ProductDetailsParams(); } } } }`,
+      public static class ProductDetailsParams { public static Builder newBuilder() { return new Builder(); } public static class Builder { public Builder setProductDetails(ProductDetails p) { return this; } public Builder setOfferToken(String t) { BillingClient.offered = t; return this; } public ProductDetailsParams build() { return new ProductDetailsParams(); } } } }`,
     'com/android/billingclient/api/BillingClient.java': `package com.android.billingclient.api; import java.util.*; import java.util.function.*; public class BillingClient {
-      public static class BillingResponseCode { public static final int OK = 0, USER_CANCELED = 1, ITEM_ALREADY_OWNED = 7; } public static class ProductType { public static final String INAPP = "inapp"; }
-      public static BillingClient one = new BillingClient(); public static int connects, asks, acks, ackCode; public static List<Purchase> all = new ArrayList<>(); public static ArrayDeque<Runnable> answers = new ArrayDeque<>();
+      public static class BillingResponseCode { public static final int OK = 0, USER_CANCELED = 1, ITEM_ALREADY_OWNED = 7, FEATURE_NOT_SUPPORTED = -2; } public static class ProductType { public static final String INAPP = "inapp", SUBS = "subs"; }
+      public static BillingClient one = new BillingClient(); public static String offered; public static int connects, asks, acks, ackCode, onceCode, yearCode; public static List<Purchase> all = new ArrayList<>(); public static ArrayDeque<Runnable> answers = new ArrayDeque<>();
       public static BillingClientStateListener link; public static BiConsumer<BillingResult, List<Purchase>> bought; boolean ready;
       public static BillingClient newBuilder(android.content.Context c) { return one; } public BillingClient setListener(BiConsumer<BillingResult, List<Purchase>> l) { bought = l; return this; } public BillingClient enablePendingPurchases(PendingPurchasesParams p) { return this; } public BillingClient enableAutoServiceReconnection() { return this; } public BillingClient build() { return this; }
       public boolean isReady() { return ready; } public void endConnection() {} public void startConnection(BillingClientStateListener l) { connects++; link = l; } public static void connect() { one.ready = true; link.onBillingSetupFinished(new BillingResult(0)); }
-      public void queryPurchasesAsync(QueryPurchasesParams p, BiConsumer<BillingResult, List<Purchase>> l) { asks++; List<Purchase> now = new ArrayList<>(all); answers.add(() -> l.accept(new BillingResult(0), now)); }
-      public void queryProductDetailsAsync(QueryProductDetailsParams p, BiConsumer<BillingResult, QueryProductDetailsResult> l) { answers.add(() -> l.accept(new BillingResult(0), new QueryProductDetailsResult())); }
+      public void queryPurchasesAsync(QueryPurchasesParams p, BiConsumer<BillingResult, List<Purchase>> l) { boolean subs = p.type.equals("subs"); if (!subs) asks++; int code = subs ? yearCode : onceCode; List<Purchase> now = new ArrayList<>();
+        if (code == 0) for (Purchase one : all) if (one.id.equals("premium_yearly") == subs) now.add(one); answers.add(() -> l.accept(new BillingResult(code), now)); }
+      public void queryProductDetailsAsync(QueryProductDetailsParams p, BiConsumer<BillingResult, QueryProductDetailsResult> l) { answers.add(() -> l.accept(new BillingResult(0), new QueryProductDetailsResult(p.id))); }
       public void acknowledgePurchase(AcknowledgePurchaseParams p, Consumer<BillingResult> l) { acks++; l.accept(new BillingResult(ackCode)); } public BillingResult launchBillingFlow(android.app.Activity a, BillingFlowParams p) { return new BillingResult(0); } }`,
     'com/pranatma/app/Try.java': `package com.pranatma.app; import com.android.billingclient.api.*; import java.util.*; public class Try {
-      static List<String> said = new ArrayList<>(); static Shop shop = new Shop(new android.app.Activity(), (owned, price, note) -> said.add(owned + ":" + note));
+      static List<String> said = new ArrayList<>(); static android.app.Activity phone = new android.app.Activity(); static Shop shop = new Shop(phone, (owned, plan, price, year, note) -> { said.add(owned + ":" + note); last = plan + "|" + price + "|" + year + "|" + note; });
+      static String last = ""; static void plan(String action) { last = ""; shop.act(action); answer(); System.out.println(shop.owned() + " " + last); }
       static void answer() { while (!BillingClient.answers.isEmpty()) BillingClient.answers.poll().run(); }
       static void tell() { System.out.println(shop.owned() + " connects " + BillingClient.connects + " asks " + BillingClient.asks + " acks " + BillingClient.acks + " " + said); said.clear(); }
       public static void main(String[] a) { ${steps} } }`,
@@ -443,6 +453,39 @@ test('each visit rechecks a purchase quietly, and only after someone has looked 
     'true connects 1 asks 4 acks 3 []',
     'true connects 1 asks 6 acks 4 []',
   ])
+})
+test('a yearly plan opens Plus, ends kindly, and never overrules a lifetime purchase', () => {
+  assert.deepEqual(counter(`
+    shop.act("look"); BillingClient.connect(); answer(); System.out.println(last);
+    shop.act("year"); System.out.println(BillingClient.offered);
+    Purchase year = new Purchase("premium_yearly"); BillingClient.all.add(year); plan("check");
+    BillingClient.yearCode = 2; BillingClient.all.clear(); plan("check"); plan("restore");
+    BillingClient.yearCode = 0; plan("check"); plan("check");
+    BillingClient.all.add(year); BillingClient.all.add(new Purchase("lifetime_paths")); plan("restore");
+    year.renews = false; plan("check");
+    BillingClient.onceCode = 2; plan("check"); plan("look");
+    BillingClient.onceCode = 0; BillingClient.yearCode = -2; BillingClient.all.remove(year); plan("check"); plan("look");
+  `), [
+    '|299|99|', // The plain yearly price, never the introductory one.
+    'token-99',
+    'true year|299|99|',
+    'true ', // Google Play could not answer about subscriptions, so nothing is taken away.
+    'true year|299|99|offline',
+    'false |299|99|ended',
+    'false ',
+    'true both|299|99|',
+    'true life|299|99|',
+    'true ', // Only the yearly half answered. A lifetime purchase stays one.
+    'true life|299|99|offline',
+    'true ',
+    'true life|299|99|',
+  ])
+})
+test('a purchase made before there was a yearly plan is still for life after the update', () => {
+  assert.deepEqual(counter(`
+    phone.p.putBoolean("owned", true).putBoolean("visited", true); System.out.println(Shop.plan(phone.p));
+    BillingClient.all.add(new Purchase("lifetime_paths")); shop.act("check"); BillingClient.connect(); answer(); System.out.println(Shop.plan(phone.p) + said);
+  `), ['life', 'life[]'])
 })
 test('a check that left before a purchase finished cannot take it away again', () => {
   const [line] = counter(`
