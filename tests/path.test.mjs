@@ -61,7 +61,10 @@ test('three stages and a completed constellation, repeat preserves continuity', 
   const next = repeatPath(p, event(22).day)
   assert.deepEqual(next.lessons, [])
   assert.deepEqual(next.active, p.active)
-  assert.equal(recordDay(next, { ...event(27), day: event(20).day }).lessons.length, 0)
+  // A new round may begin on the day the last one closed, but only one lesson a day counts.
+  const begun = recordDay(next, { ...event(27), day: event(20).day })
+  assert.equal(begun.lessons.length, 1)
+  assert.equal(recordDay(begun, { ...event(29), day: event(20).day }).lessons.length, 1)
   assert.equal(recordDay(next, event(28)).lessons.length, 1)
 })
 const finished = (p, from) => {

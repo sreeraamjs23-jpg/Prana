@@ -109,6 +109,7 @@ const initialSettings = {
   tradition: 'calm',
   om: false,
   muted: false,
+  aloud: false,
   eyes: false,
   haptic: true,
   strength: 'normal',
@@ -134,7 +135,7 @@ const isAdvised = () => advised.every((key) => settings[key] === initialSettings
 const settings = { ...initialSettings }
 const playable = (c) => (settings.holdFree ? holdFree(c) : c)
 const rhythmPlan = (c) => buildPlan(playable(c))
-for (const key of ['eyes', 'muted', 'haptic', 'pan', 'sanskrit', 'reduce', 'bell', 'om', 'holdFree', 'gentle', 'hideCount', 'backup']) {
+for (const key of ['eyes', 'muted', 'aloud', 'haptic', 'pan', 'sanskrit', 'reduce', 'bell', 'om', 'holdFree', 'gentle', 'hideCount', 'backup']) {
   if (typeof stored[key] === 'boolean') settings[key] = stored[key]
 }
 for (const [key, known] of Object.entries({ bed: PranatmaFactory.sounds.beds, blend: PranatmaFactory.sounds.beds, voice: PranatmaFactory.sounds.voices, tradition: PranatmaFactory.sounds.traditions }))
@@ -254,10 +255,14 @@ const clock = (value) => {
 const technique = () => practices[config.id] || custom
 const phaseNames = ['Inhale', 'Hold', 'Exhale', 'Pause']
 const sanskrit = ['Pūraka', 'Kumbhaka', 'Rechaka', 'Bāhya']
-function announce(text) {
+function announce(text, time = 2400) {
+  // In the player the words sit above the controls, never behind them.
+  const controls = [...document.querySelectorAll('#sanctuary .lower button')].map((b) => b.getBoundingClientRect()).filter((b) => b.height)
+  const beside = controls.every((b) => b.left > innerWidth / 2) // A phone on its side.
+  $('message').style.bottom = !controls.length ? '' : beside ? 'calc(10px + var(--safe-bottom))' : Math.round(innerHeight - Math.min(...controls.map((b) => b.top)) + 10) + 'px'
   $('message').textContent = text
   clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => ($('message').textContent = ''), 2400)
+  toastTimer = setTimeout(() => ($('message').textContent = ''), time)
 }
 function button(id, symbol, label) {
   const el = $(id)
@@ -434,13 +439,16 @@ function refreshSettings() {
   $('paced').disabled = $('holdFree').disabled = !!session
   $('quiet').checked = pathChoice.quiet
   for (const id of ['volume', 'audio', 'sound', 'pan', 'bed', 'blend', 'depth', 'voice', 'tradition', 'om', 'hearSound']) $(id).disabled = pathChoice.quiet
-  const quiet = pathChoice.quiet || settings.muted || !settings.volume
-  button('audio', quiet ? 'silent' : 'speaker', quiet ? 'Enable sound' : 'Mute sound')
-  if (pathChoice.quiet) button('audio', 'silent', 'Quiet practice enabled in Settings')
+  showSound()
   syncView()
   save('preferences', settings)
   if (plan) render()
   bed.sync()
+}
+function showSound() {
+  const on = sounding(), why = wantsSound() ? phoneQuiet() : ''
+  button('audio', on ? 'speaker' : 'silent', on ? 'Mute sound' : why === 'silent' ? 'Phone is on silent. Play sound anyway' : why ? 'Media volume is off' : 'Enable sound')
+  if (pathChoice.quiet) button('audio', 'silent', 'Quiet practice enabled in Settings')
 }
 $('quiet').onchange = () => {
   hush()
@@ -460,18 +468,28 @@ $('holdFree').onchange = () => {
   refreshSettings()
 }
 $('audio').onclick = () => {
+  const why = phoneQuiet()
+  if (why === 'zero' && wantsSound()) return announce('Media volume is off. Turn it up to hear the guide.', 5000)
   hush()
-  settings.muted = !settings.muted && settings.volume > 0
+  settings.muted = sounding()
+  // On a silent phone the speaker is the one switch for hearing practices anyway.
+  if (why === 'silent') settings.aloud = !settings.muted
   if (!settings.volume) settings.volume = 55
   silence()
   refreshSettings()
-  if (!settings.muted) cue({ kind: 0 }, 1, true)
+  if (session) tellSession()
+  if (settings.muted) return
+  if (why === 'silent') announce('Practices now play on a silent phone. Tap the speaker to stop.', 5000)
+  cue({ kind: 0 }, 1, true)
 }
 for (const [id, names, none] of [['bed', { auto: 'Suits the practice', ...sounds.beds }, 'None'], ['blend', sounds.beds, 'Nothing else'], ['voice', sounds.voices], ['tradition', sounds.traditions]])
   $(id).innerHTML = (none ? `<option value="">${none}</option>` : '') + Object.entries(names).map(([value, item]) => `<option value="${value}">${item.name || item}</option>`).join('')
 content('voiceNote', sounds.clips.some((file) => file.startsWith('voice/')) ? 'Soft words that step back as you settle' : 'No recording yet, so a short thought is shown')
 $('hearSound').onclick = () => {
+  const why = phoneQuiet()
   settings.muted = false
+  if (why === 'silent') settings.aloud = true
+  content('soundNote', why === 'zero' ? 'Media volume is off. Turn it up to hear this' : why ? 'Practices now play on a silent phone. The speaker button stops them' : 'One slow breath with these choices')
   if (!settings.volume) settings.volume = 55
   refreshSettings()
   bed.preview()
@@ -483,7 +501,10 @@ $('advise').onclick = () => {
   refreshSettings()
   $('hearSound').focus()
 }
-document.addEventListener('visibilitychange', () => bed.sync())
+document.addEventListener('visibilitychange', () => {
+  showSound()
+  bed.sync()
+})
 sheet.addEventListener('close', () => bed.quiet())
 $('soundCredits').onclick = () => {
   $('details').innerHTML = '<p>Drones, nature sounds and chimes are drawn by the app. These recordings were given to everyone by the people who made them. The spoken voice is computer-made, with ElevenLabs.</p><ul class="credits">' +
@@ -1213,9 +1234,10 @@ function end() {
   updateControls()
   render()
 }
-function finish(leaving = false) {
+// `early` keeps the minutes of a practice that was ended before its close. It never counts as the day's lesson.
+function finish(leaving = false, early = false) {
   if (!session) return
-  const quiet = leaving || session.free || session.own || plan.silent || document.hidden || away
+  const quiet = leaving || early || session.free || session.own || plan.silent || document.hidden || away
   const { trial, free, entry, receipt, eased, title, late } = session
   const done = plan
   const record = {
@@ -1236,13 +1258,14 @@ function finish(leaving = false) {
     PranatmaFactory.recordDay(pathChoice, {
       id: receipt,
       day: PranatmaFactory.localDay(),
-      source: trial ? 'trial' : entry?.day && !entry.replay ? 'lesson' : 'general',
+      source: trial ? 'trial' : entry?.day && !entry.replay && !early ? 'lesson' : 'general',
       // Skipping the last seconds of rest still completes the practice.
-      seconds: free || late ? record.length : plan.duration,
+      seconds: free || late || early ? record.length : plan.duration,
     }),
   )
   // Breaths are the counted in-breaths. At someone's own pace nobody counted, so nothing is claimed.
-  const breaths = free || session.own ? 0 : done.phases.filter((p) => p.kind === 0 && p.start >= late).length
+  const until = session.length === undefined ? Infinity : late + session.length
+  const breaths = free || session.own ? 0 : done.phases.filter((p) => p.kind === 0 && p.start >= late && p.end <= until).length
   if (breaths) record.breaths = breaths
   if (trial) record.character = trial.id
   if (free) record.free = true
@@ -1263,6 +1286,7 @@ function finish(leaving = false) {
     feeling = false
   }
   end()
+  if (early) return
   if (trial) return journey.completed(!sparked && !!pathChoice.spark)
   if (entry) return trail.finish(entry, prior, record.length)
   if (free) {
@@ -1285,14 +1309,26 @@ function finish(leaving = false) {
   trail.offerShare($('details'))
   modal('details', 'Practice complete')
 }
+// Most of a lesson is the lesson. Less than a minute is a look around, so it leaves no trace.
+const ENOUGH = 0.8, WORTH = 60
+function spent() {
+  const seconds = session.timer.sample(performance.now()) / 1000 - session.late
+  return Math.max(0, session.free ? seconds : Math.min(seconds, plan.duration - session.late))
+}
+const enough = () => !!session.entry?.day && !session.entry.replay && spent() >= plan.duration * ENOUGH
 function stopPractice() {
-  const trial = session?.trial
-  const entry = session?.entry
-  end()
+  if (!session) return
+  const { trial, entry } = session
+  const seconds = trial ? 0 : spent()
+  if (!trial && !session.free) session.length = seconds
+  if (enough()) return finish()
+  const kept = seconds >= WORTH ? seconds : 0
+  if (kept) finish(false, true)
+  else end()
   if (entry) {
     changeTab(entry.day || entry.weekly ? 'practice' : 'explore')
-    trail.settle(!!entry.day)
-  }
+    trail.settle(!!entry.day, kept)
+  } else if (kept) announce('Saved · ' + clock(Math.floor(kept)) + '. Come back whenever you like.')
   if (trial) journey.returnToCard()
 }
 $('completeFree').onclick = () => {
@@ -1323,7 +1359,10 @@ function start(trial = null, free = !pathChoice.paced, entry = null, late = 0) {
   }
   if (late) session.timer.sample(now)
   updateControls()
+  showSound()
   tick(now)
+  if (wantsSound() && !sounding() && !plan.silent)
+    announce(phoneQuiet() === 'zero' ? 'Media volume is off. Turn it up to hear the guide.' : 'Your phone is on silent. Tap the speaker to play anyway.', 7000)
 }
 function pause() {
   if (!session || session.timer.paused) return
@@ -1384,7 +1423,11 @@ function tick(now) {
       resizeGuide()
     }
   }
-  if (elapsed >= plan.duration) return finish()
+  if (elapsed >= plan.duration) {
+    // Out of sight the phone keeps the time, and it may have ended the practice earlier.
+    if (away && session.carried) return void (frameId = requestAnimationFrame(tick))
+    return finish()
+  }
   const index = position(plan, elapsed)
   const current = plan.phases[index]
   const turning = index !== session.index
@@ -1499,10 +1542,10 @@ function script() {
 }
 function tellSession() {
   if (!window.Android?.carry || syncing) return
-  if (!session) return void window.Android.carry('', '', 0, 0, 0, false)
+  if (!session) return void window.Android.carry('', '', 0, 0, 0, false, false)
   const name = (session.entry?.title || session.title || session.trial?.practice || (session.free ? 'Natural breath' : technique().name)).slice(0, 80)
   session.carried = window.Android.carry(name, script(), Math.round(session.timer.elapsed),
-    session.free ? 0 : Math.round(plan.duration * 1000), settings.muted ? 0 : Math.round(settings.volume), !session.timer.paused) === true
+    session.free ? 0 : Math.round(plan.duration * 1000), settings.muted ? 0 : Math.round(settings.volume), !session.timer.paused, settings.aloud) === true
 }
 // Catch up with whatever happened outside: time passed, a pause from the lock screen, or the end.
 window.syncSession = (shown) => {
@@ -1512,7 +1555,12 @@ window.syncSession = (shown) => {
   const now = performance.now()
   syncing = true
   try {
-    if (state === 'none') return stopPractice()
+    if (state === 'none') {
+      // Ended from outside. Only the time the phone counted is real.
+      session.timer = new PranatmaFactory.SessionClock(now - (Number(time) || 0))
+      session.timer.pause(now)
+      return stopPractice()
+    }
     if (state === 'done') return finish()
     const drift = session.timer.sample(now) - Number(time)
     const paused = state === 'paused'
@@ -1721,7 +1769,7 @@ PranatmaFactory.bindLifecycle(window, background, () => {
     if (!session.timer.paused) pause()
     else {
       $('details').innerHTML =
-        '<p>This practice is paused. Ending now will leave it out of your history.</p><button class="primary wide" id="keepPaused">Stay paused</button><button class="chip wide" id="endPaused">End practice</button>'
+        '<p>This practice is paused. ' + (session.trial || spent() < WORTH && !enough() ? 'Less than a minute isn’t added to your history.' : enough() ? 'You’ve done enough to complete today.' : 'Ending now keeps the minutes you’ve done.') + '</p><button class="primary wide" id="keepPaused">Stay paused</button><button class="chip wide" id="endPaused">End practice</button>'
       modal('details', 'End this practice?')
       $('keepPaused').onclick = () => sheet.close()
       $('endPaused').onclick = () => {
@@ -1908,6 +1956,12 @@ window.shopNews = (owned, price, note) => {
   sheet.close()
   announce('Every path is yours, for life. Thank you.')
 }
+// Steps aside without an answer. Today offers reminders again later.
+function leaveDaily() {
+  daily.close()
+  daily.textContent = ''
+  window.refreshWidget = null
+}
 function setupDaily(finish, moment = -1) {
   if (daily.open) return
   const device = window.Android
@@ -1915,9 +1969,7 @@ function setupDaily(finish, moment = -1) {
   const pinned = () => (device.routine() & 16) !== 0
   const title = (text) => '<h1 id="dailyTitle">' + text + '</h1>'
   function close() {
-    daily.close()
-    daily.textContent = ''
-    window.refreshWidget = null
+    leaveDaily()
     if (finish) {
       save('introduced', true)
       finish()
@@ -2204,7 +2256,16 @@ window.openSection = (id) => {
     announce('Resume or end this practice first.')
     return
   }
-  if (sheet.open || $('discovery').open || daily.open) return
+  // A tap outside the app is a fresh wish. It wins over a sheet left open from the last visit.
+  if ($('discovery').open) {
+    if (!pathChoice.character && !id.startsWith('begin')) return
+    journey.reset()
+  }
+  if (daily.open) leaveDaily()
+  if (sheet.open) {
+    if ($('reflection')?.value.trim()) $('saveReflection').click()
+    sheet.close()
+  }
   if (id.startsWith('begin')) return trail.beginNow(id.slice(6))
   if (id === 'minute' || id === 'lights-low') return trail.openBreak(id)
   changeTab(id === 'path' ? 'practice' : id === 'studio' ? 'sanctuary' : 'explore')

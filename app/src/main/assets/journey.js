@@ -157,8 +157,8 @@ const journey = (() => {
     $('journeyTitle').focus({ preventScroll: true })
   }
   function soundHere() {
-    $('soundHere').innerHTML = icon(audible() ? 'speaker' : 'silent')
-    $('soundHere').setAttribute('aria-label', audible() ? 'Mute sound' : 'Turn sound on')
+    $('soundHere').innerHTML = icon(sounding() ? 'speaker' : 'silent')
+    $('soundHere').setAttribute('aria-label', sounding() ? 'Mute sound' : 'Turn sound on')
   }
   function interrupt() {
     const begun = taps.length

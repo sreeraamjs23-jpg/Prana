@@ -76,8 +76,9 @@ export function recordDay(p: Progress, e: Event) {
     return p
   // Three first breaths light the Spark. Day 1 is still waiting, whole.
   const first = e.source === 'trial' && !p.spark && !p.lessons.length
+  // One lesson a day on each path. A path started today is not finished for the day.
   const advance =
-    e.source === 'lesson' && !p.advanced.includes(e.day) && p.lessons.length < 21
+    e.source === 'lesson' && !p.lessons.includes(e.day) && p.lessons.length < 21
   const counts = first || advance || e.seconds >= 60
   return restoreProgress({
     ...p,
@@ -102,7 +103,8 @@ export function choosePath(p: Progress, next: string, on: string): Progress {
 }
 export const repeatPath = (p: Progress, on: string): Progress => (p.lessons.length < 21 ? p : choosePath(p, p.path, on))
 /** Practices done so far on any path, whether or not it is the one being walked. */
-export const doneOn = (p: Progress, path: string) => (path === p.path ? p.lessons : p.kept[path] ?? []).length
+const daysOn = (p: Progress, path: string) => (path === p.path ? p.lessons : p.kept[path] ?? [])
+export const doneOn = (p: Progress, path: string) => daysOn(p, path).length
 const rounds = (p: Progress, path: string) => p.completed.filter((c) => c.path === path).length
 export const cycleOf = (p: Progress) => rounds(p, p.path) + 1
 /** How often one shield was earned. Day 0 is the cup for a whole path. */
@@ -111,7 +113,9 @@ export function earned(p: Progress, day: number, path = p.path) {
   const times = rounds(p, path) + (doneOn(p, path) >= goal ? 1 : 0)
   if (path !== 'first') return times
   // Practice days recorded before cycles were tracked still keep their shield.
-  const elsewhere = paths.reduce((n, { id }) => n + rounds(p, id) * 21 + doneOn(p, id), 0)
+  // A day shared with the first path is in `advanced` once, so it belongs to the first path here.
+  const own = daysOn(p, 'first')
+  const elsewhere = paths.reduce((n, { id }) => n + rounds(p, id) * 21 + daysOn(p, id).filter((d) => !own.includes(d)).length, 0)
   return Math.max(times, p.advanced.length - elsewhere >= goal ? 1 : 0)
 }
 export const REST_MAX = 14

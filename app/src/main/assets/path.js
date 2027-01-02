@@ -65,7 +65,7 @@ const trail = (() => {
     }
   }
   // The rhythm of this cycle, or the first one when a person has gone back to it.
-  const dayNow = () => Math.min(21, Math.max(1, pathChoice.lessons.length + (pathChoice.advanced.includes(localDay()) ? 0 : 1)))
+  const dayNow = () => Math.min(21, Math.max(1, pathChoice.lessons.length + (pathChoice.lessons.includes(localDay()) ? 0 : 1)))
   const today = (c) => cycleOf(pathChoice) === 1 ? grown(c, pathChoice.start, dayNow()) : (settings.gentle ? c : rhythmIn(c, cycleOf(pathChoice))).counts
   const lessonFor = (id, day) => lessonAt(id, day)
   const wayName = (id) => pathOf(id)?.name || 'First path'
@@ -78,8 +78,9 @@ const trail = (() => {
     return { item: describe(lookup(id)), name }
   }
   // A kind close for a session that stops early. Nothing is taken away.
-  function settle(lesson) {
-    announce(lesson ? 'Rest here. Your place is kept.' : 'Enough for now. Come back whenever you like.')
+  function settle(lesson, seconds) {
+    const kept = seconds ? 'Saved · ' + clock(Math.floor(seconds)) + '. ' : ''
+    announce(lesson ? (kept || 'Rest here. ') + 'Your place is kept.' : (kept || 'Enough for now. ') + 'Come back whenever you like.')
     if (lesson) document.querySelector('.jewel')?.classList.add('resting')
   }
   function jewel(c, n, done) {
@@ -108,7 +109,7 @@ const trail = (() => {
     const c = character(),
       n = pathChoice.lessons.length,
       date = localDay(),
-      done = pathChoice.advanced.includes(date),
+      done = pathChoice.lessons.includes(date),
       cycle = cycleOf(pathChoice),
       resting = c && restDays(pathChoice, date)
     shownDay = date

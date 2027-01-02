@@ -2,9 +2,9 @@
 
 **Ready for a device run. No physical results recorded.** Use a dedicated Android 8+ test phone with a current System WebView. Use the Play internal track if available. Earlier preview packages are separate. Only use a test profile. Record build, model, OS, WebView version, refresh rate, renderer and text scale. Leave names and serial numbers out.
 
-## Vivo Y31 5G · 2.2.0 upgrade check
+## Vivo Y31 5G · 2.2.1 upgrade check
 
-- Keep the original installation and data. Use the same distribution channel and signing identity. A Play installation should receive code 18 through the Play test track.
+- Keep the original installation and data. Use the same distribution channel and signing identity. A Play installation should receive code 19 through the Play test track.
 - Launch offline after a full stop. Check that the title opens into labelled controls or character discovery. In Studio, open Settings, return, begin, pause and resume. Check a previous reflection and the shelf. Repeat after locking and unlocking the phone.
 - A shell showing just the dial and icons is a failure. If the Android recovery panel appears after eight seconds, test the quiet minute, background the phone to stop it, then try simple mode. Expect system text, no moving canvas and a manual start. The fallback minute does not write to History.
 - Record which screen appeared and whether Settings responded. Include version code, Android and WebView versions. Avoid collecting personal history in screenshots.
@@ -25,6 +25,9 @@
 - On the welcome page, hold the light while you breathe in and let go as you breathe out. Check the voice, the tanpura and the mute button, and that holding never selects text or opens a menu.
 - Finish day 1 and check that See tomorrow asks for a time and then offers the reminder. The reminder must play one soft bowl, also after updating from a version with silent reminders, and stay silent in Do Not Disturb.
 - Open 21 days → Choose a path. Start Sleep, leave it, return to the first path and check that both places are kept. Day 4 must show the price for your country from Google Play.
+- Put the phone on silent. Begin a lesson: a message above the controls must say so. Tap the speaker and check the guide plays, also with the screen off. Turn that off, connect headphones and check it plays in them alone.
+- Finish a lesson, leave its sheet open and press Home. Tap Begin today on the widget: it must start.
+- With a slow test card, close the app before the payment clears. The paths must open at the next visit.
 - Follow "The one purchase" in LAUNCH.md with a licence tester account.
 - Listen to day 4 of Agni: "Catch the light. Ride it home."
 
@@ -59,7 +62,7 @@
 - Set Appearance to Automatic, Light and Dark. Check that the landscape fills behind the notch and gesture bar, bar icons stay readable, no control sits under a bar in either orientation, and the reflection box stays above the keyboard.
 - Start a five-minute lesson with sound and vibration, then lock the screen for the whole session. Cues must stay on time and the closing notice must appear. Repeat with another app open, with battery saver on, and with a maker's battery limits (Vivo, Xiaomi, Samsung). Use Pause, Resume and End practice from the notification, lock screen and headphones, then reopen the app and check it agrees. Leave it paused for ten minutes. Unplug headphones and take a call: both must pause it. Swipe the app away: it must end.
 - Tap Begin today and One minute on a reminder, with the app closed and open. Open one YouTube link with and without the YouTube app.
-- Pause at a turn. Try the home widget and Back twice. Check that progress stays paused and resume is deliberate. End from dim mode. An abandoned session should earn no credit.
+- Pause at a turn. Try the home widget and Back twice. Check that progress stays paused and resume is deliberate. End from dim mode. End a five-minute lesson after two minutes: History gains two minutes and the day stays open. End one after four and a half: the day is complete.
 - With TalkBack, large text and landscape, use the button equivalents for each gesture. Confirm the sheet title, source filter, colour names and selected feeling are announced. Check the square stop button stays reachable.
 
 ## 4 · Measure and decide

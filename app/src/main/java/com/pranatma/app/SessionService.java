@@ -4,6 +4,7 @@ import android.app.*;
 import android.content.*;
 import android.content.pm.ServiceInfo;
 import android.media.AudioAttributes;
+import android.media.AudioDeviceInfo;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioTrack;
@@ -33,7 +34,7 @@ public final class SessionService extends Service {
     private static long origin, held;
     private static boolean running;
     private static String state = "none";
-    private static boolean away;
+    private static boolean away, aloud;
     private static SessionService live;
     private static Runnable changed;
 
@@ -56,11 +57,12 @@ public final class SessionService extends Service {
     };
 
     /** Starts, replaces, pauses or resumes. Returns false when this phone will not allow it. */
-    static boolean carry(Context context, String name, Script cues, long elapsed, long total, float loudness, boolean run) {
+    static boolean carry(Context context, String name, Script cues, long elapsed, long total, float loudness, boolean run, boolean anyway) {
         title = name;
         script = cues;
         length = total;
         volume = loudness;
+        aloud = anyway;
         held = elapsed;
         origin = SystemClock.elapsedRealtime() - elapsed;
         running = run;
@@ -95,6 +97,17 @@ public final class SessionService extends Service {
         if (!left) context.getSystemService(NotificationManager.class).cancel(DONE);
         if (live != null && !left) live.quiet();
         if (live != null && left) live.background();
+    }
+    /** A silent phone keeps the guide quiet unless the person asked to hear it. Headphones disturb nobody. */
+    static boolean heard(AudioManager audio, boolean anyway) {
+        if (anyway || audio.getRingerMode() == AudioManager.RINGER_MODE_NORMAL) return true;
+        for (AudioDeviceInfo out : audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) switch (out.getType()) {
+            case AudioDeviceInfo.TYPE_WIRED_HEADSET: case AudioDeviceInfo.TYPE_WIRED_HEADPHONES: case AudioDeviceInfo.TYPE_USB_HEADSET:
+            case AudioDeviceInfo.TYPE_BLUETOOTH_A2DP: case AudioDeviceInfo.TYPE_HEARING_AID: case AudioDeviceInfo.TYPE_BLE_HEADSET:
+                return true;
+            default:
+        }
+        return false;
     }
     static void listen(Runnable listener) { changed = listener; }
 
@@ -180,6 +193,7 @@ public final class SessionService extends Service {
         tell();
     }
     private void end() {
+        held = elapsed(); // The page keeps the minutes that were practised.
         state = "none";
         running = false;
         tell();
@@ -270,7 +284,7 @@ public final class SessionService extends Service {
             return;
         }
         AudioManager audio = getSystemService(AudioManager.class);
-        if (volume <= 0 || audio == null || audio.getRingerMode() != AudioManager.RINGER_MODE_NORMAL) return;
+        if (volume <= 0 || audio == null || !heard(audio, aloud)) return;
         if (cue.kind == 'v') {
             sound.post(() -> recording(cue));
             return;
@@ -341,7 +355,7 @@ public final class SessionService extends Service {
         Script mine = script;
         if (!running || mine == null || mine.bed.length == 0 || volume <= 0 || bed != null) return;
         AudioManager audio = getSystemService(AudioManager.class);
-        boolean play = away && audio != null && audio.getRingerMode() == AudioManager.RINGER_MODE_NORMAL;
+        boolean play = away && audio != null && heard(audio, aloud);
         float level = volume * mine.bedLevel;
         // The place is marked at once, so that a second call cannot start a second player.
         Bed.Breath next = play ? new Bed.Breath(mine.opening(elapsed())) : null;

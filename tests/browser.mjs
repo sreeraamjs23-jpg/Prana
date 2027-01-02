@@ -790,6 +790,7 @@ test('discovery honours dawn and reduced motion, restores keyboard access and ne
   assert.match(state[0], /dawn.webp/)
   assert.deepEqual(state.slice(1), ['none', null])
 })
+const ago = (n) => new Date(Date.now() - n * 864e5).toLocaleDateString('en-CA')
 async function returning(t, progress = {}, phone, hash) {
   const p = await open(t, { fresh: true })
   await p.evaluate((saved) => localStorage.setItem('path', JSON.stringify(saved)), {
@@ -1616,9 +1617,9 @@ const handset = () => {
   const host = (window.phone = { calls: [], state: 'none', at: 0, buzz: [] })
   window.Android = {
     pulse: (name) => host.buzz.push(name),
-    soundAllowed: () => true,
-    carry: (title, cues, elapsed, length, volume, running) => {
-      host.calls.push({ title, cues, elapsed, length, volume, running })
+    soundBlock: () => host.quiet || '',
+    carry: (title, cues, elapsed, length, volume, running, aloud) => {
+      host.calls.push({ title, cues, elapsed, length, volume, running, aloud })
       host.state = !cues ? 'none' : running ? 'running' : 'paused'
       host.at = elapsed
       return true
@@ -1663,7 +1664,7 @@ test('a session goes on while the app is out of sight and follows the controls o
   assert.match(r[2][1], /3:59 left/)
   assert.deepEqual(r.slice(3), [['Resume', 'Paused'], [true, true], ['Practice complete', 2]])
 })
-test('End practice in the notification closes the session without saving it', async (t) => {
+test('End practice in the notification closes a session that has barely begun without saving it', async (t) => {
   const p = await returning(t, undefined, handset)
   const r = await p.evaluate(() => {
     window.openSection('begin-minute')
@@ -3291,7 +3292,6 @@ test('very large letters never push sound or settings off a small screen', async
   assert.deepEqual(r, [[false, true, true], [true, true, true]])
 })
 test('the host greets a return, an empty shelf, a finished practice and the cup, and never joins the breath', async (t) => {
-  const ago = (n) => new Date(Date.now() - n * 864e5).toLocaleDateString('en-CA')
   const lines = (p) => p.evaluate(() => [...document.querySelectorAll('.host')].filter((el) => el.offsetParent).map((el) => el.textContent))
   const back = await returning(t, { version: 3, active: [ago(4)], lessons: [ago(4)], advanced: [ago(4)] })
   assert.deepEqual(await lines(back), ['Welcome back. One quiet breath is enough.'])
@@ -3428,4 +3428,103 @@ test('the other paths are mentioned once, after the first week, and tomorrow is 
       assert.equal(await p.evaluate(() => JSON.parse(localStorage.path).anchor), 'tea')
     }
   }
+})
+
+test('a path started today can be practised today, and the finished one keeps its day', async (t) => {
+  const today = ago(0)
+  const p = await returning(t, { character: 'giant', version: 3, paced: true, lessons: [today], active: [today], advanced: [today] })
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    el('showMap').click()
+    el('allPaths').click()
+    document.querySelector('[data-way="sleep"]').click()
+    el('walk').click()
+    const before = el('today').textContent
+    el('planOptions').click()
+    el('minute1').click()
+    el('beginPlan').click()
+    window.frame(61000)
+    const path = JSON.parse(localStorage.path)
+    return [before, el('details').textContent, path.lessons, path.kept.first]
+  })
+  assert.match(r[0], /Day 1 of 21/)
+  assert.doesNotMatch(r[0], /complete|Practise again/)
+  assert.match(r[1], /Day 1 complete/)
+  assert.deepEqual(r.slice(2), [[today], [today]])
+})
+test('a silent phone says so, and one tap on the speaker plays the guide anyway', async (t) => {
+  const p = await returning(t, undefined, handset)
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id), out = []
+    window.phone.quiet = 'silent'
+    el('planDay').click()
+    out.push(el('message').textContent, el('audio').getAttribute('aria-label'), audible(), window.phone.calls.at(-1).aloud)
+    el('audio').click()
+    out.push(el('audio').getAttribute('aria-label'), audible(), window.phone.calls.at(-1).aloud, JSON.parse(localStorage.preferences).aloud)
+    // The choice covers practices. The opening chime and taps still respect a silent phone.
+    el('adjust').click()
+    out.push(audible())
+    el('audio').click()
+    out.push(settings.aloud, settings.muted)
+    window.phone.quiet = 'zero'
+    settings.muted = false
+    el('planDay').click()
+    out.push(el('message').textContent)
+    return out
+  })
+  assert.deepEqual(r, ['Your phone is on silent. Tap the speaker to play anyway.', 'Phone is on silent. Play sound anyway', false, false,
+    'Mute sound', true, true, true, false, false, true, 'Media volume is off. Turn it up to hear the guide.'])
+})
+test('Begin today starts over a sheet left open, and keeps a reflection being written', async (t) => {
+  const p = await returning(t, undefined, handset)
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    window.openSection('begin-minute')
+    window.frame(61000)
+    const left = el('sheetTitle').textContent
+    el('reflection').value = 'Quieter now'
+    window.openSection('begin-today')
+    return [left, sheet.open, session?.entry?.title, JSON.parse(localStorage.sessions)[0].note]
+  })
+  assert.deepEqual(r, ['Practice complete', false, 'Find your seat', 'Quieter now'])
+})
+test('messages in the player stay clear of its controls', async (t) => {
+  const p = await returning(t)
+  for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
+    await p.setViewportSize({ width, height })
+    const r = await p.evaluate(() => {
+      if (!session) document.getElementById('planDay').click()
+      window.frame(300)
+      announce('Your phone is on silent. Tap the speaker to play anyway.')
+      for (const a of document.getElementById('message').getAnimations()) a.finish()
+      const box = (at) => document.querySelector(at).getBoundingClientRect(), m = box('#message')
+      const apart = (b) => !b.width || m.bottom <= b.top || m.top >= b.bottom || m.right <= b.left || m.left >= b.right
+      return [m.top >= 0 && m.left >= 0 && m.right <= innerWidth, ...['#toggle', '#adjust', '#night', '#audio', '#hideCount', '#letGo', '#skipStep'].map((at) => apart(box(at)))]
+    })
+    assert.ok(r.every(Boolean), width + ' ' + r)
+  }
+})
+test('ending early keeps the minutes, and most of a lesson is the lesson', async (t) => {
+  const end = async (seconds, how) => {
+    const p = await returning(t, { character: 'giant', version: 3, paced: true, minutes: 5, lessons: [ago(1)], active: [ago(1)], advanced: [ago(1)] }, handset)
+    return p.evaluate(([seconds, how]) => {
+      const el = (id) => document.getElementById(id)
+      el('planDay').click()
+      window.frame(seconds * 1000)
+      if (how === 'phone') {
+        window.pausePractice(true)
+        // The page slept for an hour. Only the phone's own count is real.
+        Object.assign(window.phone, { state: 'none', at: seconds * 1000 })
+        window.frame(3600000)
+        window.syncSession()
+      } else el('adjust').click()
+      const log = JSON.parse(localStorage.sessions || '[]'), path = JSON.parse(localStorage.path)
+      return [log.map((r) => Math.round(r.length)), path.lessons.length, path.active.length, el('message').textContent, sheet.open]
+    }, [seconds, how])
+  }
+  assert.deepEqual(await end(40), [[], 1, 1, 'Rest here. Your place is kept.', false])
+  assert.deepEqual(await end(150), [[150], 1, 2, 'Saved · 2:30. Your place is kept.', false])
+  assert.deepEqual(await end(150, 'phone'), [[150], 1, 2, 'Saved · 2:30. Your place is kept.', false])
+  const most = await end(245)
+  assert.deepEqual([most[0], most[1], most[4]], [[245], 2, true])
 })

@@ -217,10 +217,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void clearCards() {
             CardProvider.sweep(MainActivity.this, true);
         }
-        @JavascriptInterface public boolean soundAllowed() {
+        /** Why the guide would be quiet now: "zero" media volume, a "silent" phone, or nothing. */
+        @JavascriptInterface public String soundBlock() {
             android.media.AudioManager audio = getSystemService(android.media.AudioManager.class);
-            return audio != null && audio.getRingerMode() == android.media.AudioManager.RINGER_MODE_NORMAL
-                    && audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) > 0;
+            if (audio == null || audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) <= 0) return "zero";
+            return SessionService.heard(audio, false) ? "" : "silent";
         }
         @JavascriptInterface public int reminderMinute(int slot) {
             return Reminders.minute(MainActivity.this, slot);
@@ -272,7 +273,7 @@ public class MainActivity extends Activity {
             return Buzz.play(MainActivity.this, name);
         }
         /** Hands the running session to the service. An empty script means the session has ended. */
-        @JavascriptInterface public boolean carry(String title, String cues, int elapsed, int length, int volume, boolean running) {
+        @JavascriptInterface public boolean carry(String title, String cues, int elapsed, int length, int volume, boolean running, boolean aloud) {
             if (title == null || title.length() > 80 || cues == null || cues.length() > 4000000
                     || elapsed < 0 || length < 0 || volume < 0 || volume > 100) return false;
             Script script = cues.isEmpty() ? null : Script.parse(cues);
@@ -283,7 +284,7 @@ public class MainActivity extends Activity {
                     SessionService.drop(MainActivity.this);
                     return true;
                 }
-                return SessionService.carry(MainActivity.this, title, script, elapsed, length, volume / 100f, running);
+                return SessionService.carry(MainActivity.this, title, script, elapsed, length, volume / 100f, running, aloud);
             });
         }
         /** "running", "paused", "done" or "none", then the elapsed milliseconds. */
@@ -573,6 +574,8 @@ public class MainActivity extends Activity {
         super.onResume();
         foreground = true;
         SessionService.away(this, false);
+        // A slow payment may have arrived since the last visit, or a confirmation may still be owed.
+        counter().act("check");
         if (w == null) return;
         w.onResume();
         if (launchCover != null) watchStart(w);

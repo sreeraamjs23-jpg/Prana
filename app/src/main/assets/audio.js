@@ -109,6 +109,8 @@ const bed = (() => {
   return {
     recipes, wanted, chosen,
     playing: () => !!live,
+    /** A sound someone asked for outside a practice: a test in Settings or the welcome light. */
+    asked: () => !!trial || guest !== null,
     /** The first opening has sound of its own, before any session. Null lets it go. */
     host(character) {
       if (guest === character) return
