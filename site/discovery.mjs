@@ -29,12 +29,12 @@ export const timerAnswers = [
     'Prāṇātma is a free pranayama app for adults, targeting a December 2026 release on Google Play. Try a one-minute breathing exercise on the website. The Android app will include a custom timer and a 21-day path.',
   ],
   [
-    'What is the difference between My Path, Studio and Explore?',
-    'My Path gives you a lesson for the day. Studio lets you set the pace and length yourself. Explore lets you pick a short break or learn a technique without choosing a character.',
+    'What is the difference between My Path, My Rhythm and Explore?',
+    'My Path gives you a lesson for the day. My Rhythm lets you set the pace and length yourself. Explore lets you pick a short break or learn a technique without choosing a character.',
   ],
   [
     'Where do my completed sessions go?',
-    'Open My Path and choose History. Completed Studio and Explore sessions appear there alongside lessons and any feeling you chose to save. Only a first trial or a daily lesson advances your path, at most once per day.',
+    'Open My Path and choose History. Completed My Rhythm and Explore sessions appear there alongside lessons and any feeling you chose to save. Only a first trial or a daily lesson advances your path, at most once per day.',
   ],
   [
     'Why is my history missing on another device?',

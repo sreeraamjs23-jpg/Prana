@@ -1074,9 +1074,10 @@ test('pages keep today, one week, history and guide separate and support Back', 
     const click = (id) => el(id).click()
     const out = [visible('today'), visible('calendar'), visible('history'), visible('guidePage')]
     click('showMap')
-    out.push(visible('today'), visible('calendar'), document.querySelectorAll('.chapter[open]').length)
-    document.querySelectorAll('.chapter summary')[1].click()
-    out.push(document.querySelectorAll('.chapter[open]').length)
+    out.push(visible('today'), visible('calendar'), document.querySelectorAll('.week').length)
+    document.querySelector('[data-day="9"]').click()
+    out.push(el('sheetTitle').textContent === 'Try another way')
+    click('dismiss')
     window.handleBack()
     out.push(visible('today'))
     click('showHistory')
@@ -1103,8 +1104,8 @@ test('pages keep today, one week, history and guide separate and support Back', 
     false,
     false,
     true,
-    1,
-    1,
+    3,
+    true,
     true,
     true,
     false,
@@ -1186,7 +1187,7 @@ test('gestures swipe between pages, ignore cancellations, keep clicks and dismis
   assert.ok(await p.locator('#today').isVisible())
   await finger(p, '.jewel', -120, 3)
   assert.ok(await p.locator('#calendar').isVisible())
-  await finger(p, '.chapter[open] button', 110, 4)
+  await finger(p, '[data-day="4"]', 110, 4)
   assert.ok(await p.locator('#today').isVisible())
   assert.equal(await p.locator('#sheet').isVisible(), false)
   await p.locator('#allPractices').dispatchEvent('click')
@@ -1337,7 +1338,7 @@ test('revision keeps every saved session, source, rhythm and optional feeling ac
     document.getElementById('showHistory').click()
   })
   assert.equal(await p.evaluate(() => JSON.parse(localStorage.sessions).length), 122)
-  assert.match(await p.locator('#history').innerText(), /Studio.*Calmer/s)
+  assert.match(await p.locator('#history').innerText(), /My Rhythm.*Calmer/s)
   assert.match(await p.locator('#history').innerText(), /4s.*4s/)
   await p.evaluate(() => {
     while (!document.getElementById('older').hidden) document.getElementById('older').click()
@@ -2731,7 +2732,7 @@ test('a deeper lesson is chosen each time, warns first, and Hold-free mode remov
     const el = (id) => document.getElementById(id)
     const out = []
     document.querySelector('[data-tab=practice]').click()
-    out.push(el('changeDirection').textContent.includes('3 · 6'))
+    out.push(document.querySelector('.facts').textContent.includes('3 · 6'))
     el('planOptions').click()
     out.push(el('deeper').checked, el('holdNote').hidden, el('outline').textContent.includes('3s in · 6s out'))
     el('deeper').click()
@@ -2794,18 +2795,18 @@ test('a repeated path breathes a little longer, and the first rhythm stays one t
     out.push(el('details').textContent.includes('3.5 · 7'))
     el('walk').click()
     const path = JSON.parse(localStorage.path)
-    out.push(path.completed.map((c) => [c.cycle, c.character]), document.querySelector('.path-image .eyebrow').textContent)
+    out.push(path.completed.map((c) => [c.cycle, c.character]), el('changeDirection').textContent)
     el('planOptions').click()
     out.push(el('outline').textContent.includes('3.5s in · 7s out'), el('deeper').checked)
     document.querySelector('[data-pace="1"]').click()
     out.push(el('outline').textContent.includes('3s in · 6s out'))
     el('dismiss').click()
-    out.push(document.querySelector('.change .ratio').textContent)
+    out.push(document.querySelector('.facts .ratio').textContent)
     el('planOptions').click()
     out.push(document.querySelector('[data-pace="1"]').getAttribute('aria-pressed'))
     return out
   })
-  assert.deepEqual(r, [true, [[1, 'spark']], 'Cycle 2 · Day 1 of 21', true, false, true, '3 · 6', 'true'])
+  assert.deepEqual(r, [true, [[1, 'spark']], 'Cycle 2 · Day 1 of 21 · Agni', true, false, true, '3 · 6', 'true'])
 })
 test('a travel pause keeps the place, quiets reminders and ends when someone returns', async (t) => {
   const p = await returning(t, { version: 3, character: 'giant', lessons: ['2025-01-01', '2025-01-02'] })
@@ -2959,7 +2960,7 @@ test('Begin on Today starts at once, options stay beside it, and the hour offers
   const r = await p.evaluate(() => {
     const click = (id) => document.getElementById(id).click()
     const text = (id) => document.getElementById(id).textContent
-    const today = [document.querySelector('.change .ratio').textContent, text('breatheHere')]
+    const today = [document.querySelector('.facts .ratio').textContent, text('breatheHere')]
     click('planOptions')
     const paces = [...document.querySelectorAll('[data-pace]')].map((b) => b.textContent)
     document.querySelectorAll('[data-pace]')[1].click()
@@ -3531,6 +3532,55 @@ test('ending early keeps the minutes, and most of a lesson is the lesson', async
   assert.deepEqual([most[0], most[1], most[4]], [[245], 2, true])
 })
 
+test('My Path fits one screen at usual sizes, and very large text scrolls to everything', async (t) => {
+  const walked = Array.from({ length: 9 }, (_, i) => ago(10 - i))
+  for (const state of [{ lessons: [], active: [] }, { lessons: walked, active: walked }, { lessons: week, active: week, path: 'pressure' }]) {
+    const p = await returning(t, { version: 3, paced: true, advanced: state.lessons, ...state })
+    for (const [width, height] of [[320, 568], [360, 640], [360, 800], [412, 915], [800, 1280], [800, 360]]) {
+      await p.setViewportSize({ width, height })
+      const over = await p.evaluate(() => ['showToday', 'showMap'].map((id) => {
+        document.getElementById(id).click()
+        const view = document.getElementById('practice')
+        return [view.scrollHeight - view.clientHeight, view.scrollWidth - view.clientWidth]
+      }))
+      assert.deepEqual(over, [[0, 0], [0, 0]], width + 'x' + height)
+    }
+    await p.setViewportSize({ width: 360, height: 740 })
+    const reached = await p.evaluate(() => {
+      document.getElementById('showToday').click()
+      const sizes = [...document.querySelectorAll('body *')].map((el) => [el, parseFloat(getComputedStyle(el).fontSize)])
+      for (const [el, size] of sizes) el.style.fontSize = size * 2 + 'px'
+      const view = document.getElementById('practice')
+      view.scrollTop = 1e5
+      return [view.scrollTop > 0, document.getElementById('allPractices').getBoundingClientRect().bottom <= view.getBoundingClientRect().bottom + 1, view.scrollWidth <= view.clientWidth]
+    })
+    assert.deepEqual(reached, [true, true, true])
+  }
+})
+test('renaming Studio to My Rhythm keeps saved rhythms, old history, its filter and its links', async (t) => {
+  const p = await returning(t)
+  const kept = { id: -1, pattern: [4, 0, 6, 0], target: 5, mode: 'minutes', key: 'abcdefgh', name: 'Evening wind down', tag: 'Calm', pinned: true }
+  const old = { time: 1767000000000, length: 300, id: 0, source: 'Studio' }
+  await p.evaluate(([kept, old]) => {
+    localStorage.savedRhythms = JSON.stringify([kept])
+    localStorage.sessions = JSON.stringify([old])
+  }, [kept, old])
+  const before = await p.evaluate(() => [localStorage.savedRhythms, localStorage.sessions, localStorage.path])
+  await p.goto('https://pranatma.invalid/index.html?again#studio')
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    const out = [document.querySelector('nav [aria-current]').textContent.trim()]
+    document.querySelector('[data-tab=practice]').click()
+    el('showHistory').click()
+    document.querySelector('[data-source=Studio]').click()
+    out.push(document.querySelectorAll('#history .row').length, el('history').textContent.includes('My Rhythm'))
+    document.querySelector('[data-source=Explore]').click()
+    out.push(document.querySelectorAll('#history .row').length, el('favourites').textContent, [...document.body.children].some((el) => el.tagName !== 'SCRIPT' && /\bStudio\b/.test(el.textContent)))
+    return out
+  })
+  assert.deepEqual(r, ['My Rhythm', 1, true, 0, 'Evening wind down', false])
+  assert.deepEqual(await p.evaluate(() => [localStorage.savedRhythms, localStorage.sessions, localStorage.path]), before)
+})
 // The phone's own folder, kept between launches, and a clock that goes on without the page.
 const folder = (files) => {
   const all = (window.files = JSON.parse(sessionStorage.files || 'null') || files || {})

@@ -61,7 +61,7 @@ const caution =
 const custom = {
   name: 'Custom rhythm',
   label: 'Your own timing',
-  guide: 'Let each breath stay light. Return to Studio to change the length of any phase.',
+  guide: 'Let each breath stay light. Return to My Rhythm to change the length of any phase.',
 }
 
 // Inhale, hold in, exhale, hold out. Shortest and longest seconds a person can choose.

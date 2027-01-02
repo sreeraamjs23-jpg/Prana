@@ -114,7 +114,7 @@
           <svg><use href="#lotus" /></svg>My Path
         </button>
         <button data-tab="sanctuary" aria-current="page">
-          <svg><use href="#home" /></svg>Studio
+          <svg><use href="#home" /></svg>My Rhythm
         </button>
         <button data-tab="explore">
           <svg><use href="#compass" /></svg>Explore
@@ -129,7 +129,7 @@
       </div>
     </header>
     <main>
-      <section id="sanctuary" aria-label="Studio">
+      <section id="sanctuary" aria-label="My Rhythm">
         <div class="heading">
           <h1>
             <button id="picker" aria-haspopup="dialog">
@@ -206,7 +206,7 @@
           <button class="back-link" id="closeRhythm">
             <svg><use href="#arrow" /></svg> Back
           </button>
-          <h1>Rhythm Studio</h1>
+          <h1>Set your rhythm</h1>
           <button id="pickRhythm" class="preset panel" aria-haspopup="dialog"></button>
           <div id="savedStrip" class="strip" role="group" aria-label="My saved rhythms" hidden></div>
           <h2>Rhythm in seconds</h2>
@@ -252,7 +252,7 @@
           <div id="story"></div>
           <h2 id="total">All sessions</h2>
           <div id="sourceFilter" class="tray" role="group" aria-label="Filter practice history">
-            <button aria-pressed="true">All</button><button>My Path</button><button>Studio</button><button>Explore</button>
+            <button data-source="All" aria-pressed="true">All</button><button data-source="My Path">My Path</button><button data-source="Studio">My Rhythm</button><button data-source="Explore">Explore</button>
           </div>
           <div class="panel" id="history"></div>
           <button class="chip wide" id="older" hidden>Show older sessions</button>
@@ -270,7 +270,7 @@
               <summary>Kaya Kalpa</summary>
               <p>
                 Vethathiri Maharishi’s Kaya Kalpa is a teacher-led practice in the SKY tradition. Seek a
-                qualified instructor for personal guidance. This studio offers simple breathing practices
+                qualified instructor for personal guidance. This app offers simple breathing practices
                 and reflection only.
               </p>
             </details>

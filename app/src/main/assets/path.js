@@ -104,6 +104,8 @@ const trail = (() => {
       ? `You keep the rhythm you’ve grown into, ${after}. Nothing gets harder from here.`
       : `Each breath grows a little longer, from ${before} to ${after}. There are still no holds. Your first rhythm stays one tap away.`
   }
+  const weekDays = (w) => Array.from({ length: 7 }, (_, i) => i + 7 * w + 1)
+  const shieldOf = (d, n, day, done) => `<img alt="" class="${d <= n ? 'won' : d === day && !done ? 'next' : ''}" src="${d <= n ? shelf.art(d, shelf.crown(d)) : shelf.art(d, 0, true)}">`
   let shownDay, shownHour
   function home() {
     const c = character(),
@@ -133,13 +135,20 @@ const trail = (() => {
     $('showMap').hidden = !c
     selectPage($('showToday'))
     const back = resting && new Date(pathChoice.rest + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'long' })
+    const added = pathOf(pathChoice.path)
     const label = c
       ? resting
         ? 'Resting until ' + back
         : completed
-        ? 'Constellation · 21 of 21 · Weekly guide'
-        : (pathOf(pathChoice.path) ? wayName(pathChoice.path) + ' · ' : '') + (cycle > 1 ? 'Cycle ' + cycle + ' · ' : '') + (done ? 'Day ' + day + ' complete' : 'Day ' + day + ' of 21') + (cycle > 1 || pathOf(pathChoice.path) ? '' : ' · ' + stage(n))
-      : 'Prāṇātma · Breath Studio'
+        ? (added ? added.name : 'Constellation') + ' · 21 of 21'
+        : (added ? added.name + ' · ' : '') + (cycle > 1 ? 'Cycle ' + cycle + ' · ' : '') + (done ? 'Day ' + day + ' complete' : 'Day ' + day + ' of 21')
+      : 'Find my character'
+    const shown = completed ? next : entry
+    const pace = c && !completed && !resting && pathChoice.paced ? (added ? timed(entry) : today(c).join(' · ')) : ''
+    const line = resting ? 'Your path, shields and place are safe. Come back early whenever you like.'
+      : completed ? intentions[weekday] + ' A new practice tomorrow.'
+      : done ? 'You’ve practised today. Repeat it whenever you like.'
+      : c ? entry.prompt : entry.prompt.split('. ')[0] + '.'
     const hour = new Date().getHours()
     shownHour = hour
     const post = weekday === 0 && !session && sundayLetter()
@@ -149,15 +158,17 @@ const trail = (() => {
     const extra = session ? '' : window.Android?.routine && last && !read('introduced', false) ? '<button id="remind">Add a reminder</button>' : post && read('letterRead', '') !== post.key ? '<button id="letterLink">Sunday letter</button>'
       : done && last && localDay(new Date(last.time)) === date ? '<button id="shareToday">Share</button>' : ''
     const greeting = !resting && !session && returning(date) ? host('Welcome back. One quiet breath is enough.') : ''
+    // The same order as My Rhythm: title, guide, facts, then one gold button between two quiet ones.
     $('today').innerHTML = `<div class="path-front">
-   <div class="path-image"><div class="eyebrow">${label}</div>${jewel(c, n, done)}
-   <button id="changeDirection" class="change">${c ? c.name + (pathChoice.paced ? ' <b class="ratio">' + (pathOf(pathChoice.path) ? timed(entry) : today(c).join(' · ')) + '</b>' : '') : 'Find my character'} ${icon('down')}</button></div>
-   <div class="path-intro">
-    ${greeting}<h1>${completed ? next.title : entry.title}</h1>
-    ${greeting ? '' : `<p>${resting ? 'Your path, shields and place are safe. Come back early whenever you like.' : completed ? intentions[weekday] + ' A new practice tomorrow.' : done ? 'You’ve practised today. Repeat this session whenever you like.' : entry.prompt}</p>`}
-    <div class="begin-row">${session ? '<button class="primary wide" id="returnSession">Return to practice</button>' : completed ? '<button class="primary wide begin" id="continueWeek">Begin · ' + next.minutes + ' min</button>' : `<button class="primary wide begin" id="planDay">${icon('play')}${locked ? 'Continue ' + wayName(pathChoice.path) : (done ? 'Practise again' : 'Begin') + ' · ' + minutes + ' min'}</button>`}${session ? '' : `<button class="round" id="planOptions" aria-label="Change length and options">${icon('tune')}</button>`}</div>
-    <div class="path-links">${completed && !session ? '<button id="nextPath">Choose your next path</button>' : resting && !session ? '<button id="endRest">I’m back</button>' : habit ? `<button id="usual">Your ${hourName(habit.hour)} breath</button>` : `<button id="breatheHere">${hourly().name}</button>`}${c && !session ? '<button id="schedule">Time &amp; ritual</button>' : ''}${extra}</div>
-    <button id="allPractices"><span>Techniques<small>${standalone.length - 1} ways to breathe</small></span>${icon('arrow')}</button>
+   <div class="heading"><h1>${shown.title}</h1>
+    <button id="changeDirection" class="change"><span>${label}${c && !added && !resting && !completed ? ' · ' + c.name : ''}</span>${icon('down')}</button></div>
+   <div class="path-image">${jewel(c, n, done)}</div>
+   ${c ? `<button id="weekShields" aria-label="Your 21 days. ${n} of 21 complete">${weekDays(Math.floor((day - 1) / 7)).map((d) => shieldOf(d, n, day, done)).join('')}</button>` : ''}
+   <div class="path-lower">
+    ${greeting || `<p>${line}</p>`}
+    <div class="facts">${pace ? `<span>${icon('wind')}<b class="ratio">${pace}</b></span><i></i>` : ''}<span>${icon('clock')}${completed ? shown.minutes : minutes} min</span></div>
+    <div class="controls">${session ? '<button class="primary" id="returnSession">Return to practice</button>' : `${c ? `<button class="round" id="schedule" aria-label="Time and ritual" title="Time and ritual">${icon('clock')}</button>` : ''}<button class="primary begin" id="${completed ? 'continueWeek' : 'planDay'}">${icon('play')}${locked ? 'Continue path' : done && !completed ? 'Practise again' : 'Begin practice'}</button><button class="round" id="planOptions" aria-label="Change length and options" title="Change length and options">${icon('tune')}</button>`}</div>
+    <div class="path-links">${completed && !session ? '<button id="nextPath">Choose your next path</button>' : resting && !session ? '<button id="endRest">I’m back</button>' : habit ? `<button id="usual">Your ${hourName(habit.hour)} breath</button>` : `<button id="breatheHere">${hourly().name}</button>`}<button id="allPractices">Techniques</button>${extra}</div>
    </div></div>`
     if (!session) {
       const strip = document.createElement('div')
@@ -166,7 +177,7 @@ const trail = (() => {
       strip.setAttribute('role', 'group')
       strip.setAttribute('aria-label', 'Favourite rhythms')
       savedStrip(strip, savedRhythms.filter((r) => r.pinned))
-      if (!strip.hidden) $('allPractices').before(strip)
+      if (!strip.hidden) $('today').querySelector('.path-links').before(strip)
     }
     $('portraitProfile').onclick = () => $('identity').click()
     if ($('continueWeek')) $('continueWeek').onclick = () => beginUsual(next)
@@ -197,40 +208,24 @@ const trail = (() => {
     }
     if ($('returnSession')) $('returnSession').onclick = () => changeTab('sanctuary')
     if ($('schedule')) $('schedule').onclick = preferences
+    if ($('weekShields')) $('weekShields').onclick = () => selectPage($('showMap'))
     if ($('planDay')) $('planDay').onclick = () => beginUsual(entry)
     if ($('nextPath')) $('nextPath').onclick = choosePath
-    $('calendar').innerHTML = `${
-      c
-        ? `<h1>${pathOf(pathChoice.path)?.title || 'Your 21 practices'}</h1><p>${cycle > 1 ? 'Cycle ' + cycle + ' · ' : ''}${n} complete · ${pathOf(pathChoice.path) ? wayName(pathChoice.path) : c.name}</p>${[0, 1, 2]
-            .map(
-              (w) =>
-                `<details name="weeks" class="chapter" ${Math.floor((day - 1) / 7) === w ? 'open' : ''}><summary>${['Spark', 'Flame', 'Radiant'][w]} · ${pathOf(pathChoice.path) ? pathOf(pathChoice.path).weeks[w] : pathChoice.quiet && c.id === 'sentinel' && w === 1 ? 'Listen gently' : c.weeks[w]}</summary>${Array.from(
-                  { length: 7 },
-                  (_, i) => {
-                    const j = i + 7 * w + 1
-                    return `<button data-day="${j}"><span>${j}. ${lessonFor(c.id, j).title}</span>${j <= n ? '✦' : icon('arrow')}</button>`
-                  },
-                ).join('')}</details>`,
-            )
-            .join('')}`
-        : ''
-    }`
+    // All 21 days at once. A shield stands for each one, and a tap gives its name.
+    $('calendar').innerHTML = `${c ? `<h1>${added?.title || 'Your 21 practices'}</h1><p>${cycle > 1 ? 'Cycle ' + cycle + ' · ' : ''}${n} complete · ${added ? added.name : c.name}</p>${[0, 1, 2]
+      .map((w) => `<div class="week"><h2>${['Spark', 'Flame', 'Radiant'][w]}<span>${added ? added.weeks[w] : pathChoice.quiet && c.id === 'sentinel' && w === 1 ? 'Listen gently' : c.weeks[w]}</span></h2><div class="week-days">${weekDays(w)
+        .map((d) => `<button data-day="${d}" ${d === day && !done ? 'aria-current="step"' : ''} aria-label="Day ${d} · ${lessonFor(c.id, d).title}${d <= n ? ' · Complete' : ''}">${shieldOf(d, n, day, done)}<small>${d}</small></button>`)
+        .join('')}</div></div>`)
+      .join('')}` : ''}<div class="options" id="mapLinks"></div>`
     const collection = document.createElement('button')
     collection.id = 'showShelf'
-    collection.className = 'wide chip'
+    collection.className = 'chip'
     collection.textContent = 'My shelf · ' + shelf.count() + ' / 21'
     collection.onclick = shelf.show
-    $('calendar').prepend(collection)
+    $('mapLinks').append(collection)
     if (c) {
-      $('calendar').insertAdjacentHTML('beforeend', `<div class="menu"><button id="allPaths"><span>All paths<small>${paths.map((p) => p.name).join(' · ')}</small></span>${icon('arrow')}</button></div>`)
+      $('mapLinks').insertAdjacentHTML('beforeend', '<button class="chip" id="allPaths">All paths</button>')
       $('allPaths').onclick = choosePath
-    }
-    for (const chapter of $('calendar').querySelectorAll('.chapter')) {
-      chapter.ontoggle = () => {
-        if (chapter.open)
-          for (const sibling of $('calendar').querySelectorAll('.chapter[open]'))
-            if (sibling !== chapter) sibling.open = false
-      }
     }
     for (const b of $('calendar').querySelectorAll('[data-day]'))
       b.onclick = () => {
@@ -238,7 +233,7 @@ const trail = (() => {
           item = describe(lessonFor(c.id, i))
         if (i === day && !completed) return preview(item)
         $('details').innerHTML =
-          `<p>${item.prompt}</p><p class="note">Day ${i} · ${i <= n ? 'Completed' : 'Coming up'}. You can use every technique in Explore.</p><button id="fromMap" class="primary wide">Explore all practices</button>`
+          `<div class="gems" aria-hidden="true">${shieldOf(i, n, 0)}</div><p>${item.prompt}</p><p class="note">Day ${i} · ${i <= n ? 'Completed' : 'Coming up'}. You can use every technique in Explore.</p><button id="fromMap" class="primary wide">Explore all practices</button>`
         modal('details', item.title)
         $('fromMap').onclick = () => {
           sheet.close()
@@ -294,7 +289,7 @@ const trail = (() => {
     <p>${way ? 'You have walked the free days of ' + way.name + '. ' : ''}One payment opens every path, for life.</p>
     <ul class="terms"><li>${paths.map((p) => p.name).join(', ')}: ${paths.length * 21} guided days</li><li>Every path we add later</li><li>No subscription. Nothing renews.</li></ul>
     <button class="primary wide" id="buyLife"></button><p class="note" role="status" id="shopNote"></p>
-    <p class="note">Your first path, Studio, Explore, every sound and your history stay free.</p>
+    <p class="note">Your first path, My Rhythm, Explore, every sound and your history stay free.</p>
     <div class="path-links"><button id="restoreLife">Restore my purchase</button><button id="notNow">Not now</button></div>`
     modal('details', 'Every path, for life')
     $('buyLife').onclick = () => shop.act('buy')
@@ -432,7 +427,7 @@ const trail = (() => {
         b.hidden = category !== 'Saved' && category !== tag
         if (!b.hidden) shown++
       }
-      content('noSaved', category === 'Saved' && !shown ? 'Set your own counts in Rhythm, then save them here.' : '')
+      content('noSaved', category === 'Saved' && !shown ? 'Set your own counts in My Rhythm, then save them here.' : '')
     }
     for (const b of $('categories').querySelectorAll('button'))
       b.onclick = () => {
