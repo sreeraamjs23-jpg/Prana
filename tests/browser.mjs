@@ -1635,7 +1635,7 @@ test('a session goes on while the app is out of sight and follows the controls o
     el('planOptions').click()
     el('beginPlan').click()
     const first = window.phone.calls.at(-1)
-    out.push([first.title, first.length, first.running, first.cues.split('\n').slice(0, 3)])
+    out.push([first.title, first.length, first.running, first.cues.split('\n').slice(0, 4)])
     window.pausePractice(true)
     out.push(el('toggle').textContent)
     window.phone.buzz.length = 0
@@ -1658,7 +1658,8 @@ test('a session goes on while the app is out of sight and follows the controls o
   assert.deepEqual(r[0].slice(1, 3), [300000, true])
   assert.match(r[0][3][0], /^0\|d\|0\.55\/p\d/)
   assert.match(r[0][3][1], /^0\|b\|0\.7\d*,1$/)
-  assert.equal(r[0][3][2], '0|s|Settle')
+  assert.match(r[0][3][2], /^0\|w\|0\.9,1\.1;/)
+  assert.equal(r[0][3][3], '0|s|Settle')
   assert.equal(r[1], 'Pause')
   assert.deepEqual([r[2][0], r[2][2]], ['Pause', 0])
   assert.match(r[2][1], /3:59 left/)
@@ -3082,6 +3083,93 @@ test('the phone receives the background, its breathing and only recordings that 
   const swell = lines.filter(([, k]) => k === 'b').map(([at, , v]) => [Number(at), ...v.split(',').map(Number)])
   assert.ok(swell.length > 40)
   assert.deepEqual(swell.slice(2, 4), [[5000, 1, 3], [8000, 0.38, 6]])
+  // Each breath is as long as its count, and waits for the word that is spoken over it.
+  const airs = lines.filter(([, k]) => k === 'a').map(([at, , v]) => [Number(at), ...v.split(',').map(Number)])
+  assert.deepEqual(airs.slice(0, 2).map((a) => a.slice(0, 4)), [[5000, 0, 3, 0], [8000, 2, 6, 0]])
+  assert.ok(airs[0][4] > 1.5 && airs[0][4] < 3, 'hushed under the first word')
+  assert.ok(airs.some((a) => a[4] === 0), 'clear once the voice has stepped back')
+})
+test('a hold is silent for the phone, and no line outlasts its breath', async (t) => {
+  const p = await returning(t, undefined, handset)
+  const r = await p.evaluate(() => {
+    settings.voice = 'every'
+    const cuesFor = (pattern) => {
+      config = { id: -1, pattern, target: 8, mode: 'cycles' }
+      plan = rhythmPlan(config)
+      start()
+      const lines = window.phone.calls.at(-1).cues.split('\n').map((l) => l.split('|'))
+      const phases = plan.phases
+      end()
+      const late = lines.filter(([at, k, v]) => {
+        if (k !== 'v' || !v.startsWith('voice/')) return false
+        const step = phases.find((s) => s.start * 1000 <= at && s.end * 1000 > at)
+        return sounds.ends(v.split(',')[0]) > step.end - at / 1000
+      })
+      const heard = lines.filter(([at, k]) => 'tnva'.includes(k) && phases.some((s) => s.kind % 2 && s.start * 1000 === Number(at)))
+      // A bowl before a hold has faded by the time the hold begins.
+      const spill = lines.filter(([at, k, v]) => k === 't' && phases.some((s) => s.kind % 2 && s.start * 1000 > at && s.start * 1000 - at <= 4000 && Number(at) + 1000 * Number(v.split(',')[3]) > s.start * 1000 + 1 && phases[phases.indexOf(s) - 1].start * 1000 === Number(at)))
+      return [late.length, heard.length, spill.length, lines.filter(([, k]) => k === 'a').length, lines.filter(([, k, v]) => k === 'f' && /^(hold|pause)/.test(v)).length]
+    }
+    return [cuesFor([4, 4, 4, 4]), cuesFor([2, 2, 2.5, 1]), cuesFor([1, 0, 1.5, 0])]
+  })
+  assert.deepEqual(r, [[0, 0, 0, 16, 16], [0, 0, 0, 16, 16], [0, 0, 0, 16, 0]])
+})
+test('the breath is heard for exactly its count, differs in and out, and stays in step through a pause', async (t) => {
+  const p = await returning(t, undefined, () => { window.AudioContext = class {} })
+  // Draws the real sound of a session, with the frames of the page delivered along the way.
+  const r = await p.evaluate(async () => {
+    const RATE = 22050, LENGTH = 14, STEP = 0.05
+    // The test page only hides the opening scene. Gone for good, its chime cannot ring under the breath.
+    document.getElementById('arrival')?.remove()
+    const off = new OfflineAudioContext(2, RATE * LENGTH, RATE)
+    Object.defineProperty(off, 'state', { value: 'running' })
+    context = off
+    Object.assign(settings, { sound: 'Silent', depth: 0, voice: 'off', muted: false, volume: 100, bell: false })
+    config = { id: -1, pattern: [3, 2, 4, 1], target: 3, mode: 'cycles' }
+    plan = rhythmPlan(config)
+    start()
+    let wrong = null
+    for (let at = STEP; at < LENGTH; at += STEP)
+      off.suspend(at).then(() => {
+        // Two seconds of pause in the middle of the breath out.
+        const n = Math.round(at / STEP)
+        try {
+          if (n === 140 || n === 180) toggle()
+          window.frame(STEP * 1000)
+        } catch (err) { wrong ??= String(err.stack) }
+        OfflineAudioContext.prototype.resume.call(off)
+      })
+    const sound = await off.startRendering()
+    if (wrong) throw new Error(wrong)
+    const data = sound.getChannelData(0)
+    const level = [], bright = []
+    for (let i = 0; i < LENGTH * 10; i++) {
+      let sum = 0, turns = 0
+      for (let k = i * RATE / 10 | 0; k < (i + 1) * RATE / 10; k++) { sum += data[k] ** 2; turns += data[k] * data[k + 1] < 0 ? 1 : 0 }
+      level.push(Math.sqrt(sum / (RATE / 10)))
+      bright.push(turns * 5)
+    }
+    return { level, bright }
+  })
+  const between = (list, a, b) => { const part = list.slice(a * 10, b * 10); return part.reduce((n, x) => n + x, 0) / part.length }
+  const loud = between(r.level, 1, 2)
+  assert.ok(loud > 0.01, 'the breath in is heard: ' + loud)
+  assert.ok(between(r.level, 6, 7) > loud / 4, 'the breath out is heard')
+  for (const [name, from, to] of [['hold', 3.1, 4.9], ['pause', 7.3, 8.9], ['hold after the breath out', 11.1, 11.9]])
+    assert.ok(Math.max(...r.level.slice(from * 10, to * 10)) < loud / 200, name + ' is silent: ' + Math.max(...r.level.slice(from * 10, to * 10)) + ' beside ' + loud)
+  assert.ok(between(r.level, 9.2, 10.2) > loud / 20, 'resuming picks the breath up where it was')
+  assert.ok(between(r.level, 13, 14) > loud / 2, 'the next breath in comes on time')
+  assert.ok(between(r.bright, 1, 2) > between(r.bright, 6, 7) * 1.5, 'in is brighter than out: ' + between(r.bright, 1, 2) + ' / ' + between(r.bright, 6, 7))
+})
+test('someone who had chosen no cue keeps a quiet breath, and everyone else hears it', async (t) => {
+  const p = await returning(t)
+  const seen = []
+  for (const saved of [{ sound: 'Silent', volume: 30 }, { sound: 'Flute' }, { sound: 'Silent', breathSound: true }]) {
+    await p.evaluate((s) => localStorage.setItem('preferences', JSON.stringify(s)), saved)
+    await p.reload()
+    seen.push(await p.evaluate(() => [settings.sound, settings.breathSound, document.getElementById('breathSound').checked]))
+  }
+  assert.deepEqual(seen, [['Silent', false, false], ['Flute', true, true], ['Silent', true, true]])
 })
 // A phone with Android's backup file behind it. `disk` outlives a reinstall, localStorage does not.
 async function phone(t, disk, options = {}) {
