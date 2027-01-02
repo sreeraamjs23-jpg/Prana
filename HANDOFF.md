@@ -17,7 +17,7 @@
 - `keepCopy` in app.js mirrors progress to `files/backup/progress.json` (`Kept.java`), the only file Android's encrypted backup may carry. Reset writes an empty one. `app/vault.mts` locks copies with a password. No sign-in, by the founder's choice. Add new storage keys to `KEYS`.
 - See SECURITY_AUDIT, RELEASE_REVIEW and DEVICE_CHECK.
 - Founder uses a personal account. Verify eligibility, practice review and health declarations before public rollout. The published privacy page (Sites version 7) predates the new cards, export and backup: republish it before release. No Play submission performed.
-- My shelf derives 21 shields and the cup from the course ledger and saves nothing. Drawn by `app/medals.mts`.
+- My shelf derives 21 shields and the cup from the course ledger and saves nothing. See `app/medals.mts`.
 - Journey totals, the Sunday letter and card wording live in `app/stats.mts`, painting in `app/postcard.mts`. Cards take only counts and built-in names. JSON export goes through `saveHistory`.
 - `app/sounds.mts` holds the sound recipes. `audio.js` and `Bed.java` draw the same loops. Files in `assets/voice` (see docs/VOICE_SCRIPT.md) join at build. Other recordings need `sounds/LICENSES.md` and `credits`. Audio limit 4 MB.
 - After renderer loss the app discards the interrupted session, reopens in simple mode once, then offers manual retry on repeat failure.
