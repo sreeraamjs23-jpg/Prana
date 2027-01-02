@@ -6,7 +6,7 @@ def buildWeb = tasks.register("buildWeb", Exec) {
     workingDir rootProject.projectDir
     commandLine 'npm', 'run', 'build:web'
     inputs.files(rootProject.file('package-lock.json'), file('package.json'),
-                 fileTree('.') { include '*.ts', '*.mts' }, rootProject.file('tsconfig.json'))
+                 fileTree('.') { include '*.ts', '*.mts', 'build.gradle' }, rootProject.file('tsconfig.json'))
     inputs.dir('src/main/assets')
     inputs.dir(rootProject.file('packages'))
     outputs.dir('build/web')

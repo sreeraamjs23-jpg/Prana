@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { readFile, unlink, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { defineConfig, transformWithEsbuild } from 'vite'
@@ -11,8 +11,9 @@ const target = 'chrome64'
 const assets = resolve(import.meta.dirname, 'src/main/assets')
 const clips = ['voice', 'sounds', 'sounds/chants'].flatMap((folder) => !existsSync(resolve(assets, folder)) ? [] :
   readdirSync(resolve(assets, folder)).filter((file) => /^[a-z_\d]{1,32}\.opus$/.test(file)).map((file) => folder + '/' + file))
+const build = /versionCode = (\d+)/.exec(readFileSync(resolve(import.meta.dirname, 'build.gradle'), 'utf8'))![1]!
 export default defineConfig({
-  define: { __CLIPS__: JSON.stringify(clips) },
+  define: { __CLIPS__: JSON.stringify(clips), __BUILD__: build },
   publicDir: 'src/main/assets',
   plugins: [{
     name: 'offline-webview-scripts',

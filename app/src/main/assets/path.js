@@ -1002,7 +1002,7 @@ const trail = (() => {
     modal('details', 'Export my history')
     $('saveHistory').onclick = () => {
       const { lessons, active, advanced, completed } = pathChoice
-      const json = JSON.stringify({ app: 'Prāṇātma', format: 1, exported: new Date().toISOString(), sessions: historyLog, path: { character: pathChoice.character, lessons, active, advanced, completed } }, null, 2)
+      const json = JSON.stringify({ app: 'Prāṇātma', format: 1, exported: new Date().toISOString(), sessions: [...historyLog, ...setAside], path: { character: pathChoice.character, lessons, active, advanced, completed } }, null, 2)
       if (window.Android?.saveHistory) return window.Android.saveHistory(json, false)
       const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
       download(url, 'pranatma-history.json')
