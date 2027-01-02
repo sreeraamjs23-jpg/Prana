@@ -157,7 +157,7 @@ export const faq = [
   ],
   [
     'How does the 21-day journey work?',
-    'In the Android app, choose a character and a comfortable practice length. Your first trial or daily lesson moves you forward at most once a day. Missed days never erase your progress. Studio and Explore sessions appear in your history.',
+    'In the Android app, choose a character and a comfortable practice length. Your first trial or daily lesson moves you forward at most once a day. Missed days never erase your progress. My Rhythm and Explore sessions appear in your history.',
   ],
   [
     'What if I feel dizzy or short of breath?',

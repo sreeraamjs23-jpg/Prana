@@ -861,7 +861,7 @@ $('about').onclick = () => {
   $('details').innerHTML =
     '<p>' +
     (!session
-      ? 'Studio is for a rhythm you choose. Tap the title for a technique or the sliders to set your timing. Completed sessions go to My Path → Journey.</p><p>'
+      ? 'My Rhythm is for a rhythm you choose. Tap the title for a technique or the sliders to set your timing. Completed sessions go to My Path → Journey.</p><p>'
       : '') +
     practiceInstructions() +
     '</p><p>' +
@@ -1670,7 +1670,7 @@ function render() {
   content(
     'description',
     !session
-      ? 'Studio · Practise your own rhythm'
+      ? 'Breathe at your own rhythm'
       : session?.entry
         ? free
           ? 'Your own pace'
@@ -2183,6 +2183,8 @@ function feedback(container) {
   container.prepend(box, journal)
   status()
 }
+// Saved records keep the first name of My Rhythm, 'Studio', so old history, copies and exports still match.
+const placeName = (source) => (source === 'Studio' ? 'My Rhythm' : source)
 function originOf(r) {
   return ['My Path', 'Explore', 'Studio'].includes(r.source)
     ? r.source
@@ -2198,14 +2200,14 @@ function updateHistory() {
   drawHistory()
 }
 function setFilter(label) {
-  for (const b of $('sourceFilter').querySelectorAll('button')) b.setAttribute('aria-pressed', b.textContent === label)
+  for (const b of $('sourceFilter').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.source === label)
 }
 for (const b of $('sourceFilter').querySelectorAll('button')) b.onclick = () => {
-  setFilter(b.textContent)
+  setFilter(b.dataset.source)
   drawHistory()
 }
 function drawHistory(limit = 12) {
-  const filter = $('sourceFilter').querySelector('[aria-pressed=true]').textContent
+  const filter = $('sourceFilter').querySelector('[aria-pressed=true]').dataset.source
   const list = historyLog.filter((r) => filter === 'All' || originOf(r) === filter)
   content(
     'total',
@@ -2235,7 +2237,7 @@ function drawHistory(limit = 12) {
     const label = document.createElement('span')
     label.textContent = name
     for (const line of [
-      [originOf(record), ['completed', 'stopped', 'interrupted'].includes(record.ended) ? endings[record.ended] : null, Number.isInteger(record.cycles) && record.cycles > 0 ? record.cycles + (record.cycles === 1 ? ' cycle' : ' cycles') : null, feelings.includes(record.feeling) ? record.feeling : null]
+      [placeName(originOf(record)), ['completed', 'stopped', 'interrupted'].includes(record.ended) ? endings[record.ended] : null, Number.isInteger(record.cycles) && record.cycles > 0 ? record.cycles + (record.cycles === 1 ? ' cycle' : ' cycles') : null, feelings.includes(record.feeling) ? record.feeling : null]
         .filter(Boolean)
         .join(' · '),
       typeof record.rhythm === 'string' ? record.rhythm.slice(0, 60) : '',

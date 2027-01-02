@@ -485,7 +485,7 @@ info(
   <h2>How many breaths fit in a minute?</h2>
   <p>One inhale and one exhale make a cycle. At three seconds each way you get ten full cycles in a minute. With three seconds in and four out, you get eight cycles and four seconds to rest. Four seconds each way gives you seven cycles and four seconds to rest.</p>
   <h2>How do I set a custom rhythm in the upcoming Android app?</h2>
-  <ol><li>Open Studio. Tap the exercise name to choose a technique, or select Adjust rhythm to change the timing.</li>
+  <ol><li>Open My Rhythm. Tap the exercise name to choose a technique, or select Adjust rhythm to change the timing.</li>
   <li>Set the inhale and exhale in seconds. Choose the session target and check the estimated length.</li>
   <li>Tap Use this rhythm, then begin when you are ready. If counts are off, you can keep breathing naturally.</li></ol>
   ${playLink}

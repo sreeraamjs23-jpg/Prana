@@ -318,7 +318,7 @@ test('Public app, guides and plain text share canonical facts and remain crawlab
   assert.ok(!full.includes('<script') && !full.includes('localStorage'))
   for (const phrase of [
     'My Path',
-    'Studio',
+    'My Rhythm',
     'Explore',
     'Inhale left, exhale right',
     'How do I delete my data?',

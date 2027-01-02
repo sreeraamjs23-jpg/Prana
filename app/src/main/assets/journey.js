@@ -248,7 +248,7 @@ const journey = (() => {
   }
   function guide() {
     $('details').innerHTML =
-      '<h2>My Path</h2><p>One small practice a day, for 21 days. If you miss one, nothing is lost.</p><h2>Studio</h2><p>Make a rhythm of your own. Tap a name to choose a technique, or slide the counts until they feel right.</p><h2>Explore</h2><p>Take a quick break, or learn something new. Change your mind anytime.</p><p>Every completed session goes to My Path → Journey. Only daily lessons and your first trial advance the path.</p>'
+      '<h2>My Path</h2><p>One small practice a day, for 21 days. If you miss one, nothing is lost.</p><h2>My Rhythm</h2><p>Make a rhythm of your own. Tap a name to choose a technique, or slide the counts until they feel right.</p><h2>Explore</h2><p>Take a quick break, or learn something new. Change your mind anytime.</p><p>Every completed session goes to My Path → Journey. Only daily lessons and your first trial advance the path.</p>'
     modal('details', 'Find your way')
   }
   function welcomePage() {
