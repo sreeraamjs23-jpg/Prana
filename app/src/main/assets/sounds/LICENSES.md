@@ -1,6 +1,6 @@
 # Sound licences
 
-Drones, nature sounds and chimes are drawn by the app and belong to Prāṇātma. The recordings below were made by other people. Each licence badge was read on its own page on 30 December 2026.
+Breaths, drones, nature sounds and chimes are drawn by the app and belong to Prāṇātma. The tone of the breaths was measured on two computer-made reference clips (ElevenLabs, 2 January 2027), which are not in the app. The recordings below were made by other people. Each licence badge was read on its own page on 30 December 2026.
 
 | File | Title | Author | Licence | Source |
 | --- | --- | --- | --- | --- |

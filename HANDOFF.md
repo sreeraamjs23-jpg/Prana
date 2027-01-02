@@ -5,7 +5,7 @@
 - Switch APP_SHARE_URL in app/factory.ts after the Play listing is public.
 - Vibration patterns live in `Touch.java`. JavaScript can only name one, with a character and strength.
 - Appearance is Automatic by default: light from 6 am to 6 pm, dark otherwise, and never changed during a session. The page draws behind the bars and cutout. Android sends the safe area to `window.setInsets` and gets the icon colour from `setThemeChrome`.
-- `app/motion.mts` gives each character its own orb weave and movement, matched to its vibration. `app/orb.ts` composites pre-painted layers. Wave lives in `guide.js`. Check frame pacing on a mid-range phone.
+- `app/motion.mts` gives each character its own orb weave and movement, matched to its vibration. `app/orb.ts` composites painted layers; `guide.js` has Wave.
 - My Rhythm (`studio` in ids and saved data, keep them) has four phases, `savedRhythms` (50 at most, read through `readSaved`) and Step Down (`stepPlan` in rhythm.js). Techniques run 1 to 30 minutes with paired hand photos (RESEARCH.md). `dial` turns a range input into a ruler. A teacher must review instructions, pairings, counts and deeper versions.
 - `SessionService` carries a running session with the screen off: player controls, lock screen, calls pause it, swiping the app away ends it and `salvage` saves it at the next launch. On a silent phone `aloud` lets practices play. Ending early keeps a cycle or 15 seconds, a minute makes a practice day, and 80% of a lesson counts. The page sends timed cues once (`script` in app.js, parsed by `Script.java`) and catches up through `syncSession`. Play Console needs a media playback foreground service declaration with a short video.
 - Repeating the path lengthens the breath (`later`). Path data is version 3 with `completed` and `rest`. YouTube ids live in library.mts; Android opens only those links.
@@ -20,6 +20,6 @@
 - Verify the founder's personal account, practice review and health declarations before rollout. Republish the privacy page first. No Play submission performed.
 - My Path Today and 21 days fit a screen. My shelf derives shields and the cup from the course ledger and saves nothing: `app/medals.mts`.
 - Journey totals, the Sunday letter and card wording live in `app/stats.mts`, painting in `app/postcard.mts`. Cards take only counts and built-in names. JSON export goes through `saveHistory`.
-- `app/sounds.mts` holds the sound recipes. `audio.js` and `Bed.java` draw the same loops. Files in `assets/voice` (see docs/VOICE_SCRIPT.md) join at build. Other recordings need `sounds/LICENSES.md` and `credits`. Audio limit 4 MB.
+- `app/sounds.mts` holds the recipes that `audio.js`, `Bed.java` and `Air.java` (breaths) draw. `air.follow` keeps breaths on the session clock. Holds are silent. `claim` takes audio focus. `assets/voice` joins at build. Others need `sounds/LICENSES.md` and `credits`. Limit 4 MB.
 - After renderer loss the app saves the session as interrupted, reopens in simple mode once, then offers a retry.
 - CSS and scripts are embedded in the HTML because 2.1.0 stalled on a Vivo Y31 5G. Check it before rollout.

@@ -143,6 +143,7 @@ const bed = (() => {
       if (session && !session.timer.paused) return
       const finish = () => { trial = 0; bed.sync(1.2) }
       const turns = [[0, 0], [2, 4000]]
+      air.stop()
       trial = setTimeout(finish, 8600)
       this.sync()
       for (const [kind, wait] of turns) {
@@ -151,13 +152,132 @@ const bed = (() => {
           if (mine !== trial) return
           this.breathe(kind, 4)
           cue({ kind, cycle: 1 }, 4, true)
+          air.sample(kind, 4)
         }, wait + 120)
       }
     },
     quiet() {
       clearTimeout(trial)
       trial = 0
+      if (!session) air.stop()
       this.sync(0.3)
+    },
+  }
+})()
+
+/*
+ * The sound of breathing in and out. It asks the session clock where the breath is on every frame, so a
+ * pause, a resume, an easier count or a stalled phone can never leave the two apart.
+ */
+const air = (() => {
+  const AHEAD = 0.3, DRIFT = 0.12
+  let hiss, live = [], broken = null
+  /** Two seconds of noise for each ear, a little alike, so that the breath sits close and not inside the head. */
+  function noise() {
+    if (hiss?.sampleRate === context.sampleRate) return hiss
+    const length = context.sampleRate * 2
+    hiss = context.createBuffer(2, length, context.sampleRate)
+    const left = hiss.getChannelData(0), right = hiss.getChannelData(1)
+    for (let i = 0; i < length; i++) {
+      const shared = Math.random() * 2 - 1
+      left[i] = 0.8 * shared + 0.6 * (Math.random() * 2 - 1)
+      right[i] = 0.8 * shared + 0.6 * (Math.random() * 2 - 1)
+    }
+    return hiss
+  }
+  /** One breath from `at`, a moment on the audio clock that may already have passed. It always ends on time. */
+  function play(name, at, seconds, { side = 0, hush = 0 } = {}) {
+    const breath = sounds.breaths[name], end = at + seconds
+    const from = Math.max(at, context.currentTime), left = end - from
+    if (left < 0.1) return null
+    const x = (from - at) / seconds, steps = 48
+    const source = context.createBufferSource(), sum = context.createGain(), duck = context.createGain(), out = context.createGain(), panner = context.createStereoPanner()
+    source.buffer = noise()
+    source.loop = true
+    for (const [pitch, level, fade] of breath.bands) {
+      const band = context.createBiquadFilter(), gain = context.createGain()
+      band.type = 'bandpass'
+      band.Q.value = sounds.AIR_Q
+      const pitchAt = (t) => pitch * (breath.glide[0] + (breath.glide[1] - breath.glide[0]) * t)
+      band.frequency.setValueAtTime(pitchAt(x), from)
+      band.frequency.linearRampToValueAtTime(pitchAt(1), end)
+      gain.gain.value = 0
+      gain.gain.setValueCurveAtTime(Float32Array.from({ length: steps }, (_, i) =>
+        level * Math.pow(sounds.airflow(breath, x + (1 - x) * i / (steps - 1)), fade)), from, left)
+      source.connect(band).connect(gain).connect(sum)
+    }
+    // A spoken word comes first. The breath rises again once it has ended.
+    duck.gain.value = hush ? sounds.HUSHED : 1
+    if (hush) duck.gain.setTargetAtTime(1, Math.max(from, at + hush), 0.15)
+    // Joining a breath part of the way through is a short fade, never a knock.
+    out.gain.setValueAtTime(0, from)
+    out.gain.linearRampToValueAtTime(settings.volume / 100, from + 0.06)
+    panner.pan.value = side
+    sum.connect(duck).connect(out).connect(panner).connect(outlet())
+    source.start(from, Math.random() * 2)
+    source.stop(end)
+    return { out, source, end }
+  }
+  function drop(voice, seconds = 0.1) {
+    voice.out.gain.cancelScheduledValues(context.currentTime)
+    voice.out.gain.setTargetAtTime(0, context.currentTime, seconds / 3)
+    voice.source.stop(context.currentTime + seconds * 2)
+  }
+  // Asking the phone whether it is silent is slow, so a running session asks once a second.
+  let asked = -Infinity, clear = false
+  function wanted() {
+    if (!settings.breathSound || !window.AudioContext || !wantsSound() || document.hidden) return false
+    const now = performance.now()
+    if (Math.abs(now - asked) > 1000) {
+      asked = now
+      clear = audible()
+    }
+    return clear
+  }
+  return {
+    /** The breaths now sounding or about to, for tests. */
+    live: () => live,
+    stop() {
+      try { for (const voice of live) drop(voice) } catch { /* The guide never depends on this. */ }
+      live = []
+      asked = -Infinity
+    },
+    volume(level) {
+      for (const voice of live) voice.out.gain.setTargetAtTime(level, context.currentTime, 0.03)
+    },
+    /** One breath by itself, for the sample in Settings. */
+    sample(kind, seconds) {
+      if (!wanted() || !context || broken === context) return
+      try {
+        const voice = play(kind ? 'out' : 'in', context.currentTime, seconds)
+        if (voice) live = [...live.filter((v) => v.end > context.currentTime), voice]
+      } catch { broken = context }
+    },
+    /** Brings the breath in line with the session. Called on every frame, and does nothing when all is well. */
+    follow(elapsed) {
+      if (!wanted() || away || plan.silent || session.own || plan.mode === 'natural') return live.length && this.stop()
+      try {
+        context ??= new AudioContext()
+        if (broken === context) return
+        if (context.state === 'suspended') return void context.resume().catch(() => {})
+        const now = context.currentTime, zero = now - elapsed
+        // Earphones without a wire play late, so the sound sets out early by as much.
+        const early = Math.min(0.25, context.outputLatency || context.baseLatency || 0)
+        const index = position(plan, elapsed), next = plan.phases[index + 1]
+        const due = [plan.phases[index], next && next.start - early - elapsed < AHEAD ? next : null].filter((step) => step && sounds.airOf(step))
+        live = live.filter((voice) => {
+          if (voice.end <= now) return false
+          if (due.includes(voice.step) && Math.abs(voice.zero - zero) < DRIFT) return true
+          drop(voice)
+          return false
+        })
+        for (const step of due) {
+          if (live.some((voice) => voice.step === step)) continue
+          const words = spokenLine(step, plan.phases.indexOf(step))
+          const voice = play(sounds.airOf(step), zero + step.start - early, step.end - step.start, { side: lean(step), hush: words ? sounds.ends(words) : 0 })
+          if (voice) live.push({ ...voice, step, zero })
+        }
+      } catch { broken = context /* The guide and vibration never depend on this. */ }
     },
   }
 })()
