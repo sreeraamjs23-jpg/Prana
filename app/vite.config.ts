@@ -16,8 +16,9 @@ const clips = Object.fromEntries(['voice', 'sounds', 'sounds/chants'].flatMap((f
     const bytes = readFileSync(resolve(assets, folder, file))
     return [folder + '/' + file, opusSeconds(bytes)]
   })))
+const build = /versionCode = (\d+)/.exec(readFileSync(resolve(import.meta.dirname, 'build.gradle'), 'utf8'))![1]!
 export default defineConfig({
-  define: { __CLIPS__: JSON.stringify(clips) },
+  define: { __CLIPS__: JSON.stringify(clips), __BUILD__: build },
   publicDir: 'src/main/assets',
   plugins: [{
     name: 'offline-webview-scripts',

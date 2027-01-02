@@ -2,7 +2,7 @@ import { localDay } from './progress.mts'
 // Everything here is counted on the phone from sessions the person finished. Nothing is estimated.
 export type Sit = {
   id: number; time: number; length: number; source?: string; practice?: string; day?: number; character?: string
-  breaths?: number; feeling?: string
+  breaths?: number; feeling?: string; ended?: string
 }
 type Label = (r: Sit) => string
 export type Letter = NonNullable<ReturnType<typeof letter>>
@@ -29,7 +29,9 @@ const total = (rows: Sit[]) => rows.reduce((sum, r) => sum + r.length, 0)
 function daysOf(rows: Sit[], active: string[], now: Date) {
   const today = localDay(now)
   const kept = active.filter((d) => /^\d{4}-\d\d-\d\d$/.test(d) && d <= today)
-  return new Set([...rows.map((r) => localDay(new Date(r.time))), ...kept])
+  // A practice left within its first minute stays in History and never makes a practice day.
+  const counted = rows.filter((r) => r.length >= 60 || !r.ended || r.ended === 'completed')
+  return new Set([...counted.map((r) => localDay(new Date(r.time))), ...kept])
 }
 function favourite(rows: Sit[]) {
   let best = 0, hour = 0

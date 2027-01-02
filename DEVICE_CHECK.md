@@ -4,10 +4,18 @@
 
 ## Vivo Y31 5G · 2.2.1 upgrade check
 
-- Keep the original installation and data. Use the same distribution channel and signing identity. A Play installation should receive code 19 through the Play test track.
+- Keep the original installation and data. Use the same distribution channel and signing identity. A Play installation should receive the new version code through the Play test track.
 - Launch offline after a full stop. Check that the title opens into labelled controls or character discovery. In Studio, open Settings, return, begin, pause and resume. Check a previous reflection and the shelf. Repeat after locking and unlocking the phone.
 - A shell showing just the dial and icons is a failure. If the Android recovery panel appears after eight seconds, test the quiet minute, background the phone to stop it, then try simple mode. Expect system text, no moving canvas and a manual start. The fallback minute does not write to History.
 - Record which screen appeared and whether Settings responded. Include version code, Android and WebView versions. Avoid collecting personal history in screenshots.
+
+## Updating over real progress · 2.3.0
+
+- Install the version people have now. Practise a few days, earn a shield, write a reflection, save a rhythm and change the colour. Note the totals in Journey. Save a locked copy.
+- Install the new build **over** it, never after a removal. Android asks for a removal only when the signatures differ. Stop if it does.
+- Compare Journey totals, shields, path day, reflection, rhythm, colour, reminders and purchase. Nothing may be lower.
+- Begin a lesson. After two minutes swipe the app away from Recents. Reopen it: History shows the minutes once, as Interrupted. Repeat with the screen off, after Force stop, and after a restart of the phone.
+- End one practice from the notification and one in the app. Both say Ended early.
 
 ## 1 · Start fresh
 
@@ -58,6 +66,8 @@
 
 - Try Amber, Rose, Violet, Lagoon and Jade at low and normal brightness in both themes. Check contrast, no clipped glow, no count jump when changing views, and stillness with reduced motion.
 - In Settings → Sound, tap Listen with each background and cue at low volume, on the phone speaker and with earphones. The tanpura must open as you breathe in, never crackle, and carry on at the same loudness when the screen locks and unlocks. Listen for the join every 12 seconds. Try the bowl and Om.
+- Follow ten rounds with the breath sound on, by speaker, wired earphones and Bluetooth. Each breath must start and end with the orb, sound like breathing rather than wind, and differ clearly in and out. Holds have no breath, bowl or voice, while the background sinks. Lock the screen in the middle of a breath, then pause and resume from the lock screen. The sound must stay with the count.
+- Start a song or podcast, then a practice. The other app must stop and stay stopped afterwards. The opening bowl and voice must not be cut. With the screen locked, start music elsewhere: the practice must pause. With sound muted, your music must keep playing.
 - Preview all ten cues at low volume. Verify sound off and Quiet practice. Try vibration Off, Minimal, Medium and Maximum. Note whether the handset supports amplitude control. With eyes closed, check that the inhale builds, the exhale fades, a hold is a soft heartbeat and a pause is one low tick. Compare Settings → Sound → Test for two characters. Pause during a pattern and check it stops at once. Repeat on a budget phone without amplitude control.
 - Set Appearance to Automatic, Light and Dark. Check that the landscape fills behind the notch and gesture bar, bar icons stay readable, no control sits under a bar in either orientation, and the reflection box stays above the keyboard.
 - Start a five-minute lesson with sound and vibration, then lock the screen for the whole session. Cues must stay on time and the closing notice must appear. Repeat with another app open, with battery saver on, and with a maker's battery limits (Vivo, Xiaomi, Samsung). Use Pause, Resume and End practice from the notification, lock screen and headphones, then reopen the app and check it agrees. Leave it paused for ten minutes. Unplug headphones and take a call: both must pause it. Swipe the app away: it must end.
