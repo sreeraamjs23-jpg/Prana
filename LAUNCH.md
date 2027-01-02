@@ -52,7 +52,7 @@ The generated app-release.aab is unsigned. Use your own protected upload key and
 
 ### The one purchase
 
-1. Upload the signed 2.2.1 (19) bundle to internal testing first. Play Console offers products only once a build with billing is there.
+1. Upload the signed 2.3.0 (20) bundle to internal testing first. Play Console offers products only once a build with billing is there.
 2. Play Console → Monetise with Play → Products → One-time products → Create. Product ID `lifetime_paths`, exactly, because it can never be changed. Name it "Every path, for life".
 3. Set $9.99 for the United States, then set other countries by hand. Google converts currency, not buying power, so an untouched price in India costs a buyer the full dollar amount in rupees. Activate the product.
 4. A payments profile is needed before anything can be sold. On a personal account Google shows the seller's name and address.
