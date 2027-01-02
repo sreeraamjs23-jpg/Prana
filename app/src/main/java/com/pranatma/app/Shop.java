@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
+import android.os.Handler;
+import android.os.Looper;
 import com.android.billingclient.api.AcknowledgePurchaseParams;
 import com.android.billingclient.api.BillingClient;
 import com.android.billingclient.api.BillingClient.BillingResponseCode;
@@ -15,11 +17,14 @@ import com.android.billingclient.api.ProductDetails;
 import com.android.billingclient.api.Purchase;
 import com.android.billingclient.api.QueryProductDetailsParams;
 import com.android.billingclient.api.QueryPurchasesParams;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * One purchase, made once: every path, for life. Google Play takes the payment and remembers the owner.
- * The app talks only to the Play Store app on the same phone, and only after someone opens the paths.
+ * The app talks only to the Play Store app on the same phone. It first asks when someone opens the paths.
+ * From then on it checks quietly at each visit, so a slow payment or an unconfirmed purchase is never lost.
  */
 final class Shop {
     /** The product to create in Play Console. It can never be renamed there. */
@@ -33,6 +38,10 @@ final class Shop {
     private ProductDetails product;
     private String price = "";
     private boolean connecting, closed;
+    private String next = "";
+    private int answer;
+    private final Set<String> confirming = new HashSet<>();
+    private final Handler later = new Handler(Looper.getMainLooper());
 
     Shop(Activity activity, News news) {
         this.activity = activity;
@@ -42,31 +51,40 @@ final class Shop {
 
     boolean owned() { return kept.getBoolean("owned", false); }
 
-    /** Call on the main thread. "look" asks quietly, "restore" says what it found, "buy" opens Google Play's own sheet. */
+    /** Call on the main thread. "look" asks quietly, "restore" says what it found, "buy" opens Google Play's own sheet, "check" only speaks up about news. */
     void act(String action) {
-        if (closed || !List.of("look", "buy", "restore").contains(action)) return;
+        if (closed || !List.of("look", "buy", "restore", "check").contains(action)) return;
+        boolean checking = "check".equals(action);
+        if (checking && !kept.getBoolean("visited", false) && !owned()) return;
         // Google Play cannot sell to the preview build, so there the button only opens and closes the paths.
         if ((activity.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            if (checking) return;
             if ("buy".equals(action)) kept.edit().putBoolean("owned", true).apply();
             else if ("restore".equals(action)) kept.edit().putBoolean("owned", false).apply();
             price = "test build, no charge";
             say("preview");
             return;
         }
+        if (!checking && !kept.getBoolean("visited", false)) kept.edit().putBoolean("visited", true).apply();
         if (play == null) play = BillingClient.newBuilder(activity)
                 .setListener((result, purchases) -> onUi(() -> bought(result, purchases)))
                 .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
                 .enableAutoServiceReconnection()
                 .build();
         if (play.isReady()) { proceed(action); return; }
+        // A tap while Google Play is still answering waits its turn. A quiet check never replaces it.
+        if (!checking || next.isEmpty()) next = action;
         if (connecting) return;
         connecting = true;
         play.startConnection(new BillingClientStateListener() {
             @Override public void onBillingSetupFinished(BillingResult result) {
                 onUi(() -> {
                     connecting = false;
-                    if (result.getResponseCode() == BillingResponseCode.OK) proceed(action);
-                    else say("offline");
+                    String wish = next;
+                    next = "";
+                    if (wish.isEmpty()) return;
+                    if (result.getResponseCode() == BillingResponseCode.OK) proceed(wish);
+                    else if (!"check".equals(wish)) say("offline");
                 });
             }
             @Override public void onBillingServiceDisconnected() { onUi(() -> connecting = false); }
@@ -75,11 +93,18 @@ final class Shop {
 
     private void proceed(String action) {
         if ("buy".equals(action) && product != null) { buy(); return; }
+        boolean checking = "check".equals(action);
+        int asked = answer;
         play.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build(),
                 (result, purchases) -> onUi(() -> {
+                    // A purchase finished while this was on its way is newer than this answer.
+                    if (asked != answer) { if (!checking) find(""); return; }
+                    if (checking && result.getResponseCode() != BillingResponseCode.OK) return;
+                    boolean before = owned();
                     // Without a clear answer the last known one stands, so a purchase works on a plane.
                     if (result.getResponseCode() != BillingResponseCode.OK) { say("offline"); return; }
                     String note = settle(purchases, true);
+                    if (checking) { if (before != owned() || !note.isEmpty()) say(note); return; }
                     if (note.isEmpty() && !owned() && "restore".equals(action)) note = "empty";
                     find(note);
                 }));
@@ -115,6 +140,7 @@ final class Shop {
 
     private void bought(BillingResult result, List<Purchase> purchases) {
         int code = result.getResponseCode();
+        answer++;
         if (code == BillingResponseCode.OK && purchases != null) say(settle(purchases, false));
         else if (code == BillingResponseCode.ITEM_ALREADY_OWNED) proceed("restore");
         else say(code == BillingResponseCode.USER_CANCELED ? "" : "offline");
@@ -128,12 +154,18 @@ final class Shop {
             if (purchase.getPurchaseState() == Purchase.PurchaseState.PENDING) waiting = true;
             if (purchase.getPurchaseState() != Purchase.PurchaseState.PURCHASED) continue;
             mine = true;
-            // Google refunds a purchase that is not acknowledged within three days. The next look tries again.
-            if (!purchase.isAcknowledged()) play.acknowledgePurchase(
-                    AcknowledgePurchaseParams.newBuilder().setPurchaseToken(purchase.getPurchaseToken()).build(), done -> { });
+            if (!purchase.isAcknowledged() && confirming.add(purchase.getPurchaseToken())) confirm(purchase.getPurchaseToken(), 1);
         }
         if (mine || complete) kept.edit().putBoolean("owned", mine).apply();
         return waiting && !mine ? "pending" : "";
+    }
+
+    /** Google refunds a purchase that is not acknowledged within three days. Three tries now, then again at every visit. */
+    private void confirm(String token, int attempt) {
+        play.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(token).build(), result -> onUi(() -> {
+            if (result.getResponseCode() == BillingResponseCode.OK || attempt == 3) confirming.remove(token);
+            else later.postDelayed(() -> confirm(token, attempt + 1), attempt * 4000L);
+        }));
     }
 
     private void say(String note) { if (!closed) news.tell(owned(), price, note); }
@@ -142,6 +174,7 @@ final class Shop {
 
     void close() {
         closed = true;
+        later.removeCallbacksAndMessages(null);
         if (play != null) play.endConnection();
     }
 }

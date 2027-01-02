@@ -4,7 +4,7 @@
 
 ## Build evidence
 
-The Play candidate uses `com.pranatma.app`, version 2.2.0 (18), minimum API 26, target API 36. Debug uses `com.pranatma.app.preview`. This is a new package. Earlier installations and their private histories remain separate.
+The Play candidate uses `com.pranatma.app`, version 2.2.1 (19), minimum API 26, target API 36. Debug uses `com.pranatma.app.preview`. This is a new package. Earlier installations and their private histories remain separate.
 
 - The release kit contains the signed AAB, a universal device APK generated from that bundle, and separate private signing material. Never add them to this repository. Back up the upload key and its password separately. Let Google manage the app signing key. The distribution signature may differ from the sideload signature, so test from Play using a clean profile.
 - Check eligibility before the first upload. [Google’s account requirements](https://support.google.com/googleplay/android-developer/answer/13634885) require an organization account for health apps. The [health app categories](https://support.google.com/googleplay/android-developer/answer/13996367) cover wellness tracking. Confirm the right enrollment with Play support. Declare the relaxation functionality accurately.

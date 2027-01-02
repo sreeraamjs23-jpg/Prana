@@ -380,15 +380,15 @@ info(
   'Privacy policy',
   'Privacy policy',
   'Prāṇātma keeps your Android practice on your device. The website timer runs in your browser without saving your sessions.',
-  `<p>Effective 30 December 2026 · Android app and pranatma.com</p>
+  `<p>Effective 2 January 2027 · Android app and pranatma.com</p>
   <h2>What stays on your phone?</h2>
   <p>Prāṇātma works offline without an account. Your character, practice preferences, custom rhythms, sound, vibration and visual settings help the app remember your choices. The two quick questions and optional breath matching help suggest a starting practice. Individual answers and breath timings are discarded after discovery. If you match your breath, the app keeps two rounded starting counts.</p>
-  <p>History stores the practice, source, date, duration, breath count, rhythm and any feelings or reflections you enter. Completed lessons and practice dates determine your 21-day progress, weekly guidance, palettes, shields and Constellation Cup. Records have no automatic expiry. Anyone who can unlock your phone may see them.</p>
+  <p>History stores the practice, source, date, duration, breath count, rhythm and any feelings or reflections you enter. Ending a practice early keeps its minutes, from one minute up. Completed lessons and practice dates determine your 21-day progress, weekly guidance, palettes, shields and Constellation Cup. Records have no automatic expiry. Anyone who can unlock your phone may see them.</p>
   <h2>Permissions and device access</h2>
   <p>The Android app has no internet permission. It does not send us your practice or health information, access Health Connect, or request your camera, microphone, contacts or location. It uses no advertising ID, ads or analytics SDK. We do not sell personal data.</p>
   <p>Vibration provides tactile cues. Optional notifications use schedules stored on your phone. Android can restore reminders after a restart. You can turn them off in Settings. A reminder may appear on your lock screen. The home screen widget shows your character, path day, cycle, active days and today’s practice title. Neither displays your reflections or feelings.</p>
   <h2>Buying the extra paths</h2>
-  <p>Google Play handles the one optional payment and the receipt under its own terms. The app keeps only whether your Google account owns the paths. We never see your card. Google gives us an order record, as it does for every app.</p>
+  <p>Google Play handles the one optional payment and the receipt under its own terms. The app keeps only whether you have looked at the paths and whether your Google account owns them. After you first open them, it asks the Play Store app on your phone again at each visit, so a slow payment is not missed. We never see your card. Google gives us an order record, as it does for every app.</p>
   <h2>Phone backup and locked copies</h2>
   <p>On Android 9 and later, Android’s own backup can carry one copy of your progress, settings, sessions, feelings and reflections in the private backup of your Google account. The app allows this only when your phone can encrypt the backup with your screen lock. Google provides the service under its own terms and we cannot see the copy. It returns when you install the app on a phone using the same account. Turn it off in Settings → Keep my progress. The next backup is then empty.</p>
   <p>You can also save a copy locked with your own password to a place you pick. We never receive the file or the password, and cannot recover either.</p>

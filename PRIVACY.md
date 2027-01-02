@@ -1,6 +1,6 @@
 # Prāṇātma · privacy and safety
 
-This notice covers the 2.2.0 Android test build, local HTML build and public website.
+This notice covers the 2.2.1 Android test build, local HTML build and public website.
 
 ## What stays on the device
 
@@ -20,7 +20,7 @@ Optional reflections are stored with each session. Reminder times are saved loca
 
 ## Buying the paths
 
-One payment opens every path for life. Google Play handles the payment and the receipt under its own terms. The app asks the Play Store app on your phone whether your Google account owns the paths, and keeps that yes or no and nothing else. It asks only when you open the paths or the offer. Prāṇātma never sees your name, card or email in the app, and still has no internet permission. Google gives the publisher an order record, as it does for every app. Restore my purchase brings the paths back on a new phone. Erasing local data does not remove a purchase.
+One payment opens every path for life. Google Play handles the payment and the receipt under its own terms. The app asks the Play Store app on your phone whether your Google account owns the paths, and keeps that yes or no and nothing else. It first asks when you open the paths or the offer. After that it checks again whenever you open the app, so a slow payment is not missed. Prāṇātma never sees your name, card or email in the app, and still has no internet permission. Google gives the publisher an order record, as it does for every app. Restore my purchase brings the paths back on a new phone. Erasing local data does not remove a purchase.
 
 ## Breathing together
 

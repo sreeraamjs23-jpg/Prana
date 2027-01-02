@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { readFileSync, mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -53,7 +53,7 @@ test('one purchase, once: Google Play keeps the record, and an unclear answer ne
   assert.match(shop, /getResponseCode\(\) != BillingResponseCode\.OK\) \{ say\("offline"\); return; \}\s*String note = settle\(purchases, true\)/)
   assert.match(shop, /if \(mine \|\| complete\) kept\.edit\(\)\.putBoolean\("owned", mine\)/)
   // Only a debuggable build may open the paths without Google Play.
-  assert.match(shop, /FLAG_DEBUGGABLE\) != 0\) \{\s*if \("buy"/)
+  assert.match(shop, /FLAG_DEBUGGABLE\) != 0\) \{\s*if \(checking\) return;\s*if \("buy"/)
   assert.equal(shop.match(/putBoolean\("owned"/g).length, 3)
   const gradle = read('app/build.gradle')
   assert.match(gradle, /exclude group: 'com\.google\.android\.datatransport'/)
@@ -366,4 +366,88 @@ test('one breath on the widget is four seconds in, six out, has no hold and alwa
   const widget = read('app/src/main/java/com/pranatma/app/BreathWidget.java')
   assert.match(widget, /ANIMATOR_DURATION_SCALE/)
   assert.doesNotMatch(widget, /setExact|WakeLock|startActivity|Vibrat/)
+})
+
+// Enough of Android and Google Play to run the real Shop.java: answers wait in a queue, so the test decides their order.
+const counter = (steps) => {
+  const dir = mkdtempSync(join(tmpdir(), 'shop-'))
+  const files = {
+    'android/content/pm/ApplicationInfo.java': 'package android.content.pm; public class ApplicationInfo { public static final int FLAG_DEBUGGABLE = 2; public int flags; }',
+    'android/content/Context.java': 'package android.content; public class Context { public static final int MODE_PRIVATE = 0; }',
+    'android/content/SharedPreferences.java': `package android.content; import java.util.*; public class SharedPreferences {
+      Map<String, Boolean> m = new HashMap<>(); public boolean getBoolean(String k, boolean d) { return m.getOrDefault(k, d); }
+      public SharedPreferences edit() { return this; } public SharedPreferences putBoolean(String k, boolean v) { m.put(k, v); return this; } public void apply() {} }`,
+    'android/app/Activity.java': `package android.app; public class Activity extends android.content.Context { android.content.SharedPreferences p = new android.content.SharedPreferences();
+      public android.content.SharedPreferences getSharedPreferences(String n, int m) { return p; } public android.content.pm.ApplicationInfo getApplicationInfo() { return new android.content.pm.ApplicationInfo(); }
+      public void runOnUiThread(Runnable r) { r.run(); } }`,
+    'android/os/Looper.java': 'package android.os; public class Looper { public static Looper getMainLooper() { return null; } }',
+    'android/os/Handler.java': `package android.os; public class Handler { public static java.util.ArrayDeque<Runnable> later = new java.util.ArrayDeque<>(); public Handler(Looper l) {}
+      public boolean postDelayed(Runnable r, long ms) { return later.add(r); } public void removeCallbacksAndMessages(Object o) { later.clear(); } }`,
+    'com/android/billingclient/api/BillingClientStateListener.java': 'package com.android.billingclient.api; public interface BillingClientStateListener { void onBillingSetupFinished(BillingResult r); void onBillingServiceDisconnected(); }',
+    'com/android/billingclient/api/BillingResult.java': 'package com.android.billingclient.api; public class BillingResult { int c; public BillingResult(int c) { this.c = c; } public int getResponseCode() { return c; } }',
+    'com/android/billingclient/api/Purchase.java': `package com.android.billingclient.api; import java.util.*; public class Purchase { public static class PurchaseState { public static final int PURCHASED = 1, PENDING = 2; }
+      public int state = 1; public boolean done; public List<String> getProducts() { return List.of("lifetime_paths"); } public int getPurchaseState() { return state; } public boolean isAcknowledged() { return done; } public String getPurchaseToken() { return "t"; } }`,
+    'com/android/billingclient/api/AcknowledgePurchaseParams.java': 'package com.android.billingclient.api; public class AcknowledgePurchaseParams { public static AcknowledgePurchaseParams newBuilder() { return new AcknowledgePurchaseParams(); } public AcknowledgePurchaseParams setPurchaseToken(String t) { return this; } public AcknowledgePurchaseParams build() { return this; } }',
+    'com/android/billingclient/api/PendingPurchasesParams.java': 'package com.android.billingclient.api; public class PendingPurchasesParams { public static PendingPurchasesParams newBuilder() { return new PendingPurchasesParams(); } public PendingPurchasesParams enableOneTimeProducts() { return this; } public PendingPurchasesParams build() { return this; } }',
+    'com/android/billingclient/api/QueryPurchasesParams.java': 'package com.android.billingclient.api; public class QueryPurchasesParams { public static QueryPurchasesParams newBuilder() { return new QueryPurchasesParams(); } public QueryPurchasesParams setProductType(String t) { return this; } public QueryPurchasesParams build() { return this; } }',
+    'com/android/billingclient/api/QueryProductDetailsParams.java': `package com.android.billingclient.api; public class QueryProductDetailsParams { public static QueryProductDetailsParams newBuilder() { return new QueryProductDetailsParams(); } public QueryProductDetailsParams setProductList(java.util.List<Product> l) { return this; } public QueryProductDetailsParams build() { return this; }
+      public static class Product { public static Product newBuilder() { return new Product(); } public Product setProductId(String i) { return this; } public Product setProductType(String t) { return this; } public Product build() { return this; } } }`,
+    'com/android/billingclient/api/ProductDetails.java': `package com.android.billingclient.api; public class ProductDetails { public String getProductId() { return "lifetime_paths"; } public OneTimePurchaseOfferDetails getOneTimePurchaseOfferDetails() { return new OneTimePurchaseOfferDetails(); }
+      public static class OneTimePurchaseOfferDetails { public String getFormattedPrice() { return "299"; } public String getOfferToken() { return null; } } }`,
+    'com/android/billingclient/api/QueryProductDetailsResult.java': 'package com.android.billingclient.api; public class QueryProductDetailsResult { public java.util.List<ProductDetails> getProductDetailsList() { return java.util.List.of(new ProductDetails()); } }',
+    'com/android/billingclient/api/BillingFlowParams.java': `package com.android.billingclient.api; public class BillingFlowParams { public static BillingFlowParams newBuilder() { return new BillingFlowParams(); } public BillingFlowParams setProductDetailsParamsList(java.util.List<ProductDetailsParams> l) { return this; } public BillingFlowParams build() { return this; }
+      public static class ProductDetailsParams { public static Builder newBuilder() { return new Builder(); } public static class Builder { public Builder setProductDetails(ProductDetails p) { return this; } public Builder setOfferToken(String t) { return this; } public ProductDetailsParams build() { return new ProductDetailsParams(); } } } }`,
+    'com/android/billingclient/api/BillingClient.java': `package com.android.billingclient.api; import java.util.*; import java.util.function.*; public class BillingClient {
+      public static class BillingResponseCode { public static final int OK = 0, USER_CANCELED = 1, ITEM_ALREADY_OWNED = 7; } public static class ProductType { public static final String INAPP = "inapp"; }
+      public static BillingClient one = new BillingClient(); public static int connects, asks, acks, ackCode; public static List<Purchase> all = new ArrayList<>(); public static ArrayDeque<Runnable> answers = new ArrayDeque<>();
+      public static BillingClientStateListener link; public static BiConsumer<BillingResult, List<Purchase>> bought; boolean ready;
+      public static BillingClient newBuilder(android.content.Context c) { return one; } public BillingClient setListener(BiConsumer<BillingResult, List<Purchase>> l) { bought = l; return this; } public BillingClient enablePendingPurchases(PendingPurchasesParams p) { return this; } public BillingClient enableAutoServiceReconnection() { return this; } public BillingClient build() { return this; }
+      public boolean isReady() { return ready; } public void endConnection() {} public void startConnection(BillingClientStateListener l) { connects++; link = l; } public static void connect() { one.ready = true; link.onBillingSetupFinished(new BillingResult(0)); }
+      public void queryPurchasesAsync(QueryPurchasesParams p, BiConsumer<BillingResult, List<Purchase>> l) { asks++; List<Purchase> now = new ArrayList<>(all); answers.add(() -> l.accept(new BillingResult(0), now)); }
+      public void queryProductDetailsAsync(QueryProductDetailsParams p, BiConsumer<BillingResult, QueryProductDetailsResult> l) { answers.add(() -> l.accept(new BillingResult(0), new QueryProductDetailsResult())); }
+      public void acknowledgePurchase(AcknowledgePurchaseParams p, Consumer<BillingResult> l) { acks++; l.accept(new BillingResult(ackCode)); } public BillingResult launchBillingFlow(android.app.Activity a, BillingFlowParams p) { return new BillingResult(0); } }`,
+    'com/pranatma/app/Try.java': `package com.pranatma.app; import com.android.billingclient.api.*; import java.util.*; public class Try {
+      static List<String> said = new ArrayList<>(); static Shop shop = new Shop(new android.app.Activity(), (owned, price, note) -> said.add(owned + ":" + note));
+      static void answer() { while (!BillingClient.answers.isEmpty()) BillingClient.answers.poll().run(); }
+      static void tell() { System.out.println(shop.owned() + " connects " + BillingClient.connects + " asks " + BillingClient.asks + " acks " + BillingClient.acks + " " + said); said.clear(); }
+      public static void main(String[] a) { ${steps} } }`,
+  }
+  try {
+    for (const [name, text] of Object.entries(files)) {
+      mkdirSync(join(dir, name, '..'), { recursive: true })
+      writeFileSync(join(dir, name), text)
+    }
+    execFileSync('javac', ['-encoding', 'UTF-8', '-d', join(dir, 'out'), resolve('app/src/main/java/com/pranatma/app/Shop.java'), ...Object.keys(files).map((name) => join(dir, name))])
+    return execFileSync('java', ['-cp', join(dir, 'out'), 'com.pranatma.app.Try'], { encoding: 'utf8' }).trim().split('\n')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+test('each visit rechecks a purchase quietly, and only after someone has looked at the paths', () => {
+  assert.deepEqual(counter(`
+    shop.act("check"); tell();
+    shop.act("check"); shop.act("look"); BillingClient.connect(); answer(); tell();
+    shop.act("check"); answer(); tell();
+    Purchase slow = new Purchase(); slow.state = Purchase.PurchaseState.PENDING; BillingClient.all.add(slow);
+    shop.act("check"); answer(); tell();
+    slow.state = Purchase.PurchaseState.PURCHASED; BillingClient.ackCode = 2;
+    shop.act("check"); answer(); tell();
+    while (!android.os.Handler.later.isEmpty()) android.os.Handler.later.poll().run(); tell();
+    BillingClient.ackCode = 0; shop.act("check"); answer(); slow.done = true; shop.act("check"); answer(); tell();
+  `), [
+    'false connects 0 asks 0 acks 0 []',
+    'false connects 1 asks 1 acks 0 [false:]',
+    'false connects 1 asks 2 acks 0 []',
+    'false connects 1 asks 3 acks 0 [false:pending]',
+    'true connects 1 asks 4 acks 1 [true:]',
+    'true connects 1 asks 4 acks 3 []',
+    'true connects 1 asks 6 acks 4 []',
+  ])
+})
+test('a check that left before a purchase finished cannot take it away again', () => {
+  const [line] = counter(`
+    shop.act("look"); BillingClient.connect(); answer(); said.clear();
+    shop.act("check"); BillingClient.bought.accept(new BillingResult(0), List.of(new Purchase())); answer(); tell();
+  `)
+  assert.match(line, /^true .*\[true:\]$/)
 })

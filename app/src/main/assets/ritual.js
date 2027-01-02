@@ -1,11 +1,19 @@
 'use strict'
 // Shared, local sonic identity. A suspended browser context waits for a user gesture.
+/** Why this phone would stay quiet: 'silent', 'zero' media volume, or nothing. Headphones are never silent. */
+const phoneQuiet = () => window.Android?.soundBlock?.() || ''
+const wantsSound = () => !settings.muted && settings.volume > 0 && !pathChoice.quiet
+/** What the speaker button shows. Someone may choose to hear practices on a silent phone. */
+function sounding() {
+  const why = phoneQuiet()
+  return wantsSound() && (!why || why === 'silent' && settings.aloud)
+}
+// That choice covers what a person starts. The opening and everyday taps still follow the phone.
 function audible() {
-  return !document.hidden && !settings.muted && settings.volume && !pathChoice.quiet &&
-    (window.Android?.soundAllowed?.() ?? true)
+  return !document.hidden && sounding() && (!phoneQuiet() || !!session || bed.asked())
 }
 function softTap(turn = false) {
-  if (settings.haptic && !document.hidden && (window.Android?.soundAllowed?.() ?? true))
+  if (settings.haptic && !document.hidden && !phoneQuiet())
     PranatmaFactory.pulse(window, turn ? 'turn' : 'tap', 'soft')
 }
 const CHIMES = {
