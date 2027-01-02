@@ -3,6 +3,7 @@ import { restoreProgress } from './progress.mts'
 
 // 'introduced' stays out, so a new phone offers its reminders again.
 export const KEYS = ['preferences', 'rhythm', 'sessions', 'path', 'hasSelectedCharacter', 'savedRhythms', 'letterRead'] as const
+export type Key = (typeof KEYS)[number]
 export const LIMIT = 6_000_000
 export const SHORTEST = 8
 const ROUNDS = 600_000

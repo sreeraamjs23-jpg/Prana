@@ -41,7 +41,8 @@ function places(raw: unknown, now: string): Record<string, string[]> {
 }
 export function restoreProgress(raw: unknown) {
   const input = raw as Record<string, unknown> | null
-  const known = input?.version === 2 || input?.version === 3
+  // A version this app does not know yet still holds the same days. Never start someone over because of a number.
+  const known = Number.isInteger(input?.version) && (input!.version as number) >= 2
   const v = known ? input! : {}
   const base = restorePath(known ? { ...input, version: 1 } : input)
   const spark = dateKey(base.spark) ? base.spark : null

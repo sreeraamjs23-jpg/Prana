@@ -19,7 +19,7 @@ test('Android build uses generated web assets, same CLI and CI project', () => {
 
 test('Android bridge exposes bounded pulse and routine methods and blocks external navigation', () => {
   const src = read('app/src/main/java/com/pranatma/app/MainActivity.java')
-  assert.equal(src.match(/@JavascriptInterface/g)?.length, 21)
+  assert.equal(src.match(/@JavascriptInterface/g)?.length, 25)
   assert.match(src, /void saveHistory[\s\S]*?length\(\) > 6000000/)
   assert.match(src, /private void writeHistory[\s\S]*?"content"\.equals\(target\.getScheme\(\)\)/)
   assert.match(src, /Intent.ACTION_SEND[\s\S]*Intent.EXTRA_STREAM[\s\S]*Intent.EXTRA_TEXT/)
@@ -87,11 +87,16 @@ public class Try { public static void main(String[] a) throws Exception {
   System.out.println(Kept.write(files, "{\\"note\\":\\"शांत 🌙\\"}") + " " + Kept.read(files).equals("{\\"note\\":\\"शांत 🌙\\"}"));
   System.out.println(Kept.write(files, null) + " " + Kept.write(files, "[]") + " " + Kept.write(files, "{" + " ".repeat(Kept.LIMIT)) + " " + Kept.read(files).length());
   System.out.println(Kept.write(files, "{}") + " " + Kept.read(files) + " " + String.join(",", files.list()));
+  System.out.println(Kept.keep(files, "latest", "{\\"a\\":1}") + " " + Kept.rescue(files, "latest") + " " + Kept.keep(files, "../shop", "{}") + " [" + Kept.rescue(files, "../backup/progress") + "]");
+  Kept.mark(files, 5, 6); System.out.println("[" + Kept.opened(files) + "]");
+  Kept.open(files, "{\\"key\\":1}"); Kept.mark(files, 65000, 7); System.out.println(Kept.opened(files).replace("\\n", "+"));
+  Kept.open(files, "{\\"key\\":2}"); System.out.println(Kept.opened(files).replace("\\n", "+"));
+  Kept.open(files, ""); System.out.println("[" + Kept.opened(files) + "]");
   try { Kept.text(new java.io.ByteArrayInputStream(new byte[Kept.LIMIT * 3 + 1])); } catch (java.io.IOException e) { System.out.println(e.getMessage()); }
 } }`)
     execFileSync('javac', ['-encoding', 'UTF-8', '-d', dir, resolve('app/src/main/java/com/pranatma/app/Kept.java'), join(dir, 'Try.java')])
     const out = execFileSync('java', ['-cp', dir, 'com.pranatma.app.Try', mkdtempSync(join(dir, 'files-'))], { encoding: 'utf8' })
-    assert.deepEqual(out.trim().split('\n'), ['[]', 'true true', 'false false false 18', 'true {} backup', 'Too long'])
+    assert.deepEqual(out.trim().split('\n'), ['[]', 'true true', 'false false false 18', 'true {} backup', 'true {"a":1} false []', '[]', '{"key":1}+65000 7', '{"key":2}+', '[]', 'Too long'])
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
@@ -310,6 +315,16 @@ test('a session runs in a media service with player controls and survives a dark
   assert.doesNotMatch(src, /FLAG_MUTABLE/)
   assert.match(main.slice(main.indexOf('void onPause')), /^[\s\S]{0,400}SessionService\.away\(this, true\)/)
   assert.match(main, /void onDestroy\(\)[\s\S]{0,120}SessionService\.drop\(this\)/)
+})
+test('closing the app writes the time down before anything else can go wrong', () => {
+  const service = read('app/src/main/java/com/pranatma/app/SessionService.java')
+  assert.match(service, /void onTaskRemoved\(Intent root\) \{ lapse\(\); \}/)
+  assert.match(service, /void end\(\) \{\s*mark\(this\);/)
+  assert.match(service, /void complete\(\) \{\s*mark\(this\);/)
+  assert.match(service, /static void drop[\s\S]*?mark\(context\);\s*state = "none"/)
+  assert.match(service, /Math\.abs\(now - marked\) >= 5000/)
+  // The note about an open practice goes only after its record is on the phone.
+  assert.match(read('app/src/main/java/com/pranatma/app/MainActivity.java'), /void keepSession[\s\S]*?keeper\.execute\(\(\) -> Kept\.open/)
 })
 test('reminders offer today’s practice and one minute as buttons that begin at once', () => {
   const src = read('app/src/main/java/com/pranatma/app/Reminders.java')

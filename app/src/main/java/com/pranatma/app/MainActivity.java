@@ -176,6 +176,31 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String keptProgress() {
             return Kept.read(getFilesDir());
         }
+        /** Rescue copies stay on this phone. Only three names exist. */
+        @JavascriptInterface public void keepRescue(String slot, String json) {
+            java.io.File files = getFilesDir();
+            keeper.execute(() -> Kept.keep(files, slot, json));
+        }
+        @JavascriptInterface public String rescue(String slot) {
+            return Kept.rescue(getFilesDir(), slot);
+        }
+        /** The practice that is open now, so that closing the app cannot lose it. */
+        @JavascriptInterface public void keepSession(String json) {
+            java.io.File files = getFilesDir();
+            // In line behind the rescue copy, so the note is never removed before its record is kept.
+            keeper.execute(() -> Kept.open(files, json));
+        }
+        @JavascriptInterface public String openSession() {
+            java.io.File files = getFilesDir();
+            try {
+                return keeper.submit(() -> Kept.opened(files)).get(2, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+                return "";
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return "";
+            }
+        }
         @JavascriptInterface public void openCopy() {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
