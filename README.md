@@ -94,4 +94,4 @@ The debug package at `app/build/outputs/apk/debug/app-debug.apk` is labelled Pr�
 
 ## The shield shelf
 
-Open My Path → 21 days → My shelf. A new course day earns one of 21 shields, including the introductory trial if it counts as Day 1. The final lesson adds the Constellation Cup. Explore, My Rhythm and replays never advance the collection. Sharing a selected award is optional and shows only the award, course progress and a public link. Notes and feelings remain on the device.
+Open My Path → 21 days → My shelf. A new course day earns one of 21 shields, including the introductory trial if it counts as Day 1. Each week has its own metal: Spark is bronze, Flame is silver and Radiant is gold. Every day sets one more stone in the rim, and the seventh lights the crest. The final lesson adds the Constellation Cup. `app/medals.mts` draws every shield from an emblem, a tier, a metal and a colour, and the app saves nothing extra for them. Explore, My Rhythm and replays never advance the collection. Sharing a selected award is optional and shows only the award, course progress and a public link. Notes and feelings remain on the device.

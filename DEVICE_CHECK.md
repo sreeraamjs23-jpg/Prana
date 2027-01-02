@@ -44,6 +44,7 @@
 
 ### Release 2.1 checks
 
+- Open a new shield on a slow phone. The light should climb without stutter and the last vibration should land with the last note. Drag across the shield to turn it. Repeat with reduced motion on: the shield is there at once.
 - Finish a lesson and check in. Verify one shield, a private note and an optional award preview. Confirm Day 21 gives both the last shield and the cup. Repeat the path, check the shelf and verify that Reset clears it.
 
 - Check the entry chime in normal, silent, vibrate-only and muted modes. Watch a cold start: the system lotus must melt into the opening without a flash, a jump or a cut, then flow into the page after about 3.5 seconds. Tap the opening and check the app appears at once. Check Find my rhythm, a guide on the ring, Choose a character and Just breathe, Back, large text, a cutout and rotation.

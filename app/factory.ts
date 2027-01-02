@@ -15,6 +15,7 @@ export const BUILD = __BUILD__
 export * as together from './together.mts'
 export * as sounds from './sounds.mts'
 export { paint } from './postcard.mts'
+export { medal, cup, picture } from './medals.mts'
 export { paths, pathOf, open as openTo, FREE_DAYS } from './paths.mts'
 export { lesson, pathLesson, quick, standalone, compilePractice, modes, timing, usualPace, videoFor, handVideos } from './library.mts'
 export * as flows from './flow.mts'
