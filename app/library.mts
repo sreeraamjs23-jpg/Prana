@@ -555,36 +555,36 @@ export function compilePractice(item: Entry, options: Options) {
   }
 }
 
-// The most viewed free lesson found for each practice on 30 December 2026, passing over titles that
-// promise cures. The app only opens them on request, in YouTube or a browser.
+// One free lesson in English for each practice, chosen for its teacher over its views. docs/VIDEOS.md
+// records what was checked. The app only opens them on request, in YouTube or a browser.
 const lessons = {
-  'sama-vritti': '8ZfD7T1_Kp0',
-  'anulom-vilom': 'H7g1BMalpdw',
-  bhramari: 'WyRz90jMf1w',
-  'long-exhale': '5iGkLaJHogk',
-  resonance: 'dGJkzyKHKUE',
+  'sama-vritti': 'jbRELdep-QU',
+  'anulom-vilom': '8VwufJrUhic',
+  bhramari: 'RSwbziCfPjk',
+  'long-exhale': 'P76kKuA1hA0',
+  resonance: 'PUL7wao0Sek',
   box: 'tEmt1Znux58',
   'wind-down': 'YRPh_GaiL8s',
-  'deep-breath': 'efeuMR8VsnU',
-  'chandra-bhedi': 'VVTSPDATzlk',
-  'surya-bhedi': 'uzqO8OkwSZ4',
-  ujjayi: 'btf6MEepS3c',
-  shitali: 'Kqa3l49jij8',
-  shitkari: 'CxMjfBYvVCk',
+  'deep-breath': 'Un-6J2rI9aU',
+  'chandra-bhedi': 'QGN8I7Ydvwo',
+  'surya-bhedi': 'nSZ6cSYhrUo',
+  ujjayi: 'IQrsJ-yZWV8',
+  shitali: 'sXai5Wvcg1M',
+  shitkari: 'hMZHdLi4HZg',
   nada: 'nBFyrKYI6TU',
-  triangle: 'CJJIEkcS1oE',
+  triangle: 'iv_kWsoL6L8',
   'one-one-two': '9-A7zWwTWfQ',
 } as const
 export const handVideos = {
-  vishnu: 'j5maz1Kgo-s',
-  yoni: 'GX-isLAnUxY',
+  vishnu: 'DNi7g2A8bYg',
+  yoni: 'GfiguTRAqOY',
   chin: 'Tg-J8gNGHzU',
-  jnana: 'EIyN8zDLHWw',
+  jnana: 'e4sTHEktMCg',
   kali: 'uSejMl2dD0s',
   anjali: 'gmWrbhKbB60',
   hridaya: '2-WMJpoi8Qo',
   udara: '7Ep5mKuRmAA',
-  chakra: 'tfWKL_DCG28',
+  chakra: 'sn3bnEf8whs',
 }
 const byMode: Partial<Record<Mode, keyof typeof lessons>> = {
   sides: 'anulom-vilom', lunar: 'chandra-bhedi', solar: 'surya-bhedi', hum: 'bhramari', sound: 'nada',
