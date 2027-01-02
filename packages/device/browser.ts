@@ -15,6 +15,10 @@ const patterns = new Map([
   ['step', [45]],
   ['turn', [55, 110, 55]],
   ['complete', [60, 130, 80]],
+  // A new shield. Each tier adds one light step before the landing.
+  ['bronze', [22, 178, 60]],
+  ['silver', [20, 160, 26, 174, 66]],
+  ['gold', [18, 142, 22, 158, 28, 172, 78]],
   ['tap', [30]],
   ['tick', [14]],
   ['notch', [24]],
