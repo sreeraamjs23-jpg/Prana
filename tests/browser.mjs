@@ -3119,6 +3119,8 @@ test('the breath is heard for exactly its count, differs in and out, and stays i
   // Draws the real sound of a session, with the frames of the page delivered along the way.
   const r = await p.evaluate(async () => {
     const RATE = 22050, LENGTH = 14, STEP = 0.05
+    // The test page only hides the opening scene. Gone for good, its chime cannot ring under the breath.
+    document.getElementById('arrival')?.remove()
     const off = new OfflineAudioContext(2, RATE * LENGTH, RATE)
     Object.defineProperty(off, 'state', { value: 'running' })
     context = off
@@ -3154,11 +3156,10 @@ test('the breath is heard for exactly its count, differs in and out, and stays i
   assert.ok(loud > 0.01, 'the breath in is heard: ' + loud)
   assert.ok(between(r.level, 6, 7) > loud / 4, 'the breath out is heard')
   for (const [name, from, to] of [['hold', 3.1, 4.9], ['pause', 7.3, 8.9], ['hold after the breath out', 11.1, 11.9]])
-    assert.ok(Math.max(...r.level.slice(from * 10, to * 10)) < loud / 50, name + ' is silent: ' + Math.max(...r.level.slice(from * 10, to * 10)) + ' beside ' + loud)
+    assert.ok(Math.max(...r.level.slice(from * 10, to * 10)) < loud / 200, name + ' is silent: ' + Math.max(...r.level.slice(from * 10, to * 10)) + ' beside ' + loud)
   assert.ok(between(r.level, 9.2, 10.2) > loud / 20, 'resuming picks the breath up where it was')
   assert.ok(between(r.level, 13, 14) > loud / 2, 'the next breath in comes on time')
-  // The second breath in, because the app’s opening chime rings under the first.
-  assert.ok(between(r.bright, 13, 14) > between(r.bright, 6, 7) * 1.5, 'in is brighter than out: ' + between(r.bright, 13, 14) + ' / ' + between(r.bright, 6, 7))
+  assert.ok(between(r.bright, 1, 2) > between(r.bright, 6, 7) * 1.5, 'in is brighter than out: ' + between(r.bright, 1, 2) + ' / ' + between(r.bright, 6, 7))
 })
 test('someone who had chosen no cue keeps a quiet breath, and everyone else hears it', async (t) => {
   const p = await returning(t)
