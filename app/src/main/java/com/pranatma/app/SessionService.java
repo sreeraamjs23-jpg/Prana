@@ -5,6 +5,7 @@ import android.content.*;
 import android.content.pm.ServiceInfo;
 import android.media.AudioAttributes;
 import android.media.AudioDeviceInfo;
+import android.media.AudioFocusRequest;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioTrack;
@@ -35,8 +36,13 @@ public final class SessionService extends Service {
     private static boolean running;
     private static String state = "none";
     private static boolean away, aloud;
+    /** The practice ended because nobody was there, not because someone chose to. */
+    private static boolean lapsed;
     private static SessionService live;
     private static Runnable changed;
+    /** Other apps' sound stops for the guide. `lost` means one of them, or the page itself, has taken over since. */
+    private static AudioFocusRequest focus;
+    private static boolean lost;
 
     private final Handler clock = new Handler(Looper.getMainLooper());
     private final Map<String, short[]> drawn = new LinkedHashMap<>(16, .75f, true) {
@@ -44,7 +50,7 @@ public final class SessionService extends Service {
     };
     private HandlerThread hands;
     private Handler sound;
-    private volatile AudioTrack track;
+    private volatile AudioTrack track, air;
     /** A bowl and a voice may overlap. Two voices never do. */
     private final MediaPlayer[] clips = new MediaPlayer[2];
     private volatile Bed.Breath bed;
@@ -52,6 +58,7 @@ public final class SessionService extends Service {
     private PowerManager.WakeLock awake;
     private android.graphics.Bitmap art;
     private int at;
+    private long marked;
     private final BroadcastReceiver unplugged = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) { if (running && volume > 0) toggle(); }
     };
@@ -59,6 +66,7 @@ public final class SessionService extends Service {
     /** Starts, replaces, pauses or resumes. Returns false when this phone will not allow it. */
     static boolean carry(Context context, String name, Script cues, long elapsed, long total, float loudness, boolean run, boolean anyway) {
         title = name;
+        lapsed = false;
         script = cues;
         length = total;
         volume = loudness;
@@ -67,6 +75,7 @@ public final class SessionService extends Service {
         origin = SystemClock.elapsedRealtime() - elapsed;
         running = run;
         state = run ? "running" : "paused";
+        claim(context);
         if (live != null) {
             live.follow();
             return true;
@@ -77,11 +86,13 @@ public final class SessionService extends Service {
         } catch (RuntimeException refused) { // Android may refuse a start from the background.
             state = "none";
             running = false;
+            release(context);
             return false;
         }
     }
     static void drop(Context context) {
         if ("done".equals(state)) { state = "none"; return; } // The closing notice stays until the app is opened.
+        mark(context);
         state = "none";
         running = false;
         if (live != null) live.close();
@@ -90,13 +101,54 @@ public final class SessionService extends Service {
         long now = running ? SystemClock.elapsedRealtime() - origin : held;
         return length > 0 ? Math.min(now, length) : now;
     }
-    static String report() { return state + " " + elapsed(); }
+    static String report() { return state + " " + elapsed() + (lapsed ? " lapsed" : ""); }
+    /** Writes the time down, so that it survives even if Android closes the whole app next. */
+    private static void mark(Context context) {
+        if ("running".equals(state) || "paused".equals(state)) Kept.mark(context.getFilesDir(), elapsed(), System.currentTimeMillis());
+    }
     /** The page plays its own cues while it is on screen. */
     static void away(Context context, boolean left) {
         away = left;
         if (!left) context.getSystemService(NotificationManager.class).cancel(DONE);
         if (live != null && !left) live.quiet();
-        if (live != null && left) live.background();
+        if (live != null && left) {
+            live.background();
+            live.rejoin();
+        }
+    }
+    /**
+     * Asks music and podcasts to stop, once for each start or resume. It happens before the page hears back,
+     * because the page's own recordings ask as well, and asking after them would cut them off.
+     * Nothing resumes by itself afterwards, so a quiet ending stays quiet.
+     */
+    private static void claim(Context context) {
+        AudioManager audio = context.getSystemService(AudioManager.class);
+        if (!running || script == null || volume <= 0 || audio == null || !script.sounds() || !heard(audio, aloud)) {
+            release(context);
+            return;
+        }
+        if (focus != null && !(lost && away)) return;
+        release(context);
+        AudioFocusRequest next = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+            .setOnAudioFocusChangeListener(change -> {
+                // Short notification sounds only lower the guide, which Android does by itself.
+                if (change == AudioManager.AUDIOFOCUS_GAIN) lost = false;
+                if (change != AudioManager.AUDIOFOCUS_LOSS && change != AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) return;
+                lost = true;
+                // On screen it is the page's own voice that asked. Out of sight it is another app, so the practice waits.
+                if (away && running && live != null) live.toggle();
+            }, new Handler(Looper.getMainLooper())).build();
+        lost = audio.requestAudioFocus(next) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+        focus = next;
+    }
+    private static void release(Context context) {
+        if (focus == null) return;
+        AudioManager audio = context.getSystemService(AudioManager.class);
+        if (audio != null) audio.abandonAudioFocusRequest(focus);
+        focus = null;
+        lost = false;
     }
     /** A silent phone keeps the guide quiet unless the person asked to hear it. Headphones disturb nobody. */
     static boolean heard(AudioManager audio, boolean anyway) {
@@ -165,11 +217,12 @@ public final class SessionService extends Service {
     }
 
     /** Swiping the app away closes the page that keeps History, so the session ends with it. */
-    @Override public void onTaskRemoved(Intent root) { end(); }
+    @Override public void onTaskRemoved(Intent root) { lapse(); }
 
     @Override public void onDestroy() {
         clock.removeCallbacksAndMessages(null);
         quiet();
+        if (live == this || live == null) release(this);
         unregisterReceiver(unplugged);
         media.release();
         awake.release();
@@ -184,15 +237,22 @@ public final class SessionService extends Service {
             running = false;
             state = "paused";
             quiet();
+            mark(this);
         } else {
             origin = SystemClock.elapsedRealtime() - held;
             running = true;
             state = "running";
         }
+        claim(this);
         follow();
         tell();
     }
+    private void lapse() {
+        lapsed = true;
+        end();
+    }
     private void end() {
+        mark(this);
         held = elapsed(); // The page keeps the minutes that were practised.
         state = "none";
         running = false;
@@ -203,6 +263,7 @@ public final class SessionService extends Service {
         if (live == this) live = null;
         clock.removeCallbacksAndMessages(null);
         quiet();
+        release(this);
         awake.release();
         stopForeground(STOP_FOREGROUND_REMOVE);
         stopSelf();
@@ -217,13 +278,14 @@ public final class SessionService extends Service {
         if (!running) {
             quiet();
             awake.release();
-            clock.postDelayed(this::end, LONGEST_PAUSE);
+            clock.postDelayed(this::lapse, LONGEST_PAUSE);
             return;
         }
         long left = (length > 0 ? length : LONGEST_OPEN) - elapsed();
         awake.acquire(Math.max(0, left) + 60000);
         at = script.next(elapsed());
         background();
+        rejoin();
         step();
     }
     private void step() {
@@ -236,6 +298,7 @@ public final class SessionService extends Service {
             return;
         }
         long now = SystemClock.elapsedRealtime() - origin;
+        if (Math.abs(now - marked) >= 5000) { marked = now; mark(this); }
         boolean said = false;
         while (at < script.cues.size() && script.cues.get(at).at <= now) {
             Script.Cue cue = script.cues.get(at++);
@@ -246,6 +309,7 @@ public final class SessionService extends Service {
             }
             else if (away && now - cue.at < LATE) perform(cue);
         }
+        prepare();
         if (length > 0 && now >= length) { complete(); return; }
         if (length == 0 && now >= LONGEST_OPEN) { toggle(); return; }
         // Nobody reads the notice while the screen is off.
@@ -255,6 +319,7 @@ public final class SessionService extends Service {
         clock.postDelayed(this::step, Math.max(1, Math.min(next - now, 5000)));
     }
     private void complete() {
+        mark(this);
         held = length;
         running = false;
         state = "done";
@@ -285,6 +350,11 @@ public final class SessionService extends Service {
         }
         AudioManager audio = getSystemService(AudioManager.class);
         if (volume <= 0 || audio == null || !heard(audio, aloud)) return;
+        if (lost) claim(this);
+        if (cue.kind == 'a') {
+            breathe(script, cue);
+            return;
+        }
         if (cue.kind == 'v') {
             sound.post(() -> recording(cue));
             return;
@@ -304,20 +374,78 @@ public final class SessionService extends Service {
                 next.setVolume(volume);
                 AudioTrack last = track;
                 track = next;
-                fade(last);
+                fade(last, 500);
                 next.play();
             } catch (RuntimeException ignored) {
                 // Timing and vibration carry on without sound.
             }
         });
     }
+    /** Draws the next breath before its time, so that it starts on time. */
+    private void prepare() {
+        Script mine = script;
+        if (!away || volume <= 0 || mine == null || mine.airs == null) return;
+        for (int i = at; i < mine.cues.size(); i++) {
+            Script.Cue cue = mine.cues.get(i);
+            if (cue.kind != 'a') continue;
+            sound.post(() -> {
+                try { breath(mine, cue); } catch (RuntimeException | OutOfMemoryError ignored) { /* It is tried again in its turn. */ }
+            });
+            return;
+        }
+    }
+    private short[] breath(Script mine, Script.Cue cue) {
+        String key = cue.kind + cue.value;
+        short[] pcm = drawn.get(key);
+        if (pcm == null) drawn.put(key, pcm = mine.air(cue));
+        return pcm;
+    }
+    /** Picks up a breath that began on the page, or before a pause. */
+    private void rejoin() {
+        if (!away || !running || script == null || volume <= 0) return;
+        AudioManager audio = getSystemService(AudioManager.class);
+        Script.Cue cue = script.breath(elapsed());
+        if (cue != null && audio != null && heard(audio, aloud)) breathe(script, cue);
+    }
+    /** Plays a breath from wherever the session clock is now, so that it always ends with the count. */
+    private void breathe(Script mine, Script.Cue cue) {
+        long began = origin + cue.at;
+        float loudness = volume;
+        sound.post(() -> {
+            AudioTrack next = null;
+            try {
+                short[] pcm = breath(mine, cue);
+                next = new AudioTrack.Builder()
+                    .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                    .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(Air.RATE).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
+                    .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(pcm.length * 2).build();
+                next.write(pcm, 0, pcm.length);
+                next.setVolume(loudness);
+                long late = Math.max(0, SystemClock.elapsedRealtime() - began);
+                int from = (int) (late * Air.RATE / 1000);
+                if (from >= pcm.length / 2 - Air.RATE / 10) { next.release(); return; }
+                if (from > 0) next.setPlaybackHeadPosition(from);
+                AudioTrack last = air;
+                air = next;
+                fade(last, 100);
+                if (late > 30) next.createVolumeShaper(new VolumeShaper.Configuration.Builder().setDuration(80)
+                    .setCurve(new float[] {0, 1}, new float[] {0, 1}).build()).apply(VolumeShaper.Operation.PLAY);
+                next.play();
+            } catch (RuntimeException | OutOfMemoryError ignored) {
+                // Timing and vibration carry on without sound.
+                if (next != null && next != air) next.release();
+            }
+        });
+    }
     /** A bowl rings on under the next one instead of being cut. */
-    private void fade(AudioTrack last) {
+    private void fade(AudioTrack last, int ms) {
         if (last == null) return;
         try {
-            last.createVolumeShaper(new VolumeShaper.Configuration.Builder().setDuration(500)
+            last.createVolumeShaper(new VolumeShaper.Configuration.Builder().setDuration(ms)
                 .setCurve(new float[] {0, 1}, new float[] {1, 0}).build()).apply(VolumeShaper.Operation.PLAY);
-            sound.postDelayed(last::release, 560);
+            sound.postDelayed(last::release, ms + 60);
         } catch (RuntimeException unsupported) { last.release(); }
     }
     private void recording(Script.Cue cue) {
@@ -398,11 +526,12 @@ public final class SessionService extends Service {
                 if (clips[lane] != null) clips[lane].release();
                 clips[lane] = null;
             }
-            AudioTrack last = track;
-            track = null;
-            if (last == null) return;
-            last.setVolume(0);
-            last.release();
+            for (AudioTrack last : new AudioTrack[] {track, air}) {
+                if (last == null) continue;
+                last.setVolume(0);
+                last.release();
+            }
+            track = air = null;
         });
     }
 

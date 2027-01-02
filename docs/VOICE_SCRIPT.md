@@ -37,7 +37,7 @@ Stress falls on the long syllables. Keep every word soft and unhurried.
 
 ## Breath cues
 
-Spoken in the first rounds, then the voice steps back. The words sit on top of a breath, so keep them light.
+Spoken in the first rounds, then the voice steps back. The words sit on top of a breath, so keep them light. Holds are silent, so the four hold lines are kept but not spoken. A line that would outlast its breath is swapped for a shorter one or left out.
 
 | File | Line | How it should feel |
 | --- | --- | --- |

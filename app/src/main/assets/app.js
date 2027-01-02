@@ -11,6 +11,7 @@ function read(key, fallback) {
 function save(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value))
+    localStorage.setItem('rev', String(++revision))
     keepCopy()
     return true
   } catch {
@@ -18,11 +19,20 @@ function save(key, value) {
   }
 }
 // Android's own backup carries this one copy. Switched off, or after a reset, an empty one takes its place.
-const { vault } = PranatmaFactory
+const { vault, keep } = PranatmaFactory
 let keeping
+// Rescue copies stay in the app's own folder on this phone, whatever the backup choice is.
+const shelfOf = () => window.Android?.keepRescue ? { read: (slot) => window.Android.rescue(slot), write: (slot, text) => window.Android.keepRescue(slot, text) } : null
+// Counts every change, so the newer of two copies can be told.
+let revision = 0
 function writeCopy() {
   clearTimeout(keeping)
   keeping = null
+  try {
+    const now = keep.readAll(localStorage)
+    // Storage that was emptied from outside never replaces a good copy. Reset clears the copies itself.
+    if (now.path || now.sessions) shelfOf()?.write('latest', keep.wrap(now, revision, PranatmaFactory.BUILD, Date.now()))
+  } catch { /* The progress on this phone is untouched. */ }
   try {
     window.Android?.keepProgress?.(settings.backup ? vault.pack((key) => localStorage.getItem(key), Date.now()) : '{}')
   } catch { /* The progress on this phone is untouched. */ }
@@ -38,6 +48,8 @@ function bring(copy) {
   const put = (key, value) => (typeof value === 'string' ? localStorage.setItem(key, value) : localStorage.removeItem(key))
   try {
     for (const key of vault.KEYS) put(key, copy.data[key])
+    localStorage.setItem('rev', String(++revision))
+    localStorage.removeItem('schema')
     return true
   } catch {
     for (const key of vault.KEYS) localStorage.removeItem(key)
@@ -45,6 +57,15 @@ function bring(copy) {
     return false
   }
 }
+const mended = (() => {
+  try {
+    const state = keep.prepare(localStorage, shelfOf(), PranatmaFactory.BUILD, Date.now())
+    revision = Math.max(revision, state.rev)
+    return state.mended
+  } catch {
+    return false // Storage is denied. The app still opens.
+  }
+})()
 // A new phone starts empty. Android has already put the copy back by the time the app first opens.
 const returned = (() => {
   try {
@@ -101,6 +122,7 @@ const initialSettings = {
   theme: 'auto',
   light: isDay(),
   sound: 'Singing bowls',
+  breathSound: true,
   volume: 55,
   bed: 'auto',
   blend: '',
@@ -130,12 +152,14 @@ const initialSettings = {
   suited: true,
 }
 // Everything about how a practice sounds, looks and feels. Comfort choices, such as no holds, are never touched.
-const advised = ['sound', 'volume', 'bed', 'blend', 'depth', 'voice', 'tradition', 'om', 'muted', 'eyes', 'haptic', 'strength', 'pan', 'sanskrit', 'hideCount', 'view', 'bell', 'settle', 'closing']
+const advised = ['sound', 'breathSound', 'volume', 'bed', 'blend', 'depth', 'voice', 'tradition', 'om', 'muted', 'eyes', 'haptic', 'strength', 'pan', 'sanskrit', 'hideCount', 'view', 'bell', 'settle', 'closing']
 const isAdvised = () => advised.every((key) => settings[key] === initialSettings[key])
 const settings = { ...initialSettings }
 const playable = (c) => (settings.holdFree ? holdFree(c) : c)
 const rhythmPlan = (c) => buildPlan(playable(c))
-for (const key of ['eyes', 'muted', 'aloud', 'haptic', 'pan', 'sanskrit', 'reduce', 'bell', 'om', 'holdFree', 'gentle', 'hideCount', 'backup']) {
+// Someone who chose silence for each breath keeps it.
+if (stored.sound === 'Silent') settings.breathSound = false
+for (const key of ['breathSound', 'eyes', 'muted', 'aloud', 'haptic', 'pan', 'sanskrit', 'reduce', 'bell', 'om', 'holdFree', 'gentle', 'hideCount', 'backup']) {
   if (typeof stored[key] === 'boolean') settings[key] = stored[key]
 }
 for (const [key, known] of Object.entries({ bed: PranatmaFactory.sounds.beds, blend: PranatmaFactory.sounds.beds, voice: PranatmaFactory.sounds.voices, tradition: PranatmaFactory.sounds.traditions }))
@@ -233,9 +257,7 @@ let draft,
   tab = 'sanctuary',
   toastTimer
 const savedHistory = read('sessions', [])
-const historyLog = Array.isArray(savedHistory)
-  ? savedHistory.filter(
-      (record) =>
+const usable = (record) =>
         Number.isInteger(record?.id) &&
         record.id >= -1 &&
         (record.id < practices.length || archivedNames[record.id]) &&
@@ -244,10 +266,14 @@ const historyLog = Array.isArray(savedHistory)
         record.time <= 8640000000000000 &&
         Number.isFinite(record.length) &&
         record.length > 0 &&
-        record.length <= 31 * 86400,
-    )
-  : []
+        record.length <= 31 * 86400
+const historyLog = Array.isArray(savedHistory) ? keep.once(savedHistory.filter(usable)) : []
+// Records this version cannot show. They are written back untouched, in case another version can.
+const setAside = Array.isArray(savedHistory) ? savedHistory.filter((record) => record && typeof record === 'object' && !usable(record)) : []
+const saveHistory = () => save('sessions', [...historyLog, ...setAside])
+plus.load()
 const sheet = $('sheet')
+let historySaved = true, jotted = false
 const clock = (value) => {
   const t = Math.ceil(value)
   return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0')
@@ -299,13 +325,16 @@ function still() {
   if (feeling) PranatmaFactory.pulse(window, 'stop')
   feeling = false
 }
+const lean = (step) => settings.pan && step.nostril ? (step.nostril === 'left' ? -0.85 : 0.85) : 0
 // One description of each sound, played here or by the phone while the app is out of sight.
 function tone(step, d) {
   // Tuned to the character's own note, so every cue rests on the tanpura beneath it.
   const freq = sounds.pitches(sounds.tonic(session?.trial?.id || session?.entry?.character || pathChoice.character))[step.kind]
   const ocean = settings.sound === 'Ocean'
   const stereo = settings.sound === 'Binaural'
-  const side = settings.pan && step.nostril ? (step.nostril === 'left' ? -0.85 : 0.85) : 0
+  const side = lean(step)
+  // With the breath to be heard, the bowl only marks the turn.
+  const soft = settings.breathSound && sounds.airOf(step) ? 0.5 : 1
   const timbres = {
     'Wind chimes': [
       [1.5, 0.105],
@@ -337,7 +366,7 @@ function tone(step, d) {
       [1, 0.04],
     ],
   }
-  const parts =
+  const parts = (
     timbres[settings.sound]?.map(([pitch, level]) => [pitch, level, side]) ??
     (settings.sound === 'Singing bowls'
       ? [
@@ -353,13 +382,18 @@ function tone(step, d) {
             [1 + 6 / freq, 0.12, 1],
           ]
         : [[1, 0.16, side]])
+  ).map(([pitch, level, where]) => [pitch, level * soft, where])
   return { freq, ocean, attack: Math.min(ocean ? 1.4 : settings.sound === 'Flute' ? 0.4 : settings.sound === 'Soft drone' ? 0.7 : 0.04, d * 0.35), parts }
 }
-// Bowls ring past the end of a short breath. Swells end with it.
-const ring = (seconds) => Math.min(['Ocean', 'Flute', 'Soft drone'].includes(settings.sound) ? seconds : seconds + 1.5, 6)
+const held = (step) => step.kind === 1 || step.kind === 3
+const stillAfter = (step) => !!step.end && held(plan.phases[position(plan, step.end)] || {})
+// Bowls ring past the end of a short breath, but never into a hold. Swells end with it.
+const ring = (step, seconds) => Math.min(['Ocean', 'Flute', 'Soft drone'].includes(settings.sound) || stillAfter(step) ? seconds : seconds + 1.5, 6)
 function cue(step, seconds, preview = false) {
   if (session?.entry && plan.silent) return
   if (!preview) feel(['inhale', 'hold', 'exhale', 'pause'][step.kind])
+  // A hold is felt and seen, not heard.
+  if (held(step)) return silence(0.05)
   if (!audible() || seconds < 0.1 || settings.sound === 'Silent') return
   try {
     context ??= new AudioContext()
@@ -372,7 +406,7 @@ function cue(step, seconds, preview = false) {
     const hallway = hall()
     if (hallway) master.connect(hallway)
     const t = context.currentTime,
-      d = ring(seconds)
+      d = ring(step, seconds)
     const { freq, ocean, attack, parts } = tone(step, d)
     for (const [multiple, volume, pan] of parts) {
       const voice = ocean ? context.createBufferSource() : context.createOscillator()
@@ -414,7 +448,7 @@ function refreshSettings() {
   matchBars()
   tellWidget()
   root.classList.toggle('reduce', reduced())
-  for (const id of ['eyes', 'pan', 'haptic', 'sanskrit', 'reduce', 'holdFree']) $(id).checked = settings[id]
+  for (const id of ['breathSound', 'eyes', 'pan', 'haptic', 'sanskrit', 'reduce', 'holdFree']) $(id).checked = settings[id]
   $('theme').value = settings.theme
   $('reduce').disabled = reducedQuery.matches
   $('reduce').checked = reduced()
@@ -438,7 +472,7 @@ function refreshSettings() {
   $('paced').checked = pathChoice.paced
   $('paced').disabled = $('holdFree').disabled = !!session
   $('quiet').checked = pathChoice.quiet
-  for (const id of ['volume', 'audio', 'sound', 'pan', 'bed', 'blend', 'depth', 'voice', 'tradition', 'om', 'hearSound']) $(id).disabled = pathChoice.quiet
+  for (const id of ['volume', 'audio', 'sound', 'breathSound', 'pan', 'bed', 'blend', 'depth', 'voice', 'tradition', 'om', 'hearSound']) $(id).disabled = pathChoice.quiet
   showSound()
   syncView()
   save('preferences', settings)
@@ -507,12 +541,12 @@ document.addEventListener('visibilitychange', () => {
 })
 sheet.addEventListener('close', () => bed.quiet())
 $('soundCredits').onclick = () => {
-  $('details').innerHTML = '<p>Drones, nature sounds and chimes are drawn by the app. These recordings were given to everyone by the people who made them. The spoken voice is computer-made, with ElevenLabs.</p><ul class="credits">' +
+  $('details').innerHTML = '<p>Breaths, drones, nature sounds and chimes are drawn by the app. These recordings were given to everyone by the people who made them. The spoken voice is computer-made, with ElevenLabs.</p><ul class="credits">' +
     sounds.credits.map((c) => `<li><strong>${c.title}</strong><span>${c.author} · ${c.license}</span><small>${c.url}</small></li>`).join('') + '</ul><p class="note">CC0 1.0 is a public domain dedication. Both were shortened, faded and levelled.</p>'
   sheet.close()
   modal('details', 'Audio credits')
 }
-for (const id of ['eyes', 'theme', 'pan', 'haptic', 'sanskrit', 'reduce', 'sound', 'volume', 'bed', 'blend', 'depth', 'voice', 'tradition', 'om']) {
+for (const id of ['breathSound', 'eyes', 'theme', 'pan', 'haptic', 'sanskrit', 'reduce', 'sound', 'volume', 'bed', 'blend', 'depth', 'voice', 'tradition', 'om']) {
   $(id).oninput = (e) => {
     const el = e.target
     settings[id] = el.type === 'checkbox' ? el.checked : id === 'volume' || id === 'depth' ? Number(el.value) : el.value
@@ -520,6 +554,7 @@ for (const id of ['eyes', 'theme', 'pan', 'haptic', 'sanskrit', 'reduce', 'sound
       if (settings.volume === 0) hush()
       settings.muted = false
       if (master) master.gain.setTargetAtTime(settings.volume / 100, context.currentTime, 0.03)
+      air.volume(settings.volume / 100)
     }
     if (id === 'bed' && settings.blend === settings.bed) settings.blend = ''
     if (id === 'theme') settings.light = lit()
@@ -529,7 +564,7 @@ for (const id of ['eyes', 'theme', 'pan', 'haptic', 'sanskrit', 'reduce', 'sound
       cue({ kind: 0 }, 1.5, true)
     }
     refreshSettings()
-    if (id === 'bed' || id === 'blend') bed.preview()
+    if (id === 'bed' || id === 'blend' || id === 'breathSound') bed.preview()
   }
 }
 function showColours() {
@@ -839,7 +874,7 @@ $('about').onclick = () => {
   $('details').innerHTML =
     '<p>' +
     (!session
-      ? 'Studio is for a rhythm you choose. Tap the title for a technique or the sliders to set your timing. Completed sessions go to My Path → Journey.</p><p>'
+      ? 'My Rhythm is for a rhythm you choose. Tap the title for a technique or the sliders to set your timing. Completed sessions go to My Path → Journey.</p><p>'
       : '') +
     practiceInstructions() +
     '</p><p>' +
@@ -1158,7 +1193,7 @@ $('stepDown').onclick = () => {
   const now = performance.now()
   if (!session || session.free || session.trial || session.own || now < session.guard) return
   if (!session.timer.paused) session.timer.sample(now)
-  const eased = stepPlan(plan, session.timer.elapsed / 1000)
+  const eased = (plan.parts ? PranatmaFactory.flows.easeFlow(plan, session.timer.elapsed / 1000, stepPlan) : stepPlan(plan, session.timer.elapsed / 1000))
   if (!eased) return
   cancelAnimationFrame(frameId)
   hush()
@@ -1217,6 +1252,7 @@ function updateControls() {
   $('visual').classList.toggle('active', !!session)
   $('visual').style.cursor = session ? 'pointer' : 'default'
   bed.sync()
+  jotSession()
   tellSession()
 }
 function end() {
@@ -1227,6 +1263,7 @@ function end() {
   if (session) plan = rhythmPlan(config)
   session = null
   silence()
+  air.stop()
   bed.sync(1.5)
   $('dim').hidden = true
   matchBars()
@@ -1234,24 +1271,78 @@ function end() {
   updateControls()
   render()
 }
-// `early` keeps the minutes of a practice that was ended before its close. It never counts as the day's lesson.
+// What History will say about the open practice, apart from when it ended and how long it took.
+function sketch() {
+  const { trial, free, entry, eased, title } = session
+  const record = { id: entry || trial || session.natural ? -1 : config.id }
+  if (entry?.day) {
+    record.character = entry.character
+    record.day = entry.day
+    if (entry.path) record.path = entry.path
+  } else if (entry) record.practice = entry.id
+  if (trial) record.character = trial.id
+  if (free) record.free = true
+  if (title) record.name = title
+  record.source =
+    trial || entry?.day || entry?.weekly || session.origin === 'practice' ? 'My Path' : entry ? 'Explore' : 'Studio'
+  if (!entry && !trial && !free && !session.own) {
+    record.rhythm = PranatmaFactory.timing(playable(config).pattern) + (eased ? ' · stepped down' : '')
+    record.recipe = { id: config.id, pattern: [...config.pattern], mode: config.mode, target: config.target }
+  } else if (free || session.own) record.rhythm = 'Own pace'
+  else if (entry) record.rhythm = plan.rhythm + (eased ? ' · stepped down' : '')
+  else record.rhythm = trial.counts.join('s in · ') + 's out'
+  return record
+}
+const marksNow = () => session.free || session.own || plan.mode === 'natural' ? { breaths: [], cycles: [] } : keep.marks(plan.phases, session.late)
+// Whole breaths and whole cycles up to a moment in the plan.
+function counted(until) {
+  const { breaths, cycles } = marksNow()
+  const done = { breaths: keep.reached(breaths, until), cycles: keep.reached(cycles, until) }
+  return { ...(done.breaths && { breaths: done.breaths }), ...(done.cycles && { cycles: done.cycles }) }
+}
+// One practice has one record, however many times its end is reported.
+function addRecord(record) {
+  const at = historyLog.findIndex((r) => r.key === record.key)
+  if (at < 0) historyLog.unshift(record)
+  else historyLog[at] = { ...historyLog[at], ...record }
+  historySaved = saveHistory()
+}
+// The open practice is written down as it goes, so closing the app at any moment loses nothing.
+// Three first breaths are only a try, so they are left out.
+const jot = (key, text) => {
+  try {
+    text ? localStorage.setItem(key, text) : localStorage.removeItem(key)
+  } catch { /* The practice goes on without it. */ }
+}
+function jotSession() {
+  // A record that could not be saved stays in the note, for the next launch.
+  if (!session && (!jotted || !historySaved)) return
+  jotted = !!session && !session.trial
+  const text = jotted ? JSON.stringify({
+    key: session.receipt, start: session.began, late: session.late, total: session.free ? 0 : plan.duration,
+    lesson: !!session.entry?.day && !session.entry.replay, planned: !!session.entry?.programme, at: session.timer.elapsed / 1000, when: Date.now(), ...marksNow(), record: sketch(),
+  }) : ''
+  jot('open', text)
+  jot('openAt', '')
+  window.Android?.keepSession?.(text)
+}
+// Out of sight the phone keeps the count instead.
+function checkpoint() {
+  if (session && jotted && !away && !session.timer.paused) jot('openAt', Math.round(session.timer.sample(performance.now())) + ' ' + Date.now())
+}
+setInterval(checkpoint, 5000)
+// `early` says how a practice ended before its close: 'stopped' or 'interrupted'. It never counts as the day's lesson.
 function finish(leaving = false, early = false) {
   if (!session) return
   const quiet = leaving || early || session.free || session.own || plan.silent || document.hidden || away
-  const { trial, free, entry, receipt, eased, title, late } = session
+  const { trial, free, entry, receipt, title, late } = session
   const done = plan
   const record = {
-    id: trial || session.natural ? -1 : config.id,
+    ...sketch(),
     time: Date.now(),
     length: free ? Math.max(0.001, session.timer.sample(performance.now()) / 1000) : (session.length ?? plan.duration - late),
-  }
-  if (entry) {
-    record.id = -1
-    if (entry.day) {
-      record.character = entry.character
-      record.day = entry.day
-      if (entry.path) record.path = entry.path
-    } else record.practice = entry.id
+    key: receipt,
+    ended: early || 'completed',
   }
   const prior = pathChoice.lessons.length, sparked = !!pathChoice.spark
   storePath(
@@ -1264,23 +1355,10 @@ function finish(leaving = false, early = false) {
     }),
   )
   // Breaths are the counted in-breaths. At someone's own pace nobody counted, so nothing is claimed.
-  const until = session.length === undefined ? Infinity : late + session.length
-  const breaths = free || session.own ? 0 : done.phases.filter((p) => p.kind === 0 && p.start >= late && p.end <= until).length
-  if (breaths) record.breaths = breaths
-  if (trial) record.character = trial.id
-  if (free) record.free = true
-  if (title) record.name = title
-  record.source =
-    trial || entry?.day || entry?.weekly || session.origin === 'practice' ? 'My Path' : entry ? 'Explore' : 'Studio'
-  if (!entry && !trial && !free && !session.own) {
-    record.rhythm = PranatmaFactory.timing(playable(config).pattern) + (eased ? ' · stepped down' : '')
-    record.recipe = { id: config.id, pattern: [...config.pattern], mode: config.mode, target: config.target }
-  } else if (free || session.own) record.rhythm = 'Own pace'
-  else if (entry) record.rhythm = plan.rhythm + (eased ? ' · stepped down' : '')
-  else record.rhythm = trial.counts.join('s in · ') + 's out'
+  Object.assign(record, counted(session.length === undefined ? Infinity : late + session.length))
   showColours()
-  historyLog.unshift(record)
-  historySaved = save('sessions', historyLog)
+  addRecord(record)
+  writeCopy() // A finished practice does not wait for the next change.
   if (!quiet) {
     feel('complete')
     feeling = false
@@ -1309,21 +1387,22 @@ function finish(leaving = false, early = false) {
   trail.offerShare($('details'))
   modal('details', 'Practice complete')
 }
-// Most of a lesson is the lesson. Less than a minute is a look around, so it leaves no trace.
-const ENOUGH = 0.8, WORTH = 60
+// Most of a lesson is the lesson. One whole cycle is worth a line in History, and a minute makes a practice day.
+const { ENOUGH } = keep
 function spent() {
   const seconds = session.timer.sample(performance.now()) / 1000 - session.late
   return Math.max(0, session.free ? seconds : Math.min(seconds, plan.duration - session.late))
 }
-const enough = () => !!session.entry?.day && !session.entry.replay && spent() >= plan.duration * ENOUGH
-function stopPractice() {
+const enough = () => (!!session.entry?.day && !session.entry.replay || !!session.entry?.programme) && spent() >= plan.duration * ENOUGH
+const worth = () => keep.worthKeeping(spent(), counted(session.late + spent()).cycles || 0)
+function stopPractice(how = 'stopped') {
   if (!session) return
   const { trial, entry } = session
   const seconds = trial ? 0 : spent()
   if (!trial && !session.free) session.length = seconds
   if (enough()) return finish()
-  const kept = seconds >= WORTH ? seconds : 0
-  if (kept) finish(false, true)
+  const kept = !trial && worth() ? seconds : 0
+  if (kept) finish(false, how)
   else end()
   if (entry) {
     changeTab(entry.day || entry.weekly ? 'practice' : 'explore')
@@ -1351,6 +1430,7 @@ function start(trial = null, free = !pathChoice.paced, entry = null, late = 0) {
     late,
     entry,
     origin,
+    began: Date.now(),
     receipt: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2),
     index: -1,
     trial,
@@ -1374,6 +1454,7 @@ function pause() {
   session.index = position(plan, session.timer.elapsed / 1000)
   cancelAnimationFrame(frameId)
   silence()
+  air.stop()
   $('dim').hidden = true
   matchBars()
   updateControls()
@@ -1432,6 +1513,7 @@ function tick(now) {
   const current = plan.phases[index]
   const turning = index !== session.index
   if (turning) session.index = index
+  air.follow(elapsed)
   if (turning && !away) {
     const step = plan.phases[index]
     bed.breathe(session.own || plan.mode === 'natural' ? 4 : step.kind, step.end - elapsed)
@@ -1461,7 +1543,8 @@ function tick(now) {
   frameId = requestAnimationFrame(tick)
 }
 const guideNow = () => ({ voice: settings.voice, tradition: settings.tradition })
-const spokenLine = (step, index) => sounds.line(step, guideNow(), session.entry && index === plan.phases.length - 1 ? plan.duration : 0, session.own ? 0 : plan.cycles, historyLog.length)
+// Every line ends inside its own phase, so words never run into the next cue or a hold.
+const spokenLine = (step, index) => sounds.fitting(sounds.line(step, guideNow(), session.entry && index === plan.phases.length - 1 ? plan.duration : 0, session.own ? 0 : step.rounds ?? plan.cycles, historyLog.length), step.end - step.start)
 // One short thought before the first breath. It is read on screen until a voice has been recorded.
 const firstThought = () => {
   const { entry } = session
@@ -1469,13 +1552,18 @@ const firstThought = () => {
   return entry.day && sounds.daily(entry.path || entry.character, entry.day, entry.prompt, guideNow())
     || sounds.thought(guideNow(), Math.floor(Date.now() / 86400000) + entry.id.length)
 }
+// The bowl speaks first. A thought that would reach into the first breath is read instead of heard.
+const GREETING = 0.5
+function greeting(words) {
+  const first = session.own || plan.mode === 'natural' ? null : plan.phases.find((step) => step.kind !== 4)
+  return sounds.clips.includes(words?.clip) && (!first || GREETING + sounds.ends(words.clip) <= first.start)
+}
 function greet() {
   const words = firstThought()
   if (!words) return
-  const mine = session
-  // The bowl speaks first, and the longest line still ends before the first breath.
-  if (sounds.clips.includes(words.clip)) setTimeout(() => { if (session === mine && !mine.timer.paused && !away) say(words.clip) }, 500)
-  if (words.shown || !sounds.clips.includes(words.clip)) session.words = words.text
+  const mine = session, aloud = greeting(words)
+  if (aloud) setTimeout(() => { if (session === mine && !mine.timer.paused && !away) say(words.clip) }, GREETING * 1000)
+  if (words.shown || !aloud) session.words = words.text
 }
 function spoken(step) {
   let label = (settings.sanskrit ? sanskrit : phaseNames)[step.kind] || step.cue
@@ -1501,6 +1589,8 @@ function script() {
     at(0, 'd', [Number((settings.depth / 100).toFixed(2)), ...loops].join('/'))
     at(0, 'b', sounds.opening(4, depth).toFixed(3) + ',1')
   }
+  const breathing = loud && settings.breathSound && !free && !plan.silent
+  if (breathing) at(0, 'w', sounds.airs())
   if (session.free || session.own) return [...lines, [0, 's', 'Breathe']].map((line) => line.join('|')).join('\n')
   const words = firstThought()
   const breathe = (step) => loops.length && !free && at(step.start, 'b', sounds.opening(step.kind, depth).toFixed(3) + ',' + Math.min(60, step.end - step.start).toFixed(2))
@@ -1511,7 +1601,7 @@ function script() {
     if (name === 'bell' && speak(seconds, recording(files))) return
     if (loud) at(seconds, 't', (name === 'bell' ? tones : CHIMES[name]).map(([hz, delay, attack, length, volume]) => part(hz, delay, attack, length, volume, 0)).join(';'))
   }
-  if (words) speak(.5, words.clip)
+  if (greeting(words)) speak(GREETING, words.clip)
   for (const [i, step] of plan.phases.entries()) {
     const resting = step.kind === 4
     at(step.start, 's', free && !resting ? 'Breathe' : spoken(step))
@@ -1526,9 +1616,13 @@ function script() {
       else if (settings.eyes && step.cycle) chime(step.start, 'turn')
       continue
     }
+    if (breathing && sounds.airOf(step)) {
+      const spokenOver = spokenLine(step, i)
+      at(step.start, 'a', part(step.kind, seconds, lean(step), spokenOver ? sounds.ends(spokenOver) : 0))
+    }
     buzz(step.start, ['inhale' + (who ? ':' + who : ''), 'hold', 'exhale' + (who ? ':' + who : ''), 'pause'][step.kind])
-    if (loud && seconds >= 0.1 && settings.sound !== 'Silent') {
-      const d = ring(seconds)
+    if (loud && !held(step) && seconds >= 0.1 && settings.sound !== 'Silent') {
+      const d = ring(step, seconds)
       const { freq, ocean, attack, parts } = tone(step, d)
       at(step.start, ocean ? 'n' : 't', parts.map(([multiple, volume, side]) => part(freq * multiple, 0, attack, d, volume, side)).join(';'))
     }
@@ -1551,7 +1645,7 @@ function tellSession() {
 window.syncSession = (shown) => {
   if (shown === true) away = false
   if (!session?.carried) return
-  const [state, time] = window.Android.carried().split(' ')
+  const [state, time, why] = window.Android.carried().split(' ')
   const now = performance.now()
   syncing = true
   try {
@@ -1559,7 +1653,7 @@ window.syncSession = (shown) => {
       // Ended from outside. Only the time the phone counted is real.
       session.timer = new PranatmaFactory.SessionClock(now - (Number(time) || 0))
       session.timer.pause(now)
-      return stopPractice()
+      return stopPractice(why === 'lapsed' ? 'interrupted' : 'stopped')
     }
     if (state === 'done') return finish()
     const drift = session.timer.sample(now) - Number(time)
@@ -1575,6 +1669,7 @@ window.syncSession = (shown) => {
       hush()
       still()
       silence()
+      air.stop()
     }
     updateControls()
     render()
@@ -1604,7 +1699,7 @@ function render() {
   content(
     'description',
     !session
-      ? 'Studio · Practise your own rhythm'
+      ? 'Breathe at your own rhythm'
       : session?.entry
         ? free
           ? 'Your own pace'
@@ -1648,11 +1743,11 @@ function render() {
     session.summary = ''
     content('summary', session.words)
   } else if (session?.entry) {
-    const key = step.cycle + '-' + Math.ceil(plan.duration - time) + '-' + resting
+    const key = step.cycle + '-' + Math.ceil(plan.duration - time) + '-' + resting + '-' + (step.next || '')
     if (session.summary !== key) {
       session.summary = key
       summary([
-        ['wind', resting ? 'Breathe naturally' : 'Round ' + step.cycle + ' of ' + plan.cycles],
+        ['wind', resting ? step.next ? 'Next · ' + step.next : 'Breathe naturally' : 'Round ' + step.cycle + ' of ' + (step.rounds ?? plan.cycles)],
         ['clock', clock(plan.duration - time) + ' left'],
       ])
     }
@@ -1744,6 +1839,7 @@ if (window.ResizeObserver) new ResizeObserver(resizeGuide).observe($('visual'))
 function background(left) {
   if (left === true) away = true
   bed.sync()
+  air.stop()
   journey.interrupt()
   cancelAnimationFrame(idleFrame)
   cancelGesture()
@@ -1769,7 +1865,7 @@ PranatmaFactory.bindLifecycle(window, background, () => {
     if (!session.timer.paused) pause()
     else {
       $('details').innerHTML =
-        '<p>This practice is paused. ' + (session.trial || spent() < WORTH && !enough() ? 'Less than a minute isn’t added to your history.' : enough() ? 'You’ve done enough to complete today.' : 'Ending now keeps the minutes you’ve done.') + '</p><button class="primary wide" id="keepPaused">Stay paused</button><button class="chip wide" id="endPaused">End practice</button>'
+        '<p>This practice is paused. ' + (session.trial || !worth() && !enough() ? 'A few seconds aren’t added to your history.' : enough() ? 'You’ve done enough to complete today.' : 'Ending now keeps the minutes you’ve done.') + '</p><button class="primary wide" id="keepPaused">Stay paused</button><button class="chip wide" id="endPaused">End practice</button>'
       modal('details', 'End this practice?')
       $('keepPaused').onclick = () => sheet.close()
       $('endPaused').onclick = () => {
@@ -1895,6 +1991,7 @@ document.addEventListener('pointerup', (e) => {
   ) {
     settings.volume = Math.round(Math.max(0, Math.min(100, settings.volume - dy / 2)))
     settings.muted = settings.volume === 0
+    air.volume(settings.volume / 100)
     if (master) master.gain.setTargetAtTime(settings.volume / 100, context.currentTime, 0.03)
     refreshSettings()
     announce('Volume ' + settings.volume + '%')
@@ -1918,43 +2015,64 @@ const daily = document.createElement('dialog')
 daily.id = 'dailySetup'
 daily.setAttribute('aria-labelledby', 'dailyTitle')
 document.body.append(daily)
-// What Google Play says about the one purchase. The phone remembers the answer for days without a signal.
+// What Google Play says about Plus. The phone remembers the answer for days without a signal.
 const shop = {
   owned: false,
+  // 'year', 'life', or 'both' while a yearly plan still renews beside a lifetime one.
+  plan: '',
   price: '',
+  yearPrice: '',
   note: '',
   act(action) {
-    this.note = window.Android?.shop ? 'wait' : 'none'
+    this.note = window.Android?.shop ? action === 'manage' ? '' : 'wait' : 'none'
     // The answer comes back through shopNews, so a finished purchase is always welcomed.
     window.Android?.shop?.(action)
     this.draw()
   },
   look() {
-    if (!this.price || !this.owned) this.act('look')
+    if (!this.price && !this.yearPrice || !this.owned) this.act('look')
   },
   draw() {
     if (!$('buyLife')) return
-    const notes = { wait: 'Asking Google Play…', none: 'You can buy this in the Android app from Google Play.', offline: 'Google Play can’t be reached right now. Try again in a while.', pending: 'Your payment is on its way. The paths open as soon as Google Play confirms it.', empty: 'No purchase found for this Google account.', soon: 'This isn’t on sale in your country yet.', preview: 'This is the test build. Nothing is charged, and Restore closes the paths again.' }
-    content('buyLife', this.owned ? 'Every path is yours' : this.price ? 'Unlock for life · ' + this.price : 'Unlock for life')
-    $('buyLife').disabled = this.owned || !this.price
+    const notes = { wait: 'Asking Google Play…', none: 'You can buy this in the Android app from Google Play.', offline: 'Google Play can’t be reached right now. Try again in a while.', pending: 'Your payment is on its way. Plus opens as soon as Google Play confirms it.', empty: 'No purchase found for this Google account.', soon: 'This isn’t on sale in your country yet.', preview: 'This is the test build. Nothing is charged, and Restore closes Plus again.', manage: 'Open Google Play, then Payments & subscriptions, to change your plan.', ended: 'Your yearly plan has ended. Everything you did is still here.' }
+    const life = this.plan === 'life' || this.plan === 'both', year = this.plan === 'year'
+    content('buyYear', year ? 'Your yearly plan is active' : this.yearPrice ? 'Yearly · ' + this.yearPrice + ' a year' : 'Yearly')
+    $('buyYear').hidden = life
+    $('buyYear').disabled = this.owned || !this.yearPrice
+    content('buyLife', life ? 'Plus is yours, for life' : this.price ? 'For life · ' + this.price + ' once' : 'For life')
+    $('buyLife').disabled = life || !this.price
+    $('manageYear').hidden = !year && this.plan !== 'both'
+    content('shopTerms', this.plan === 'both' ? 'Your yearly plan still renews. Cancel it in Google Play, because buying for life does not stop it.'
+      : life ? 'Nothing renews. Thank you.'
+      : year ? 'It renews each year until you cancel in Google Play. If you buy for life, cancel the yearly plan there too.'
+      : 'Yearly renews each year at the price shown until you cancel in Google Play, anytime. For life is one payment and never renews.')
     content('shopNote', notes[this.note] || '')
   },
 }
 try {
   shop.owned = window.Android?.shop?.('owned') === true
-} catch { /* The free paths never depend on this. */ }
-window.shopNews = (owned, price, note) => {
+  // Until there was a yearly plan, owning always meant for life.
+  const plan = shop.owned && window.Android.shopPlan?.()
+  shop.plan = shop.owned ? ['year', 'both'].includes(plan) ? plan : 'life' : ''
+} catch { /* What is free never depends on this. */ }
+window.shopNews = (owned, price, note, plan, yearPrice) => {
   const before = shop.owned
   shop.owned = owned === true
+  shop.plan = shop.owned ? ['year', 'both'].includes(plan) ? plan : 'life' : ''
   if (typeof price === 'string' && price.length <= 40) shop.price = price
+  if (typeof yearPrice === 'string' && yearPrice.length <= 40) shop.yearPrice = yearPrice
   shop.note = typeof note === 'string' ? note : ''
   shop.draw()
   if (shop.owned === before || session) return
   if (tab === 'practice') trail.home()
-  if (!shop.owned || !$('buyLife')) return
+  if (!shop.owned) {
+    if (note === 'ended' && !(sheet.open && $('buyLife'))) announce('Your yearly plan has ended. Everything you did is still here.', 6000)
+    return
+  }
+  if (!$('buyLife')) return
   shimmer('award')
   sheet.close()
-  announce('Every path is yours, for life. Thank you.')
+  announce(shop.plan === 'year' ? 'Plus is open. Thank you.' : 'Plus is yours, for life. Thank you.')
 }
 // Steps aside without an answer. Today offers reminders again later.
 function leaveDaily() {
@@ -2067,7 +2185,7 @@ if (window.Android?.routine) {
   $('comfort').prepend(manage)
 }
 
-let historySaved = true
+const endings = { completed: 'Completed', stopped: 'Ended early', interrupted: 'Interrupted' }
 const feelings = ['Calmer', 'Energised', 'Same', 'Uncomfortable']
 function feedback(container) {
   const record = historyLog[0]
@@ -2095,7 +2213,7 @@ function feedback(container) {
     record.feeling = record.feeling === choice ? undefined : choice
     for (const b of box.querySelectorAll('button'))
       b.setAttribute('aria-pressed', b.dataset.feel === record.feeling)
-    historySaved = save('sessions', historyLog)
+    historySaved = saveHistory()
     status()
     updateHistory()
   }
@@ -2108,7 +2226,7 @@ function feedback(container) {
   }
   journal.querySelector('button').onclick = () => {
     record.note = input.value.trim().slice(0, 400)
-    historySaved = save('sessions', historyLog)
+    historySaved = saveHistory()
     journal.querySelector('summary').textContent = record.note ? 'Edit reflection' : 'Add a private reflection'
     journal.open = !historySaved
     status()
@@ -2117,6 +2235,8 @@ function feedback(container) {
   container.prepend(box, journal)
   status()
 }
+// Saved records keep the first name of My Rhythm, 'Studio', so old history, copies and exports still match.
+const placeName = (source) => (source === 'Studio' ? 'My Rhythm' : source)
 function originOf(r) {
   return ['My Path', 'Explore', 'Studio'].includes(r.source)
     ? r.source
@@ -2132,14 +2252,14 @@ function updateHistory() {
   drawHistory()
 }
 function setFilter(label) {
-  for (const b of $('sourceFilter').querySelectorAll('button')) b.setAttribute('aria-pressed', b.textContent === label)
+  for (const b of $('sourceFilter').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.source === label)
 }
 for (const b of $('sourceFilter').querySelectorAll('button')) b.onclick = () => {
-  setFilter(b.textContent)
+  setFilter(b.dataset.source)
   drawHistory()
 }
 function drawHistory(limit = 12) {
-  const filter = $('sourceFilter').querySelector('[aria-pressed=true]').textContent
+  const filter = $('sourceFilter').querySelector('[aria-pressed=true]').dataset.source
   const list = historyLog.filter((r) => filter === 'All' || originOf(r) === filter)
   content(
     'total',
@@ -2169,7 +2289,7 @@ function drawHistory(limit = 12) {
     const label = document.createElement('span')
     label.textContent = name
     for (const line of [
-      [originOf(record), feelings.includes(record.feeling) ? record.feeling : null]
+      [placeName(originOf(record)), ['completed', 'stopped', 'interrupted'].includes(record.ended) ? endings[record.ended] : null, Number.isInteger(record.cycles) && record.cycles > 0 ? record.cycles + (record.cycles === 1 ? ' cycle' : ' cycles') : null, feelings.includes(record.feeling) ? record.feeling : null]
         .filter(Boolean)
         .join(' · '),
       typeof record.rhythm === 'string' ? record.rhythm.slice(0, 60) : '',
@@ -2207,16 +2327,18 @@ $('reset').onclick = () => {
     widgetTold = ''
     let erased = true
     try {
-      for (const key of ['preferences', 'rhythm', 'sessions', 'bolt', 'th', 'path', 'introduced', 'hasSelectedCharacter', 'savedRhythms', 'letterRead', 'meeting'])
+      for (const key of ['preferences', 'rhythm', 'sessions', 'bolt', 'th', 'path', 'introduced', 'hasSelectedCharacter', 'savedRhythms', 'letterRead', 'meeting', 'rev', 'schema', 'build', 'open', 'openAt', ...plus.KEYS, ...vault.KEYS.map((key) => key + '.damaged')])
         localStorage.removeItem(key)
     } catch {
       erased = false
     }
     pathChoice = PranatmaFactory.restoreProgress(null)
+    plus.forget()
     journey.reset()
     $('tones').textContent = ''
     showColours()
-    historyLog.length = 0
+    historyLog.length = setAside.length = 0
+    for (const slot of keep.SLOTS) shelfOf()?.write(slot, '{}')
     historySaved = true
     updateHistory()
     draft = null
@@ -2233,6 +2355,42 @@ $('reset').onclick = () => {
   }
   modal('details', 'Reset local data?')
   $('cancelReset').focus()
+}
+
+// The app was closed in the middle of a practice. Whatever was breathed is added once, as interrupted.
+function rescueSession() {
+  let text = '', clock = ''
+  try {
+    const phone = (window.Android?.openSession?.() || '').split('\n')
+    text = phone[0] || localStorage.getItem('open')
+    clock = (phone[0] && phone[1]) || localStorage.getItem('openAt')
+    if (!text) return null
+  } catch {
+    return null
+  }
+  const found = keep.salvage(text, clock, Date.now())
+  let fresh = null
+  if (found && usable(found.record) && !historyLog.some((r) => r.key === found.key)) {
+    fresh = found
+    const prior = pathChoice.lessons.length
+    storePath(PranatmaFactory.recordDay(pathChoice, {
+      id: found.key,
+      day: PranatmaFactory.localDay(new Date(found.when)),
+      source: found.lesson ? 'lesson' : 'general',
+      seconds: found.seconds,
+    }))
+    found.advanced = pathChoice.lessons.length > prior
+    addRecord(found.record)
+    if (found.planned) plus.finished()
+    writeCopy()
+  }
+  // Only once it is in History may the note about it go.
+  if (historySaved) {
+    jot('open', '')
+    jot('openAt', '')
+    window.Android?.keepSession?.('')
+  }
+  return fresh
 }
 
 // Widget IDs 0 and 1 are permanently retired. All links wait for Begin.
@@ -2287,6 +2445,7 @@ window.addEventListener('hashchange', () => window.openPreset(widgetId()))
 const arrival = performance.now()
 if (!session && !reduced() && settings.view === 'bloom') idleFrame = requestAnimationFrame(welcome)
 
+const rescued = rescueSession()
 journey.init()
 trail.init()
 guideReady = true
@@ -2302,5 +2461,6 @@ window.addEventListener('focus', followDay)
 setInterval(followDay, 60000)
 window.pranatmaReady = true
 keepCopy()
-if (returned) setTimeout(() => announce('Welcome back. Your progress is here.'), recovery ? 0 : 4500)
+if (returned || mended) setTimeout(() => announce('Welcome back. Your progress is here.'), recovery ? 0 : 4500)
+else if (rescued) setTimeout(() => session || announce((rescued.record.ended === 'completed' ? 'Your last practice is saved · ' : 'Your last practice was cut short. Saved · ') + clock(Math.floor(rescued.seconds)) + '.', 5000), recovery ? 0 : 4500)
 tellReturn()

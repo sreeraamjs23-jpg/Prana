@@ -135,8 +135,9 @@ public class MainActivity extends Activity {
 
     private Shop shop;
     private Shop counter() {
-        if (shop == null) shop = new Shop(this, (owned, price, note) -> {
-            if (w != null) w.evaluateJavascript("window.shopNews && window.shopNews(" + owned + "," + org.json.JSONObject.quote(price) + "," + org.json.JSONObject.quote(note) + ")", null);
+        if (shop == null) shop = new Shop(this, (owned, plan, price, yearPrice, note) -> {
+            if (w != null) w.evaluateJavascript("window.shopNews && window.shopNews(" + owned + "," + org.json.JSONObject.quote(price) + "," + org.json.JSONObject.quote(note)
+                + "," + org.json.JSONObject.quote(plan) + "," + org.json.JSONObject.quote(yearPrice) + ")", null);
         });
         return shop;
     }
@@ -175,6 +176,31 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public String keptProgress() {
             return Kept.read(getFilesDir());
+        }
+        /** Rescue copies stay on this phone. Only three names exist. */
+        @JavascriptInterface public void keepRescue(String slot, String json) {
+            java.io.File files = getFilesDir();
+            keeper.execute(() -> Kept.keep(files, slot, json));
+        }
+        @JavascriptInterface public String rescue(String slot) {
+            return Kept.rescue(getFilesDir(), slot);
+        }
+        /** The practice that is open now, so that closing the app cannot lose it. */
+        @JavascriptInterface public void keepSession(String json) {
+            java.io.File files = getFilesDir();
+            // In line behind the rescue copy, so the note is never removed before its record is kept.
+            keeper.execute(() -> Kept.open(files, json));
+        }
+        @JavascriptInterface public String openSession() {
+            java.io.File files = getFilesDir();
+            try {
+                return keeper.submit(() -> Kept.opened(files)).get(2, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+                return "";
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return "";
+            }
         }
         @JavascriptInterface public void openCopy() {
             runOnUiThread(() -> {
@@ -293,6 +319,8 @@ public class MainActivity extends Activity {
             if (action != null && !"owned".equals(action)) runOnUiThread(() -> { if (!isDestroyed()) counter().act(action); });
             return getSharedPreferences("shop", MODE_PRIVATE).getBoolean("owned", false);
         }
+        /** Which way Plus was bought: "life", "year", "both" or nothing. */
+        @JavascriptInterface public String shopPlan() { return Shop.plan(getSharedPreferences("shop", MODE_PRIVATE)); }
         @JavascriptInterface public String carried() {
             return onMain("none 0", SessionService::report);
         }
@@ -605,8 +633,13 @@ public class MainActivity extends Activity {
         ShortcutManager manager = getSystemService(ShortcutManager.class);
         if (manager == null || isFinishing() || isDestroyed()) return;
         try {
-            if (manager.getDynamicShortcuts().size() == SECTIONS.length || manager.isRateLimitingActive()) return;
             int[] labels = {R.string.my_path, R.string.studio, R.string.explore};
+            // Shortcuts outlive an update, so a renamed section has to be written again.
+            List<String> shown = new ArrayList<>();
+            for (ShortcutInfo item : manager.getDynamicShortcuts()) shown.add(String.valueOf(item.getShortLabel()));
+            boolean current = shown.size() == SECTIONS.length;
+            for (int label : labels) current &= shown.contains(getString(label));
+            if (current || manager.isRateLimitingActive()) return;
             List<ShortcutInfo> items = new ArrayList<>();
             for (int i = 0; i < Math.min(SECTIONS.length, manager.getMaxShortcutCountPerActivity()); i++) {
                 Intent intent = new Intent(this, MainActivity.class)

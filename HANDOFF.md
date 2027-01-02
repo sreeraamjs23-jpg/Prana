@@ -1,24 +1,25 @@
-# Prāṇātma · 2.2.1 · Android
+# Prāṇātma · 2.3.0 · Android
 
-- First Play ID `com.pranatma.app`, code 19, API 26–36 target 36. Debug suffix `.preview`. Keep using the owner's separate upload key. Never commit keys, signing passwords, signed outputs or local data.
+- First Play ID `com.pranatma.app`, code 20, API 26–36 target 36. Debug suffix `.preview`. Keep using the owner's separate upload key. Never commit keys, passwords, signed outputs or local data.
 - First use: one sheet with two choices, direct character selection, or Skip to a guided minute. Match my breath (`matched`, `grown` in discovery.mts) stores rounded starting counts that reach the character's own by day 8. Begin on Today starts at once. The button beside it opens options. Reminders wait for a first practice. Holds appear only where a person selects them. Only a reminder button that says Begin may auto-start. Own pace exits counts. The 21-day path is hold-free unless a person turns on Deeper version for one session. That adds up to four rounds with holds and is never remembered. Settings → Hold-free mode removes holds everywhere.
 - Switch APP_SHARE_URL in app/factory.ts after the Play listing is public.
 - Vibration patterns live in `Touch.java`. JavaScript can only name one, with a character and strength.
 - Appearance is Automatic by default: light from 6 am to 6 pm, dark otherwise, and never changed during a session. The page draws behind the bars and cutout. Android sends the safe area to `window.setInsets` and gets the icon colour from `setThemeChrome`.
-- `app/motion.mts` gives each character its own orb weave and movement, matched to its vibration. `app/orb.ts` composites pre-painted layers. Wave lives in `guide.js`. Check frame pacing on a mid-range phone.
-- Studio has four phases, `savedRhythms` (50 at most, read through `readSaved`) and Step Down (`stepPlan` in rhythm.js). Techniques have categories, paces, any length from 1 to 30 minutes and paired hand photos (sources in RESEARCH.md). `dial` turns a range input into a ruler. A teacher must review instructions, pairings, counts and deeper versions.
-- `SessionService` carries a running session with the screen off: player controls, lock screen, calls pause it, swiping the app away ends it. On a silent phone `aloud` lets practices play. Ending early keeps a minute or more, and 80% of a lesson counts (`stopPractice`). The page sends timed cues once (`script` in app.js, parsed by `Script.java`) and catches up through `syncSession`. Play Console needs a media playback foreground service declaration with a short video.
-- Repeating the path lengthens the breath (`later`). Path data is version 3 with `completed` and `rest`. YouTube ids live in library.mts; Android opens only those link shapes.
-- `app/paths.mts`: Sleep, Focus and Calm under pressure, 21 days each, first 3 free (`FREE_DAYS`). `Shop.java` sells `lifetime_paths` through Google Play and remembers the answer offline. Its log library is excluded, so the app still has no internet permission. Debug builds unlock without paying. After a first look it checks quietly on every resume and retries acknowledgement. Untested with a real purchase.
+- `app/motion.mts` gives each character its own orb weave and movement, matched to its vibration. `app/orb.ts` composites painted layers; `guide.js` has Wave.
+- My Rhythm (`studio` in ids and saved data, keep them) has four phases, `savedRhythms` (50 at most, read through `readSaved`) and Step Down (`stepPlan` in rhythm.js). Techniques run 1 to 30 minutes with paired hand photos (RESEARCH.md). `dial` turns a range input into a ruler. A teacher must review instructions, pairings, counts and deeper versions.
+- `SessionService` carries a running session with the screen off: player controls, lock screen, calls pause it, swiping the app away ends it and `salvage` saves it at the next launch. On a silent phone `aloud` lets practices play. Ending early keeps a cycle or 15 seconds, a minute makes a practice day, and 80% of a lesson counts. The page sends timed cues once (`script` in app.js, parsed by `Script.java`) and catches up through `syncSession`. Play Console needs a media playback foreground service declaration with a short video.
+- Repeating the path lengthens the breath (`later`). Path data is version 3 with `completed` and `rest`. YouTube ids live in library.mts; Android opens only those links.
+- `app/paths.mts`: Sleep, Focus and Calm under pressure, 21 days each, first 3 free (`FREE_DAYS`). `Shop.java` sells Plus (`lifetime_paths`, `premium_yearly`) and remembers the answer offline, with no internet permission. Debug builds unlock without paying. It rechecks on resume. No real purchase tested.
+- Plus UI: `plus.js`. Logic: `programme.mts`, `flow.mts`, `patterns.mts`, each partly free. No holds.
 - `daily` in sounds.mts speaks each day's own line (`voice/<path or character>_<day>.opus`). `advised` in app.js lists the recommended setup.
 - `host` in path.js shows the Guru in four places, never in the player.
 - `app/together.mts` packs an invite into six characters. `SHARED` is append-only. Both phones start from their own clocks.
 - Names and counts live in `app/discovery.mts`; ids never change. Copy: 4 to 10 words, felt, no anatomy, one voice per character (`tests/words.test.mjs`). `docs/VOICE_SCRIPT.md` holds the lines to record.
+- `app/keep.mts` opens saved data. To change a format add to `steps`, never edit one, and add each release's real storage to `tests/saved`. Rescue copies live in `files/rescue`.
 - `keepCopy` in app.js mirrors progress to `files/backup/progress.json` (`Kept.java`), the only file Android's encrypted backup may carry. Reset writes an empty one. `app/vault.mts` locks copies with a password. No sign-in, by the founder's choice. Add new storage keys to `KEYS`.
-- See SECURITY_AUDIT, RELEASE_REVIEW and DEVICE_CHECK.
-- Founder uses a personal account. Verify eligibility, practice review and health declarations before public rollout. The published privacy page (Sites version 7) predates the new cards, export and backup: republish it before release. No Play submission performed.
-- My Path → 21 days → My shelf derives 21 shields and the final cup from the existing course ledger.
+- Verify the founder's personal account, practice review and health declarations before rollout. Republish the privacy page. Not on Play yet.
+- My Path Today and 21 days fit a screen. My shelf derives shields and the cup from the course ledger and saves nothing: `app/medals.mts`.
 - Journey totals, the Sunday letter and card wording live in `app/stats.mts`, painting in `app/postcard.mts`. Cards take only counts and built-in names. JSON export goes through `saveHistory`.
-- `app/sounds.mts` holds the sound recipes. `audio.js` and `Bed.java` draw the same loops. Files in `assets/voice` (see docs/VOICE_SCRIPT.md) join at build. Other recordings need `sounds/LICENSES.md` and `credits`. Audio limit 4 MB.
-- After renderer loss the app discards the interrupted session, reopens in simple mode once, then offers manual retry on repeat failure.
-- Vivo Y31 5G startup: slow local files and old script support stalled 2.1.0. CSS and scripts are now embedded in the HTML. Check it before rollout.
+- `app/sounds.mts` holds the recipes that `audio.js`, `Bed.java` and `Air.java` (breaths) draw. `air.follow` keeps breaths on the session clock. Holds are silent. `claim` takes audio focus. `assets/voice` joins at build. Others need `sounds/LICENSES.md` and `credits`. Limit 4 MB.
+- After renderer loss the app saves the session as interrupted, reopens in simple mode once, then offers a retry.
+- CSS and scripts are embedded in the HTML because 2.1.0 stalled on a Vivo Y31 5G. Test it first.

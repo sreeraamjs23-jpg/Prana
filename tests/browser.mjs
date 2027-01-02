@@ -1,6 +1,6 @@
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
 import { chromium } from 'playwright-core'
 
@@ -1074,9 +1074,10 @@ test('pages keep today, one week, history and guide separate and support Back', 
     const click = (id) => el(id).click()
     const out = [visible('today'), visible('calendar'), visible('history'), visible('guidePage')]
     click('showMap')
-    out.push(visible('today'), visible('calendar'), document.querySelectorAll('.chapter[open]').length)
-    document.querySelectorAll('.chapter summary')[1].click()
-    out.push(document.querySelectorAll('.chapter[open]').length)
+    out.push(visible('today'), visible('calendar'), document.querySelectorAll('.week').length)
+    document.querySelector('[data-day="9"]').click()
+    out.push(el('sheetTitle').textContent === 'Try another way')
+    click('dismiss')
     window.handleBack()
     out.push(visible('today'))
     click('showHistory')
@@ -1103,8 +1104,8 @@ test('pages keep today, one week, history and guide separate and support Back', 
     false,
     false,
     true,
-    1,
-    1,
+    3,
+    true,
     true,
     true,
     false,
@@ -1186,7 +1187,7 @@ test('gestures swipe between pages, ignore cancellations, keep clicks and dismis
   assert.ok(await p.locator('#today').isVisible())
   await finger(p, '.jewel', -120, 3)
   assert.ok(await p.locator('#calendar').isVisible())
-  await finger(p, '.chapter[open] button', 110, 4)
+  await finger(p, '[data-day="4"]', 110, 4)
   assert.ok(await p.locator('#today').isVisible())
   assert.equal(await p.locator('#sheet').isVisible(), false)
   await p.locator('#allPractices').dispatchEvent('click')
@@ -1337,7 +1338,7 @@ test('revision keeps every saved session, source, rhythm and optional feeling ac
     document.getElementById('showHistory').click()
   })
   assert.equal(await p.evaluate(() => JSON.parse(localStorage.sessions).length), 122)
-  assert.match(await p.locator('#history').innerText(), /Studio.*Calmer/s)
+  assert.match(await p.locator('#history').innerText(), /My Rhythm.*Calmer/s)
   assert.match(await p.locator('#history').innerText(), /4s.*4s/)
   await p.evaluate(() => {
     while (!document.getElementById('older').hidden) document.getElementById('older').click()
@@ -1635,7 +1636,7 @@ test('a session goes on while the app is out of sight and follows the controls o
     el('planOptions').click()
     el('beginPlan').click()
     const first = window.phone.calls.at(-1)
-    out.push([first.title, first.length, first.running, first.cues.split('\n').slice(0, 3)])
+    out.push([first.title, first.length, first.running, first.cues.split('\n').slice(0, 4)])
     window.pausePractice(true)
     out.push(el('toggle').textContent)
     window.phone.buzz.length = 0
@@ -1658,7 +1659,8 @@ test('a session goes on while the app is out of sight and follows the controls o
   assert.deepEqual(r[0].slice(1, 3), [300000, true])
   assert.match(r[0][3][0], /^0\|d\|0\.55\/p\d/)
   assert.match(r[0][3][1], /^0\|b\|0\.7\d*,1$/)
-  assert.equal(r[0][3][2], '0|s|Settle')
+  assert.match(r[0][3][2], /^0\|w\|0\.9,1\.1;/)
+  assert.equal(r[0][3][3], '0|s|Settle')
   assert.equal(r[1], 'Pause')
   assert.deepEqual([r[2][0], r[2][2]], ['Pause', 0])
   assert.match(r[2][1], /3:59 left/)
@@ -2731,7 +2733,7 @@ test('a deeper lesson is chosen each time, warns first, and Hold-free mode remov
     const el = (id) => document.getElementById(id)
     const out = []
     document.querySelector('[data-tab=practice]').click()
-    out.push(el('changeDirection').textContent.includes('3 · 6'))
+    out.push(document.querySelector('.facts').textContent.includes('3 · 6'))
     el('planOptions').click()
     out.push(el('deeper').checked, el('holdNote').hidden, el('outline').textContent.includes('3s in · 6s out'))
     el('deeper').click()
@@ -2794,18 +2796,18 @@ test('a repeated path breathes a little longer, and the first rhythm stays one t
     out.push(el('details').textContent.includes('3.5 · 7'))
     el('walk').click()
     const path = JSON.parse(localStorage.path)
-    out.push(path.completed.map((c) => [c.cycle, c.character]), document.querySelector('.path-image .eyebrow').textContent)
+    out.push(path.completed.map((c) => [c.cycle, c.character]), el('changeDirection').textContent)
     el('planOptions').click()
     out.push(el('outline').textContent.includes('3.5s in · 7s out'), el('deeper').checked)
     document.querySelector('[data-pace="1"]').click()
     out.push(el('outline').textContent.includes('3s in · 6s out'))
     el('dismiss').click()
-    out.push(document.querySelector('.change .ratio').textContent)
+    out.push(document.querySelector('.facts .ratio').textContent)
     el('planOptions').click()
     out.push(document.querySelector('[data-pace="1"]').getAttribute('aria-pressed'))
     return out
   })
-  assert.deepEqual(r, [true, [[1, 'spark']], 'Cycle 2 · Day 1 of 21', true, false, true, '3 · 6', 'true'])
+  assert.deepEqual(r, [true, [[1, 'spark']], 'Cycle 2 · Day 1 of 21 · Agni', true, false, true, '3 · 6', 'true'])
 })
 test('a travel pause keeps the place, quiets reminders and ends when someone returns', async (t) => {
   const p = await returning(t, { version: 3, character: 'giant', lessons: ['2025-01-01', '2025-01-02'] })
@@ -2959,7 +2961,7 @@ test('Begin on Today starts at once, options stay beside it, and the hour offers
   const r = await p.evaluate(() => {
     const click = (id) => document.getElementById(id).click()
     const text = (id) => document.getElementById(id).textContent
-    const today = [document.querySelector('.change .ratio').textContent, text('breatheHere')]
+    const today = [document.querySelector('.facts .ratio').textContent, text('breatheHere')]
     click('planOptions')
     const paces = [...document.querySelectorAll('[data-pace]')].map((b) => b.textContent)
     document.querySelectorAll('[data-pace]')[1].click()
@@ -3082,6 +3084,93 @@ test('the phone receives the background, its breathing and only recordings that 
   const swell = lines.filter(([, k]) => k === 'b').map(([at, , v]) => [Number(at), ...v.split(',').map(Number)])
   assert.ok(swell.length > 40)
   assert.deepEqual(swell.slice(2, 4), [[5000, 1, 3], [8000, 0.38, 6]])
+  // Each breath is as long as its count, and waits for the word that is spoken over it.
+  const airs = lines.filter(([, k]) => k === 'a').map(([at, , v]) => [Number(at), ...v.split(',').map(Number)])
+  assert.deepEqual(airs.slice(0, 2).map((a) => a.slice(0, 4)), [[5000, 0, 3, 0], [8000, 2, 6, 0]])
+  assert.ok(airs[0][4] > 1.5 && airs[0][4] < 3, 'hushed under the first word')
+  assert.ok(airs.some((a) => a[4] === 0), 'clear once the voice has stepped back')
+})
+test('a hold is silent for the phone, and no line outlasts its breath', async (t) => {
+  const p = await returning(t, undefined, handset)
+  const r = await p.evaluate(() => {
+    settings.voice = 'every'
+    const cuesFor = (pattern) => {
+      config = { id: -1, pattern, target: 8, mode: 'cycles' }
+      plan = rhythmPlan(config)
+      start()
+      const lines = window.phone.calls.at(-1).cues.split('\n').map((l) => l.split('|'))
+      const phases = plan.phases
+      end()
+      const late = lines.filter(([at, k, v]) => {
+        if (k !== 'v' || !v.startsWith('voice/')) return false
+        const step = phases.find((s) => s.start * 1000 <= at && s.end * 1000 > at)
+        return sounds.ends(v.split(',')[0]) > step.end - at / 1000
+      })
+      const heard = lines.filter(([at, k]) => 'tnva'.includes(k) && phases.some((s) => s.kind % 2 && s.start * 1000 === Number(at)))
+      // A bowl before a hold has faded by the time the hold begins.
+      const spill = lines.filter(([at, k, v]) => k === 't' && phases.some((s) => s.kind % 2 && s.start * 1000 > at && s.start * 1000 - at <= 4000 && Number(at) + 1000 * Number(v.split(',')[3]) > s.start * 1000 + 1 && phases[phases.indexOf(s) - 1].start * 1000 === Number(at)))
+      return [late.length, heard.length, spill.length, lines.filter(([, k]) => k === 'a').length, lines.filter(([, k, v]) => k === 'f' && /^(hold|pause)/.test(v)).length]
+    }
+    return [cuesFor([4, 4, 4, 4]), cuesFor([2, 2, 2.5, 1]), cuesFor([1, 0, 1.5, 0])]
+  })
+  assert.deepEqual(r, [[0, 0, 0, 16, 16], [0, 0, 0, 16, 16], [0, 0, 0, 16, 0]])
+})
+test('the breath is heard for exactly its count, differs in and out, and stays in step through a pause', async (t) => {
+  const p = await returning(t, undefined, () => { window.AudioContext = class {} })
+  // Draws the real sound of a session, with the frames of the page delivered along the way.
+  const r = await p.evaluate(async () => {
+    const RATE = 22050, LENGTH = 14, STEP = 0.05
+    // The test page only hides the opening scene. Gone for good, its chime cannot ring under the breath.
+    document.getElementById('arrival')?.remove()
+    const off = new OfflineAudioContext(2, RATE * LENGTH, RATE)
+    Object.defineProperty(off, 'state', { value: 'running' })
+    context = off
+    Object.assign(settings, { sound: 'Silent', depth: 0, voice: 'off', muted: false, volume: 100, bell: false })
+    config = { id: -1, pattern: [3, 2, 4, 1], target: 3, mode: 'cycles' }
+    plan = rhythmPlan(config)
+    start()
+    let wrong = null
+    for (let at = STEP; at < LENGTH; at += STEP)
+      off.suspend(at).then(() => {
+        // Two seconds of pause in the middle of the breath out.
+        const n = Math.round(at / STEP)
+        try {
+          if (n === 140 || n === 180) toggle()
+          window.frame(STEP * 1000)
+        } catch (err) { wrong ??= String(err.stack) }
+        OfflineAudioContext.prototype.resume.call(off)
+      })
+    const sound = await off.startRendering()
+    if (wrong) throw new Error(wrong)
+    const data = sound.getChannelData(0)
+    const level = [], bright = []
+    for (let i = 0; i < LENGTH * 10; i++) {
+      let sum = 0, turns = 0
+      for (let k = i * RATE / 10 | 0; k < (i + 1) * RATE / 10; k++) { sum += data[k] ** 2; turns += data[k] * data[k + 1] < 0 ? 1 : 0 }
+      level.push(Math.sqrt(sum / (RATE / 10)))
+      bright.push(turns * 5)
+    }
+    return { level, bright }
+  })
+  const between = (list, a, b) => { const part = list.slice(a * 10, b * 10); return part.reduce((n, x) => n + x, 0) / part.length }
+  const loud = between(r.level, 1, 2)
+  assert.ok(loud > 0.01, 'the breath in is heard: ' + loud)
+  assert.ok(between(r.level, 6, 7) > loud / 4, 'the breath out is heard')
+  for (const [name, from, to] of [['hold', 3.1, 4.9], ['pause', 7.3, 8.9], ['hold after the breath out', 11.1, 11.9]])
+    assert.ok(Math.max(...r.level.slice(from * 10, to * 10)) < loud / 200, name + ' is silent: ' + Math.max(...r.level.slice(from * 10, to * 10)) + ' beside ' + loud)
+  assert.ok(between(r.level, 9.2, 10.2) > loud / 20, 'resuming picks the breath up where it was')
+  assert.ok(between(r.level, 13, 14) > loud / 2, 'the next breath in comes on time')
+  assert.ok(between(r.bright, 1, 2) > between(r.bright, 6, 7) * 1.5, 'in is brighter than out: ' + between(r.bright, 1, 2) + ' / ' + between(r.bright, 6, 7))
+})
+test('someone who had chosen no cue keeps a quiet breath, and everyone else hears it', async (t) => {
+  const p = await returning(t)
+  const seen = []
+  for (const saved of [{ sound: 'Silent', volume: 30 }, { sound: 'Flute' }, { sound: 'Silent', breathSound: true }]) {
+    await p.evaluate((s) => localStorage.setItem('preferences', JSON.stringify(s)), saved)
+    await p.reload()
+    seen.push(await p.evaluate(() => [settings.sound, settings.breathSound, document.getElementById('breathSound').checked]))
+  }
+  assert.deepEqual(seen, [['Silent', false, false], ['Flute', true, true], ['Silent', true, true]])
 })
 // A phone with Android's backup file behind it. `disk` outlives a reinstall, localStorage does not.
 async function phone(t, disk, options = {}) {
@@ -3349,7 +3438,8 @@ test('a path starts free, asks once its free days are walked, and opens for good
   await click('#planDay')
   const offer = await p.locator('#details').innerText()
   assert.match(offer, /free days of Sleep/)
-  assert.match(offer, /No subscription\. Nothing renews/)
+  assert.match(offer, /For life is one payment and never renews/)
+  assert.match(offer, /If a yearly plan ends, your history, shields, finished days, plans and flows all stay/)
   assert.doesNotMatch(offer, /today only|hurry|limited|last chance|% off|expires/i)
   assert.equal(await p.evaluate(() => !!session), false)
   await p.waitForFunction(() => document.getElementById('buyLife').textContent.includes('₹299.00'), null, { polling: 50, timeout: 5000 })
@@ -3522,9 +3612,517 @@ test('ending early keeps the minutes, and most of a lesson is the lesson', async
       return [log.map((r) => Math.round(r.length)), path.lessons.length, path.active.length, el('message').textContent, sheet.open]
     }, [seconds, how])
   }
-  assert.deepEqual(await end(40), [[], 1, 1, 'Rest here. Your place is kept.', false])
+  assert.deepEqual(await end(4), [[], 1, 1, 'Rest here. Your place is kept.', false])
+  // A short one is in History. It is not a practice day.
+  assert.deepEqual(await end(40), [[40], 1, 1, 'Saved · 0:40. Your place is kept.', false])
   assert.deepEqual(await end(150), [[150], 1, 2, 'Saved · 2:30. Your place is kept.', false])
   assert.deepEqual(await end(150, 'phone'), [[150], 1, 2, 'Saved · 2:30. Your place is kept.', false])
   const most = await end(245)
   assert.deepEqual([most[0], most[1], most[4]], [[245], 2, true])
+})
+
+test('My Path fits one screen at usual sizes, and very large text scrolls to everything', async (t) => {
+  const walked = Array.from({ length: 9 }, (_, i) => ago(10 - i))
+  for (const state of [{ lessons: [], active: [] }, { lessons: walked, active: walked }, { lessons: week, active: week, path: 'pressure' }]) {
+    const p = await returning(t, { version: 3, paced: true, advanced: state.lessons, ...state })
+    for (const [width, height] of [[320, 568], [360, 640], [360, 800], [412, 915], [800, 1280], [800, 360]]) {
+      await p.setViewportSize({ width, height })
+      const over = await p.evaluate(() => ['showToday', 'showMap'].map((id) => {
+        document.getElementById(id).click()
+        const view = document.getElementById('practice')
+        return [view.scrollHeight - view.clientHeight, view.scrollWidth - view.clientWidth]
+      }))
+      assert.deepEqual(over, [[0, 0], [0, 0]], width + 'x' + height)
+    }
+    await p.setViewportSize({ width: 360, height: 740 })
+    const reached = await p.evaluate(() => {
+      document.getElementById('showToday').click()
+      const sizes = [...document.querySelectorAll('body *')].map((el) => [el, parseFloat(getComputedStyle(el).fontSize)])
+      for (const [el, size] of sizes) el.style.fontSize = size * 2 + 'px'
+      const view = document.getElementById('practice')
+      view.scrollTop = 1e5
+      return [view.scrollTop > 0, document.getElementById('allPractices').getBoundingClientRect().bottom <= view.getBoundingClientRect().bottom + 1, view.scrollWidth <= view.clientWidth]
+    })
+    assert.deepEqual(reached, [true, true, true])
+  }
+})
+test('renaming Studio to My Rhythm keeps saved rhythms, old history, its filter and its links', async (t) => {
+  const p = await returning(t)
+  const kept = { id: -1, pattern: [4, 0, 6, 0], target: 5, mode: 'minutes', key: 'abcdefgh', name: 'Evening wind down', tag: 'Calm', pinned: true }
+  const old = { time: 1767000000000, length: 300, id: 0, source: 'Studio' }
+  await p.evaluate(([kept, old]) => {
+    localStorage.savedRhythms = JSON.stringify([kept])
+    localStorage.sessions = JSON.stringify([old])
+  }, [kept, old])
+  const before = await p.evaluate(() => [localStorage.savedRhythms, localStorage.sessions, localStorage.path])
+  await p.goto('https://pranatma.invalid/index.html?again#studio')
+  const r = await p.evaluate(() => {
+    const el = (id) => document.getElementById(id)
+    const out = [document.querySelector('nav [aria-current]').textContent.trim()]
+    document.querySelector('[data-tab=practice]').click()
+    el('showHistory').click()
+    document.querySelector('[data-source=Studio]').click()
+    out.push(document.querySelectorAll('#history .row').length, el('history').textContent.includes('My Rhythm'))
+    document.querySelector('[data-source=Explore]').click()
+    out.push(document.querySelectorAll('#history .row').length, el('favourites').textContent, [...document.body.children].some((el) => el.tagName !== 'SCRIPT' && /\bStudio\b/.test(el.textContent)))
+    return out
+  })
+  assert.deepEqual(r, ['My Rhythm', 1, true, 0, 'Evening wind down', false])
+  assert.deepEqual(await p.evaluate(() => [localStorage.savedRhythms, localStorage.sessions, localStorage.path]), before)
+})
+const shopper = (plan) => {
+  window.asked = []
+  window.Android = {
+    pulse: () => {},
+    shopPlan: () => window.plan || '',
+    shop(action) {
+      if (!['owned', 'look'].includes(action)) window.asked.push(action)
+      if (action === 'year') window.plan = 'year'
+      if (action === 'buy') window.plan = window.plan === 'year' ? 'both' : 'life'
+      if (action !== 'owned') setTimeout(() => window.shopNews(!!window.plan, '₹1,299', '', window.plan || '', '₹499'), 0)
+      return !!window.plan
+    },
+  }
+  window.plan = plan
+}
+const press = (p) => (at) => p.evaluate((at) => document.querySelector(at).click(), at)
+const settled = (p, test, arg) => p.waitForFunction(test, arg ?? null, { polling: 50, timeout: 5000 })
+test('Plus shows both prices from Google Play, says what renews, and lets a yearly owner buy for life', async (t) => {
+  const p = await returning(t, { character: 'giant', lessons: week, active: week, advanced: week, version: 3, paced: true })
+  await p.evaluate(shopper, '')
+  const click = press(p)
+  await click('#showMap')
+  await click('#allPaths')
+  await click('#aboutLife')
+  await settled(p, () => /499/.test(document.getElementById('buyYear').textContent))
+  assert.equal(await p.locator('#buyYear').innerText(), 'Yearly · ₹499 a year')
+  assert.equal(await p.locator('#buyLife').innerText(), 'For life · ₹1,299 once')
+  assert.match(await p.locator('#shopTerms').innerText(), /renews each year at the price shown until you cancel/)
+  await click('#buyYear')
+  await settled(p, () => !document.getElementById('sheet').open)
+  await click('#allPaths')
+  await click('#aboutLife')
+  await settled(p, () => /active/.test(document.getElementById('buyYear').textContent))
+  assert.equal(await p.locator('#manageYear').isVisible(), true)
+  await click('#buyLife')
+  await settled(p, () => /for life/.test(document.getElementById('buyLife').textContent))
+  assert.match(await p.locator('#shopTerms').innerText(), /yearly plan still renews\. Cancel it in Google Play/)
+  await click('#manageYear')
+  assert.deepEqual(await p.evaluate(() => window.asked), ['year', 'buy', 'manage'])
+  // When a yearly plan ends, the days already walked and everything made stay.
+  const before = await p.evaluate(() => localStorage.path)
+  await p.evaluate(() => { sheet.close(); window.shopNews(false, '₹1,299', 'ended', '', '₹499') })
+  assert.match(await p.locator('#message').innerText(), /Everything you did is still here/)
+  assert.equal(await p.evaluate(() => localStorage.path), before)
+})
+test('an owner from before the yearly plan keeps everything, even when the phone answers in the old way', async (t) => {
+  const p = await returning(t, { character: 'giant', lessons: week, active: week, advanced: week, version: 3, paced: true })
+  await p.evaluate(() => window.shopNews(true, '$9.99', ''))
+  assert.deepEqual(await p.evaluate(() => [shop.owned, shop.plan]), [true, 'life'])
+})
+test('a personal plan is made, practised, counted once and asks for Plus after its free sessions', async (t) => {
+  const p = await returning(t, { character: 'giant', lessons: week, active: week, advanced: week, version: 3, paced: true })
+  await p.evaluate(shopper, '')
+  const click = press(p)
+  await click('[data-tab=explore]')
+  await click('#myPlan')
+  assert.equal(await p.locator('#makePlan').isDisabled(), true)
+  await click('[data-goal=rest]')
+  await click('#planMinutes [data-minutes="5"]')
+  await click('#makePlan')
+  assert.match(await p.locator('#details').innerText(), /SESSION 1 OF 20 · WEEK 1 OF 4/i)
+  await click('#beginPlan')
+  assert.deepEqual(await p.evaluate(() => [session.entry.programme, plan.duration, plan.pattern]), [true, 180, [3, 0, 4, 0]])
+  const path = await p.evaluate(() => JSON.parse(localStorage.path).lessons)
+  await p.evaluate(() => window.frame(181000))
+  assert.match(await p.locator('#details').innerText(), /Session 1 of 20 done/)
+  const saved = await p.evaluate(() => [JSON.parse(localStorage.programme), JSON.parse(localStorage.sessions)[0], JSON.parse(localStorage.path).lessons])
+  assert.equal(saved[0].done[0].at, saved[1].time)
+  assert.equal(saved[1].practice, 'long-exhale')
+  assert.deepEqual(saved[2], path)
+  // Most of a session counts when the app is closed on it, and only once.
+  await p.evaluate(() => {
+    sheet.close()
+    localStorage.programme = JSON.stringify({ ...JSON.parse(localStorage.programme), done: [] })
+  })
+  await p.reload()
+  await p.evaluate(() => { plus.plan(); document.getElementById('beginPlan').click(); window.frame(170000); checkpoint() })
+  for (let i = 0; i < 2; i++) {
+    await p.reload()
+    assert.deepEqual(await p.evaluate(() => [historyLog.length, historyLog[0].ended, JSON.parse(localStorage.programme).done.map((d) => d.at === historyLog[0].time)]), [2, 'interrupted', [true]])
+  }
+  await p.evaluate(() => { sheet.open && sheet.close(); plus.plan() })
+  assert.match(await p.locator('#details').innerText(), /waits for tomorrow/)
+  // Three sessions later the plan stays where it is and the offer opens instead.
+  await p.evaluate(() => {
+    const old = JSON.parse(localStorage.programme)
+    localStorage.programme = JSON.stringify({ ...old, done: [1, 2, 3].map((n) => ({ on: '2026-01-0' + n, at: n })) })
+  })
+  await p.reload()
+  await p.evaluate(shopper, '')
+  await p.evaluate(() => plus.plan())
+  await click('#beginPlan')
+  assert.equal(await p.evaluate(() => !!session), false)
+  assert.match(await p.locator('#details').innerText(), /free sessions of your plan/)
+  await settled(p, () => !document.getElementById('buyYear').disabled)
+  await click('#buyYear')
+  await settled(p, () => !document.getElementById('sheet').open)
+  await p.evaluate(() => plus.plan())
+  await click('#beginPlan')
+  assert.equal(await p.evaluate(() => session?.entry?.programme), true)
+})
+test('one flow is free, its name stays plain text, and it plays through every change', async (t) => {
+  const p = await returning(t, { character: 'giant', lessons: week, active: week, advanced: week, version: 3, paced: true })
+  const click = press(p)
+  await click('[data-tab=explore]')
+  await click('#myFlows')
+  await click('#newFlow')
+  await p.locator('#flowName').fill('<img src=x onerror=alert(1)>')
+  await p.locator('[data-part=minutes][data-at="0"]').selectOption('30')
+  assert.match(await p.locator('#flowSum').innerText(), /32\smin\. Up to 30 minutes is free/)
+  assert.equal(await p.locator('#saveFlow').isDisabled(), true)
+  await p.locator('[data-part=minutes][data-at="0"]').selectOption('1')
+  await click('#saveFlow')
+  await click('#playFlow')
+  assert.equal(await p.locator('#name').innerText(), '<img src=x onerror=alert(1)>')
+  await p.evaluate(() => window.frame(56000))
+  assert.match(await p.locator('#summary').innerText(), /Next · Bhrāmarī/)
+  await p.evaluate(() => window.frame(6000))
+  assert.match(await p.locator('#summary').innerText(), /Round 1 of/)
+  await click('#stepDown')
+  assert.equal(await p.evaluate(() => plan.duration), 180)
+  await p.evaluate(() => window.frame(120000))
+  const record = await p.evaluate(() => JSON.parse(localStorage.sessions)[0])
+  assert.deepEqual([record.practice, record.length, record.source], ['flow', 180, 'Explore'])
+  // A shared picture never carries a name someone typed.
+  assert.equal(await p.evaluate((r) => trail.technique(r), record), 'A flow of techniques')
+  await p.evaluate(() => { sheet.close(); plus.flowPage() })
+  assert.equal(await p.locator('#details img[src=x]').count(), 0)
+  await click('#newFlow')
+  assert.equal(await p.locator('#sheetTitle').innerText(), 'Prāṇātma Plus')
+  await p.evaluate(() => { sheet.close(); plus.flowPage() })
+  await click('[data-flow="1"]')
+  await click('#tasteFlow')
+  assert.equal(await p.evaluate(() => plan.duration), 240)
+})
+test('patterns show one finding for free, keep the rest for Plus, and a reset clears everything new', async (t) => {
+  const p = await returning(t, { character: 'giant', lessons: week, active: week, advanced: week, version: 3, paced: true })
+  await p.evaluate(() => {
+    localStorage.sessions = JSON.stringify(Array.from({ length: 8 }, (_, i) => ({ id: -1, time: Date.now() - (i + 1) * 864e5, length: 300, practice: 'bhramari', source: 'Explore', feeling: 'Calmer' })))
+  })
+  await p.reload()
+  const click = press(p)
+  await p.evaluate(() => plus.patternPage())
+  const free = await p.locator('#details').innerText()
+  assert.match(free, /After Bhrāmarī, you chose Calmer all 8 times/)
+  assert.match(free, /2 more patterns/)
+  assert.doesNotMatch(free, /5 to 10 minutes/)
+  await p.evaluate(() => { sheet.close(); window.shopNews(true, '', '', 'year', ''); plus.patternPage() })
+  assert.match(await p.locator('#details').innerText(), /After sessions of 5 to 10 minutes[\s\S]*Your last 12 months/i)
+  await p.evaluate(() => { sheet.close(); localStorage.flows = '[]'; localStorage.programme = '{}' })
+  await click('#reset')
+  await click('#confirmReset')
+  assert.deepEqual(await p.evaluate(() => [localStorage.flows, localStorage.programme, localStorage.sessions]), [undefined, undefined, undefined])
+})
+test('progress saved by 2.2.1 opens unchanged, and damaged new data never blocks the app', async (t) => {
+  const p = await returning(t, { character: 'giant', version: 3, path: 'sleep', lessons: week.slice(0, 3), kept: { first: week }, active: week, advanced: week, paced: true })
+  const old = await p.evaluate(() => {
+    localStorage.sessions = JSON.stringify([{ id: -1, time: 1767200000000, length: 300, character: 'giant', day: 3, path: 'sleep', source: 'My Path', feeling: 'Same' }])
+    localStorage.savedRhythms = JSON.stringify([{ key: 'k', name: 'Mine', tag: 'Calm', pinned: true, id: -1, pattern: [4, 0, 6, 0], target: 5, mode: 'minutes' }])
+    localStorage.flows = '{"a":'
+    localStorage.programme = '[1]'
+    return ['path', 'sessions', 'savedRhythms'].map((k) => localStorage[k])
+  })
+  await p.reload()
+  await p.evaluate(() => { plus.flowPage(); sheet.close(); plus.plan() })
+  assert.equal(await p.locator('#sheetTitle').innerText(), 'A plan for you')
+  assert.deepEqual(await p.evaluate(() => ['path', 'sessions', 'savedRhythms'].map((k) => localStorage[k])), old)
+})
+// The phone's own folder, kept between launches, and a clock that goes on without the page.
+const folder = (files) => {
+  const all = (window.files = JSON.parse(sessionStorage.files || 'null') || files || {})
+  const store = (name, text) => { all[name] = text; sessionStorage.files = JSON.stringify(all) }
+  window.phone = { state: 'none', at: 0 }
+  window.Android = {
+    pulse: () => {},
+    keepProgress: (json) => store('backup', json), keptProgress: () => all.backup || '',
+    keepRescue: (slot, json) => store(slot, json), rescue: (slot) => all[slot] || '',
+    keepSession: (json) => { store('open', json); store('clock', '') }, openSession: () => (all.open ? all.open + '\n' + (all.clock || '') : ''),
+    carry: (title, cues, elapsed, length, volume, running) => { window.phone = { state: !cues ? 'none' : running ? 'running' : 'paused', at: elapsed }; return true },
+    carried: () => window.phone.state + ' ' + window.phone.at + (window.phone.why ? ' ' + window.phone.why : ''),
+  }
+}
+async function updated(t, saved, files) {
+  const p = await open(t, { fresh: true })
+  await p.evaluate((saved) => { localStorage.clear(); sessionStorage.clear(); for (const [k, v] of Object.entries(saved)) localStorage.setItem(k, v) }, saved)
+  await p.addInitScript(`(${folder})(${JSON.stringify(files || null)})`)
+  await p.reload()
+  return p
+}
+const savedBy = readdirSync('tests/saved').map((file) => [file, JSON.parse(readFileSync('tests/saved/' + file, 'utf8'))])
+const inside = (p) => p.evaluate(() => {
+  const { lessons, active, advanced, completed, character } = JSON.parse(localStorage.path)
+  return { sessions: JSON.parse(localStorage.sessions).length, lessons: lessons.length, active: active.length, advanced: advanced.length, completed: completed.length, character, shields: Array.from({ length: 21 }, (_, i) => PranatmaFactory.earned(pathChoice, i + 1, 'first')).filter(Boolean).length, volume: settings.volume, tone: settings.tone, holdFree: settings.holdFree, rhythms: savedRhythms.length, open: $('discovery').open }
+})
+test('updating from every earlier version opens on the same progress, and a new practice only adds to it', async (t) => {
+  for (const [name, saved] of savedBy) {
+    const p = await updated(t, saved)
+    const now = await inside(p)
+    assert.deepEqual(now, { sessions: 29, lessons: 3, active: 24, advanced: 24, completed: 1, character: 'giant', shields: 21, volume: 33, tone: 'Jade', holdFree: JSON.parse(saved.preferences).holdFree === true, rhythms: saved.savedRhythms ? 1 : 0, open: false }, name)
+    const notes = await p.evaluate(() => historyLog.filter((r) => r.note).map((r) => r.note))
+    assert.deepEqual(notes, ['शांत 🌙 "quiet"'], name)
+    await p.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); start(); window.frame(plan.duration * 1000 + 10); window.frame(10) })
+    await p.reload()
+    const next = await inside(p)
+    assert.deepEqual([next.sessions, next.active, next.shields], [30, 25, 21], name)
+    assert.deepEqual(JSON.parse(await p.evaluate(() => JSON.parse(window.files.update).data.sessions)).length, 29, name)
+  }
+})
+test('damaged progress and changes lost in a shutdown come back by themselves', async (t) => {
+  const p = await updated(t, savedBy.at(-1)[1])
+  await p.evaluate(() => writeCopy())
+  await p.evaluate(() => { localStorage.setItem('path', '{"version":3,"les'); localStorage.setItem('sessions', 'x') })
+  await p.reload()
+  let now = await inside(p)
+  assert.deepEqual([now.sessions, now.active, now.open], [29, 24, false])
+  await p.evaluate(() => {
+    const before = { ...localStorage }
+    storePath({ minutes: 20 })
+    writeCopy()
+    for (const [k, v] of Object.entries(before)) localStorage.setItem(k, v)
+  })
+  await p.reload()
+  assert.equal(await p.evaluate(() => pathChoice.minutes), 20)
+  await p.evaluate(() => localStorage.clear())
+  await p.reload()
+  now = await inside(p)
+  assert.deepEqual([now.sessions, now.active, now.open], [29, 24, false])
+  await p.evaluate(() => { $('reset').click(); $('confirmReset').click() })
+  await p.reload()
+  assert.deepEqual(await p.evaluate(() => [historyLog.length, pathChoice.active.length, $('discovery').open]), [0, 0, true])
+})
+test('a record this version cannot show is written back untouched', async (t) => {
+  const saved = savedBy.at(-1)[1], odd = { id: 99, time: 5, length: 60, from: 'a later version' }
+  const p = await updated(t, { ...saved, sessions: JSON.stringify([...JSON.parse(saved.sessions), odd]) })
+  await p.evaluate(() => saveHistory())
+  assert.deepEqual(await p.evaluate(() => [historyLog.length, JSON.parse(localStorage.sessions).at(-1)]), [29, odd])
+})
+const open4 = { character: 'giant', version: 3, paced: true, minutes: 5, lessons: [ago(1)], active: [ago(1)], advanced: [ago(1)] }
+test('swiping the app away keeps the minutes once, as interrupted, and most of a lesson still counts', async (t) => {
+  for (const [seconds, lessons] of [[150, 1], [250, 2]]) {
+    const p = await updated(t, { path: JSON.stringify(open4) })
+    await p.evaluate((seconds) => {
+      for (const d of document.querySelectorAll('dialog[open]')) d.close()
+      $('planDay').click()
+      window.frame(1000)
+      Android.keepRescue('clockless', '')
+      window.files.clock = seconds * 1000 + ' ' + Date.now()
+      sessionStorage.files = JSON.stringify(window.files)
+    }, seconds)
+    assert.equal(await p.evaluate(() => localStorage.sessions), undefined)
+    for (let launch = 0; launch < 2; launch++) {
+      await p.reload()
+      const [log, done, left] = await p.evaluate(() => [JSON.parse(localStorage.sessions), pathChoice, [localStorage.open, window.files.open]])
+      assert.deepEqual([log.length, log[0].length, log[0].ended, log[0].day, done.lessons.length, done.active.length], [1, seconds, 'interrupted', 2, lessons, 2])
+      assert.ok(log[0].cycles > 3 && log[0].breaths >= log[0].cycles)
+      assert.deepEqual(left, [undefined, ''])
+    }
+    await p.evaluate(() => { document.querySelector('[data-tab="practice"]').click(); updateHistory() })
+    assert.match(await p.locator('#history').textContent(), /Interrupted · \d+ cycles/)
+  }
+})
+test('a page that closes without a phone service keeps its own count, and three first breaths stay a try', async (t) => {
+  const p = await returning(t)
+  await p.evaluate(() => { start(); window.frame(33000); checkpoint() })
+  await p.reload()
+  assert.deepEqual(await p.evaluate(() => historyLog.map((r) => [r.length, r.ended, r.cycles])), [[33, 'interrupted', 4]])
+  await p.evaluate(() => { start(PranatmaFactory.characters[0]); window.frame(9000); checkpoint() })
+  await p.reload()
+  assert.equal(await p.evaluate(() => historyLog.length), 1)
+})
+test('completed, stopped and lapsed sessions are told apart, and no end is written twice', async (t) => {
+  const p = await updated(t, { path: JSON.stringify(open4) })
+  const r = await p.evaluate(() => {
+    for (const d of document.querySelectorAll('dialog[open]')) d.close()
+    const close = () => sheet.open && sheet.close()
+    start(); window.frame(plan.duration * 1000 + 10); window.frame(10); close()
+    start(); window.frame(20000); pause(); resume(); window.frame(5000); $('adjust').click(); close()
+    start(); window.frame(1000); window.phone = { state: 'none', at: 41000, why: 'lapsed' }; window.syncSession(); window.syncSession(); close()
+    return historyLog.map((r) => [Math.round(r.length), r.ended, r.cycles])
+  })
+  assert.deepEqual(r, [[41, 'interrupted', 5], [25, 'stopped', 3], [80, 'completed', 10]])
+})
+test('shields earned in older versions keep their place, their crowns and their cup', async (t) => {
+  const days = (n, month) => Array.from({ length: n }, (_, i) => `2025-${month}-${String(i + 1).padStart(2, '0')}`)
+  const done = (path) => ({ cycle: 1, character: 'spark', on: '2025-03-21', path })
+  const cases = [
+    // What was saved, then how many shields and which crowns the shelf must show on the first path.
+    [{ version: 1, character: 'spark', paced: true, spark: '2025-01-01' }, 1, {}, false],
+    [{ version: 2, character: 'spark', lessons: days(9, '01') }, 9, {}, false],
+    [{ version: 2, character: 'spark', lessons: days(2, '03'), advanced: [...days(21, '01'), ...days(2, '03')] }, 21, { 1: 1, 2: 1 }, true],
+    [{ version: 3, character: 'spark', path: 'first', lessons: days(8, '04'), advanced: [...days(21, '01'), ...days(21, '02'), ...days(21, '03'), ...days(8, '04')],
+      completed: [done('first'), done('first'), done('first')] }, 21, { 1: 3, 8: 3, 9: 2, 21: 2 }, true],
+    [{ version: 3, character: 'spark', path: 'sleep', lessons: days(4, '02'), kept: { first: days(15, '01') }, advanced: [...days(15, '01'), ...days(4, '02')] }, 15, {}, false],
+  ]
+  for (const [saved, count, crowns, cup] of cases) {
+    const p = await returning(t, saved)
+    const r = await p.evaluate(() => {
+      shelf.show(null, 'first')
+      const level = (src) => ['laurel', 'jewels', 'halo'].filter((part) => decodeURIComponent(src).includes(`class="${part}"`)).length
+      const own = [...document.querySelectorAll('[data-shield]:enabled')]
+      return [own.length, Object.fromEntries(own.map((b) => [b.dataset.shield, level(b.querySelector('img').src)]).filter((x) => x[1])), !!document.getElementById('trophy')]
+    })
+    assert.equal(r[0], count)
+    for (const [day, level] of Object.entries(crowns)) assert.equal(r[1][day], level, 'day ' + day)
+    if (!Object.keys(crowns).length) assert.deepEqual(r[1], {})
+    assert.equal(r[2], cup)
+  }
+})
+test('each tier lands with its own touch, and quiet practice or a closed sheet stays still', async (t) => {
+  const p = await returning(t, { version: 3, character: 'spark', lessons: Array.from({ length: 21 }, (_, i) => '2025-01-' + String(i + 1).padStart(2, '0')) }, () => { window.Android = { pulse: (value) => window.pulses.push(value) } })
+  const felt = (day, setup = '') => p.evaluate(async ([day, setup]) => {
+    window.pulses = []
+    pathChoice.quiet = setup === 'quiet'
+    shelf.reveal(day, true)
+    if (setup === 'closed') sheet.close()
+    await new Promise((done) => setTimeout(done, 950))
+    return window.pulses.filter((x) => x !== 'stop').join()
+  }, [day, setup])
+  assert.deepEqual([await felt(3), await felt(10), await felt(20), await felt(0)], ['bronze', 'silver', 'gold', 'gold'])
+  assert.deepEqual([await felt(3, 'quiet'), await felt(3, 'closed')], ['', ''])
+})
+test('the shelf and a new shield fit the smallest phone, and a finger turns the metal', async (t) => {
+  const p = await returning(t, { version: 3, character: 'spark', lessons: Array.from({ length: 17 }, (_, i) => '2025-01-' + String(i + 1).padStart(2, '0')) })
+  await p.setViewportSize({ width: 320, height: 568 })
+  await p.evaluate(() => shelf.show())
+  const loaded = await p.evaluate(async () => {
+    const all = [...document.querySelectorAll('#details img')]
+    for (const img of all) img.loading = 'eager'
+    await Promise.all(all.map((img) => img.decode()))
+    return [all.every((img) => img.naturalWidth > 0), sheet.scrollWidth <= sheet.clientWidth]
+  })
+  assert.deepEqual(loaded, [true, true])
+  await p.evaluate(() => shelf.reveal(16))
+  const box = await p.locator('.relic').boundingBox()
+  await p.mouse.move(box.x + box.width * .5, box.y + box.height * .5)
+  await p.mouse.down()
+  await p.mouse.move(box.x + box.width * .9, box.y + box.height * .2)
+  const lean = () => p.evaluate(() => Number(document.querySelector('.relic').style.getPropertyValue('--x')))
+  assert.ok(await lean() > .5)
+  await p.mouse.up()
+  assert.equal(await lean(), 0)
+  const at = await p.evaluate(() => document.getElementById('shareAward').getBoundingClientRect().bottom)
+  assert.ok(at <= 568, 'Share is in reach: ' + at)
+})
+// The parts of 2.3.0 were built apart. These tests look at the places where they meet.
+test('in every practice each breath sound fills its own count, holds are silent and no word runs over', async (t) => {
+  const p = await returning(t, { version: 3, character: 'giant', lessons: week, active: week, advanced: week, paced: true }, handset)
+  const { bad, made, kinds } = await p.evaluate(() => {
+    const { characters, lesson, pathLesson, paths, standalone, flows, programme } = PranatmaFactory
+    const bad = [], kinds = {}
+    let made = 0
+    Object.assign(settings, { voice: 'every', holdFree: false, sound: 'Singing bowls' })
+    const check = (name) => {
+      const lines = window.phone.calls.at(-1).cues.split('\n').map((l) => l.split('|')), phases = plan.phases
+      if (!session) return bad.push(name + ': did not start')
+      made++
+      const ms = (n) => Math.round(n * 1000)
+      const at = new Map()
+      for (const l of lines) if ('atnv'.includes(l[1])) at.set(Number(l[0]), [...(at.get(Number(l[0])) || []), l])
+      const natural = plan.mode === 'natural' || session.own
+      let breaths = 0
+      for (const [i, s] of phases.entries()) {
+        const here = at.get(ms(s.start)) || [], air = here.filter((l) => l[1] === 'a').map((l) => l[2].split(',').map(Number))
+        const wants = !natural && !plan.silent && (s.kind === 0 || s.kind === 2 && !s.hum && !s.sound)
+        if (air.length !== (wants ? 1 : 0)) bad.push(name + ': ' + air.length + ' breaths at ' + s.start)
+        for (const a of air) { breaths++; if (a[0] !== s.kind || Math.abs(a[1] - (s.end - s.start)) > .001) bad.push(name + ': breath length at ' + s.start) }
+        if (s.kind % 2 && here.length) bad.push(name + ': sound in a hold at ' + s.start)
+        if (i && Math.abs(phases[i - 1].end - s.start) > 1e-6) bad.push(name + ': a gap at ' + s.start)
+        for (const [, k, v] of here) {
+          const room = s.end - s.start
+          if (k === 'v' && v.startsWith('voice/') && sounds.ends(v.split(',')[0]) > room + .001) bad.push(name + ': words run over at ' + s.start)
+          if (s.kind < 4 && (k === 't' || k === 'n') && phases[i + 1]?.kind % 2 && v.split(';').some((x) => Number(x.split(',')[1]) + Number(x.split(',')[3]) > room + .001)) bad.push(name + ': a bowl rings into a hold at ' + s.start)
+        }
+      }
+      if (lines.filter((l) => l[1] === 'a').length !== breaths) bad.push(name + ': a breath outside its phase')
+      kinds[name.split(' ')[0]] = (kinds[name.split(' ')[0]] || 0) + 1
+      end()
+    }
+    const play = (name, item, options = {}) => {
+      if (item.character) pathChoice.character = item.character
+      trail.begin(item, { ...trail.preferencesFor(item), paced: true, ...options })
+      check(name)
+    }
+    for (const c of characters) for (let day = 1; day <= 21; day++) {
+      const item = trail.describe(lesson(c.id, day))
+      play('first ' + c.id + day, item)
+      if (item.deeper) play('deeper ' + c.id + day, item, { deeper: true })
+    }
+    for (const way of paths) for (let day = 1; day <= 21; day++) play('path ' + way.id + day, trail.describe(pathLesson(way.id, 'giant', day)))
+    for (const s of standalone) for (const minutes of [1, 7, 30]) (s.paces || [0]).forEach((_, pace) => play('explore ' + s.id + minutes, trail.describe(s), { minutes, pace }))
+    for (const f of flows.made) play('flow ' + f.key, { id: 'flow', title: f.name, steps: f.steps, minutes: flows.minutesOf(f.steps), symbol: 'vessel', mode: 'natural', prompt: '.' })
+    for (const goal of Object.values(programme.goals)) for (const [a, b] of goal.ladder) play('plan ' + goal.main + a, { ...trail.describe(standalone.find((s) => s.id === goal.main)), paces: [[a, 0, b, 0]], minutes: 30, weekly: true, programme: true }, { minutes: 30, pace: 0 })
+    for (const pattern of [[4, 4, 4, 4], [4, 7, 8, 0], [1, 0, 1, 0], [2.5, .5, 3.5, 1.5], [12,12,16,10], [5.5, 0, 5.5, 0]]) {
+      config = { id: -1, pattern, target: 5, mode: 'minutes' }
+      plan = rhythmPlan(config)
+      start()
+      check('rhythm ' + pattern)
+    }
+    return { bad, made, kinds }
+  })
+  assert.deepEqual(bad.slice(0, 20), [])
+  assert.ok(made > 350 && kinds.rhythm === 6, JSON.stringify(kinds))
+})
+test('everything the app saves is either in the copies or is left out on purpose', async (t) => {
+  const p = await returning(t, { version: 3, character: 'giant', lessons: week, active: week, advanced: week, paced: true }, handset)
+  await p.evaluate(() => {
+    localStorage.flows = JSON.stringify([{ key: 'a', name: 'Mine', steps: [{ practice: 'bhramari', minutes: 2 }] }])
+    localStorage.programme = JSON.stringify({ version: 1, goal: 'rest', minutes: 5, days: 3, weeks: 2, base: 0, made: '2026-12-30', done: [{ on: '2026-12-30', at: 5 }] })
+  })
+  await p.reload()
+  const r = await p.evaluate(() => {
+    for (const el of document.querySelectorAll('input[type=checkbox]')) if (el.onchange) el.click()
+    start(); window.frame(30000); checkpoint(); document.getElementById('adjust').click()
+    shelf.show()
+    const copy = JSON.parse(vault.pack((key) => localStorage.getItem(key), 1)).data
+    return { left: Object.keys(localStorage).filter((key) => !(key in copy)), flows: copy.flows, programme: copy.programme }
+  })
+  const known = ['rev', 'schema', 'build', 'open', 'openAt', 'introduced', 'meeting']
+  assert.deepEqual(r.left.filter((key) => !known.includes(key)), [])
+  assert.match(r.flows, /bhramari/)
+  assert.match(r.programme, /"at":5/)
+})
+test('pausing and easing inside a flow keep the breath sound on the same count as the screen', async (t) => {
+  const p = await returning(t, { version: 3, character: 'giant', lessons: week, active: week, advanced: week, paced: true }, handset)
+  const r = await p.evaluate(() => {
+    const steps = [{ practice: 'long-exhale', minutes: 2 }, { practice: 'sama-vritti', minutes: 2 }]
+    trail.begin({ id: 'flow', title: 'Two', steps, minutes: 4, symbol: 'vessel', mode: 'natural', prompt: '.' }, { ...trail.preferencesFor({ id: 'flow' }), minutes: 4, paced: true })
+    const agree = () => {
+      const call = window.phone.calls.at(-1)
+      const airs = call.cues.split('\n').map((l) => l.split('|')).filter((l) => l[1] === 'a').map(([at, , v]) => [Number(at), ...v.split(',').slice(0, 2).map(Number)])
+      const want = plan.phases.filter((s) => s.kind === 0 || s.kind === 2).map((s) => [Math.round(s.start * 1000), s.kind, Number((s.end - s.start).toFixed(4))])
+      return JSON.stringify(airs) === JSON.stringify(want) && airs.length > 10
+    }
+    const out = [agree()]
+    window.frame(20000); document.getElementById('toggle').click(); window.frame(9000); document.getElementById('toggle').click()
+    out.push(agree(), Math.round(session.timer.elapsed) === 20000)
+    window.frame(1000); document.getElementById('stepDown').click()
+    out.push(agree())
+    window.frame(125000); window.frame(1000)
+    const length = plan.duration
+    window.frame(length * 1000)
+    out.push(historyLog[0].length === length, historyLog[0].ended)
+    return out
+  })
+  assert.deepEqual(r, [true, true, true, true, true, 'completed'])
+})
+test('My Path still fits one screen with a pinned rhythm and a welcome back', async (t) => {
+  const p = await updated(t, savedBy.find(([name]) => name === '2.2.1.json')[1])
+  await p.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); changeTab('practice'); document.getElementById('showToday').click() })
+  assert.deepEqual(await p.evaluate(() => [!!document.querySelector('#today .host'), !!document.getElementById('favourites')]), [true, true])
+  for (const [width, height] of [[320, 568], [360, 592], [360, 640], [360, 740], [412, 915], [740, 360], [780, 360], [915, 412]]) {
+    await p.setViewportSize({ width, height })
+    assert.equal(await p.evaluate(() => { const v = document.getElementById('practice'); return v.scrollHeight - v.clientHeight }), 0, width + 'x' + height)
+    assert.equal(await p.locator('#planDay').isVisible(), true)
+  }
 })

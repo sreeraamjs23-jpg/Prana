@@ -1,18 +1,24 @@
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { readFile, unlink, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { defineConfig, transformWithEsbuild } from 'vite'
+import { opusSeconds } from './sounds.mts'
 
 // Some devices keep their original WebView. Vite's target alone only covers
 // the factory library, not the classic deferred scripts copied from publicDir.
 const target = 'chrome64'
 // The app only asks for recordings that exist, so a missing voice line is silence and never an error.
 const assets = resolve(import.meta.dirname, 'src/main/assets')
-const clips = ['voice', 'sounds', 'sounds/chants'].flatMap((folder) => !existsSync(resolve(assets, folder)) ? [] :
-  readdirSync(resolve(assets, folder)).filter((file) => /^[a-z_\d]{1,32}\.opus$/.test(file)).map((file) => folder + '/' + file))
+// Each comes with its length in seconds, so that no line can run into the next breath.
+const clips = Object.fromEntries(['voice', 'sounds', 'sounds/chants'].flatMap((folder) => !existsSync(resolve(assets, folder)) ? [] :
+  readdirSync(resolve(assets, folder)).filter((file) => /^[a-z_\d]{1,32}\.opus$/.test(file)).map((file) => {
+    const bytes = readFileSync(resolve(assets, folder, file))
+    return [folder + '/' + file, opusSeconds(bytes)]
+  })))
+const build = /versionCode = (\d+)/.exec(readFileSync(resolve(import.meta.dirname, 'build.gradle'), 'utf8'))![1]!
 export default defineConfig({
-  define: { __CLIPS__: JSON.stringify(clips) },
+  define: { __CLIPS__: JSON.stringify(clips), __BUILD__: build },
   publicDir: 'src/main/assets',
   plugins: [{
     name: 'offline-webview-scripts',

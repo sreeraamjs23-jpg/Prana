@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { LOOP, LOOP_RATE, beds, credits, depthOf, drawing, line, opening, pitches, recipe, thought, thoughts, tonic, traditions } from '../app/sounds.mts'
+import { AIR_SPAN, LOOP, LOOP_RATE, airOf, airflow, beds, breaths, credits, depthOf, drawing, ends, fitting, line, opening, opusSeconds, pitches, recipe, thought, thoughts, tonic, traditions } from '../app/sounds.mts'
 import { characters } from '../app/discovery.mts'
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
 const draw = (text) => { const work = drawing(text); let step; do step = work.next(); while (!step.done); return step.value }
@@ -33,10 +33,9 @@ test('each background closes its loop without a click, stays bounded and keeps b
   }
   assert.equal(recipe('constructor', 110), null)
 })
-test('the background opens on the way in, stays open in a hold and settles on the way out', () => {
+test('the background opens on the way in, and sinks in a hold and on the way out', () => {
   assert.equal(opening(0, 0.6), 1)
-  assert.equal(opening(1, 0.6), 1)
-  assert.ok(opening(2, 0.6) < 0.5 && opening(3, 0.6) === opening(2, 0.6))
+  assert.ok(opening(2, 0.6) < 0.5 && opening(3, 0.6) === opening(2, 0.6) && opening(1, 0.6) === opening(2, 0.6))
   assert.ok(opening(4, 0.6) > opening(2, 0.6) && opening(4, 0.6) < 1)
   assert.equal(depthOf([]), 0)
   assert.equal(depthOf(['rain', 'tanpura']), beds.tanpura.depth)
@@ -73,8 +72,35 @@ test('each tradition keeps to its own words, and every spoken line has a place i
   for (let cycle = 1; cycle <= 4; cycle++)
     for (const step of [0, 1, 2, 3].flatMap((kind) => [{ kind }, { kind, nostril: 'left' }, { kind, nostril: 'right' }, { kind, hum: true }, { kind, sound: 'A' }])) {
       const file = line({ ...step, cycle }, every)
+      if (step.kind % 2) { assert.equal(file, null, 'a hold is silent'); continue }
       assert.ok(script.includes('`' + file + '`'), file)
     }
+})
+test('a breath rises from nothing, ends just before its count and belongs only to a moving breath', () => {
+  for (const breath of Object.values(breaths)) {
+    assert.deepEqual([airflow(breath, 0), airflow(breath, AIR_SPAN), airflow(breath, 1)], [0, 0, 0])
+    assert.ok(Math.max(...breath.flow) === 1)
+  }
+  assert.ok(airflow(breaths.in, 0.6) > airflow(breaths.in, 0.1) * 2, 'the breath in gathers')
+  assert.ok(airflow(breaths.out, 0.2) > airflow(breaths.out, 0.7) * 2, 'the breath out lets go')
+  assert.deepEqual([0, 1, 2, 3, 4].map((kind) => airOf({ kind })), ['in', null, 'out', null, null])
+  assert.deepEqual([airOf({ kind: 2, hum: true }), airOf({ kind: 2, sound: 'A' })], [null, null])
+})
+test('a line that would outlast its breath gives way to a shorter one or to silence', () => {
+  const all = Object.fromEntries(['inhale_1', 'inhale_4', 'exhale_1', 'fade_1', 'left_in'].map((name) => {
+    const file = `voice/${name}.opus`
+    return [file, opusSeconds(readFileSync('app/src/main/assets/' + file))]
+  }))
+  assert.ok(Math.abs(all['voice/inhale_1.opus'] - 2.14) < 0.02, String(all['voice/inhale_1.opus']))
+  assert.equal(fitting('voice/inhale_1.opus', 4, all), 'voice/inhale_1.opus')
+  assert.equal(fitting('voice/inhale_1.opus', 1.5, all), 'voice/inhale_4.opus')
+  assert.equal(fitting('voice/inhale_1.opus', 1, all), null)
+  assert.equal(fitting('voice/fade_1.opus', 2, all), null)
+  assert.equal(fitting(null, 2, all), null)
+  assert.ok(ends('voice/fade_1.opus', all) > 2)
+  assert.throws(() => opusSeconds(new Uint8Array(200)))
+  assert.equal(line({ kind: 2, cycle: 7 }, { voice: 'fade', tradition: 'calm' }, 0, 8), 'voice/last_1.opus')
+  assert.equal(line({ kind: 0, cycle: 8 }, { voice: 'fade', tradition: 'calm' }, 0, 8), null)
 })
 test('every bundled recording has a named author and a free licence, and all of them stay small', () => {
   const root = 'app/src/main/assets/'
