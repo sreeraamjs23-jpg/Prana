@@ -268,6 +268,7 @@ const historyLog = Array.isArray(savedHistory) ? keep.once(savedHistory.filter(u
 // Records this version cannot show. They are written back untouched, in case another version can.
 const setAside = Array.isArray(savedHistory) ? savedHistory.filter((record) => record && typeof record === 'object' && !usable(record)) : []
 const saveHistory = () => save('sessions', [...historyLog, ...setAside])
+plus.load()
 const sheet = $('sheet')
 let historySaved = true, jotted = false
 const clock = (value) => {
@@ -1180,7 +1181,7 @@ $('stepDown').onclick = () => {
   const now = performance.now()
   if (!session || session.free || session.trial || session.own || now < session.guard) return
   if (!session.timer.paused) session.timer.sample(now)
-  const eased = stepPlan(plan, session.timer.elapsed / 1000)
+  const eased = (plan.parts ? PranatmaFactory.flows.easeFlow(plan, session.timer.elapsed / 1000, stepPlan) : stepPlan(plan, session.timer.elapsed / 1000))
   if (!eased) return
   cancelAnimationFrame(frameId)
   hush()
@@ -1306,7 +1307,7 @@ function jotSession() {
   jotted = !!session && !session.trial
   const text = jotted ? JSON.stringify({
     key: session.receipt, start: session.began, late: session.late, total: session.free ? 0 : plan.duration,
-    lesson: !!session.entry?.day && !session.entry.replay, at: session.timer.elapsed / 1000, when: Date.now(), ...marksNow(), record: sketch(),
+    lesson: !!session.entry?.day && !session.entry.replay, planned: !!session.entry?.programme, at: session.timer.elapsed / 1000, when: Date.now(), ...marksNow(), record: sketch(),
   }) : ''
   jot('open', text)
   jot('openAt', '')
@@ -1379,7 +1380,7 @@ function spent() {
   const seconds = session.timer.sample(performance.now()) / 1000 - session.late
   return Math.max(0, session.free ? seconds : Math.min(seconds, plan.duration - session.late))
 }
-const enough = () => !!session.entry?.day && !session.entry.replay && spent() >= plan.duration * ENOUGH
+const enough = () => (!!session.entry?.day && !session.entry.replay || !!session.entry?.programme) && spent() >= plan.duration * ENOUGH
 const worth = () => keep.worthKeeping(spent(), counted(session.late + spent()).cycles || 0)
 function stopPractice(how = 'stopped') {
   if (!session) return
@@ -1527,7 +1528,7 @@ function tick(now) {
   frameId = requestAnimationFrame(tick)
 }
 const guideNow = () => ({ voice: settings.voice, tradition: settings.tradition })
-const spokenLine = (step, index) => sounds.line(step, guideNow(), session.entry && index === plan.phases.length - 1 ? plan.duration : 0, session.own ? 0 : plan.cycles, historyLog.length)
+const spokenLine = (step, index) => sounds.line(step, guideNow(), session.entry && index === plan.phases.length - 1 ? plan.duration : 0, session.own ? 0 : step.rounds ?? plan.cycles, historyLog.length)
 // One short thought before the first breath. It is read on screen until a voice has been recorded.
 const firstThought = () => {
   const { entry } = session
@@ -1714,11 +1715,11 @@ function render() {
     session.summary = ''
     content('summary', session.words)
   } else if (session?.entry) {
-    const key = step.cycle + '-' + Math.ceil(plan.duration - time) + '-' + resting
+    const key = step.cycle + '-' + Math.ceil(plan.duration - time) + '-' + resting + '-' + (step.next || '')
     if (session.summary !== key) {
       session.summary = key
       summary([
-        ['wind', resting ? 'Breathe naturally' : 'Round ' + step.cycle + ' of ' + plan.cycles],
+        ['wind', resting ? step.next ? 'Next · ' + step.next : 'Breathe naturally' : 'Round ' + step.cycle + ' of ' + (step.rounds ?? plan.cycles)],
         ['clock', clock(plan.duration - time) + ' left'],
       ])
     }
@@ -1984,43 +1985,64 @@ const daily = document.createElement('dialog')
 daily.id = 'dailySetup'
 daily.setAttribute('aria-labelledby', 'dailyTitle')
 document.body.append(daily)
-// What Google Play says about the one purchase. The phone remembers the answer for days without a signal.
+// What Google Play says about Plus. The phone remembers the answer for days without a signal.
 const shop = {
   owned: false,
+  // 'year', 'life', or 'both' while a yearly plan still renews beside a lifetime one.
+  plan: '',
   price: '',
+  yearPrice: '',
   note: '',
   act(action) {
-    this.note = window.Android?.shop ? 'wait' : 'none'
+    this.note = window.Android?.shop ? action === 'manage' ? '' : 'wait' : 'none'
     // The answer comes back through shopNews, so a finished purchase is always welcomed.
     window.Android?.shop?.(action)
     this.draw()
   },
   look() {
-    if (!this.price || !this.owned) this.act('look')
+    if (!this.price && !this.yearPrice || !this.owned) this.act('look')
   },
   draw() {
     if (!$('buyLife')) return
-    const notes = { wait: 'Asking Google Play…', none: 'You can buy this in the Android app from Google Play.', offline: 'Google Play can’t be reached right now. Try again in a while.', pending: 'Your payment is on its way. The paths open as soon as Google Play confirms it.', empty: 'No purchase found for this Google account.', soon: 'This isn’t on sale in your country yet.', preview: 'This is the test build. Nothing is charged, and Restore closes the paths again.' }
-    content('buyLife', this.owned ? 'Every path is yours' : this.price ? 'Unlock for life · ' + this.price : 'Unlock for life')
-    $('buyLife').disabled = this.owned || !this.price
+    const notes = { wait: 'Asking Google Play…', none: 'You can buy this in the Android app from Google Play.', offline: 'Google Play can’t be reached right now. Try again in a while.', pending: 'Your payment is on its way. Plus opens as soon as Google Play confirms it.', empty: 'No purchase found for this Google account.', soon: 'This isn’t on sale in your country yet.', preview: 'This is the test build. Nothing is charged, and Restore closes Plus again.', manage: 'Open Google Play, then Payments & subscriptions, to change your plan.', ended: 'Your yearly plan has ended. Everything you did is still here.' }
+    const life = this.plan === 'life' || this.plan === 'both', year = this.plan === 'year'
+    content('buyYear', year ? 'Your yearly plan is active' : this.yearPrice ? 'Yearly · ' + this.yearPrice + ' a year' : 'Yearly')
+    $('buyYear').hidden = life
+    $('buyYear').disabled = this.owned || !this.yearPrice
+    content('buyLife', life ? 'Plus is yours, for life' : this.price ? 'For life · ' + this.price + ' once' : 'For life')
+    $('buyLife').disabled = life || !this.price
+    $('manageYear').hidden = !year && this.plan !== 'both'
+    content('shopTerms', this.plan === 'both' ? 'Your yearly plan still renews. Cancel it in Google Play, because buying for life does not stop it.'
+      : life ? 'Nothing renews. Thank you.'
+      : year ? 'It renews each year until you cancel in Google Play. If you buy for life, cancel the yearly plan there too.'
+      : 'Yearly renews each year at the price shown until you cancel in Google Play, anytime. For life is one payment and never renews.')
     content('shopNote', notes[this.note] || '')
   },
 }
 try {
   shop.owned = window.Android?.shop?.('owned') === true
-} catch { /* The free paths never depend on this. */ }
-window.shopNews = (owned, price, note) => {
+  // Until there was a yearly plan, owning always meant for life.
+  const plan = shop.owned && window.Android.shopPlan?.()
+  shop.plan = shop.owned ? ['year', 'both'].includes(plan) ? plan : 'life' : ''
+} catch { /* What is free never depends on this. */ }
+window.shopNews = (owned, price, note, plan, yearPrice) => {
   const before = shop.owned
   shop.owned = owned === true
+  shop.plan = shop.owned ? ['year', 'both'].includes(plan) ? plan : 'life' : ''
   if (typeof price === 'string' && price.length <= 40) shop.price = price
+  if (typeof yearPrice === 'string' && yearPrice.length <= 40) shop.yearPrice = yearPrice
   shop.note = typeof note === 'string' ? note : ''
   shop.draw()
   if (shop.owned === before || session) return
   if (tab === 'practice') trail.home()
-  if (!shop.owned || !$('buyLife')) return
+  if (!shop.owned) {
+    if (note === 'ended' && !(sheet.open && $('buyLife'))) announce('Your yearly plan has ended. Everything you did is still here.', 6000)
+    return
+  }
+  if (!$('buyLife')) return
   shimmer('award')
   sheet.close()
-  announce('Every path is yours, for life. Thank you.')
+  announce(shop.plan === 'year' ? 'Plus is open. Thank you.' : 'Plus is yours, for life. Thank you.')
 }
 // Steps aside without an answer. Today offers reminders again later.
 function leaveDaily() {
@@ -2273,12 +2295,13 @@ $('reset').onclick = () => {
     widgetTold = ''
     let erased = true
     try {
-      for (const key of ['preferences', 'rhythm', 'sessions', 'bolt', 'th', 'path', 'introduced', 'hasSelectedCharacter', 'savedRhythms', 'letterRead', 'meeting', 'rev', 'schema', 'build', 'open', 'openAt', ...vault.KEYS.map((key) => key + '.damaged')])
+      for (const key of ['preferences', 'rhythm', 'sessions', 'bolt', 'th', 'path', 'introduced', 'hasSelectedCharacter', 'savedRhythms', 'letterRead', 'meeting', 'rev', 'schema', 'build', 'open', 'openAt', ...plus.KEYS, ...vault.KEYS.map((key) => key + '.damaged')])
         localStorage.removeItem(key)
     } catch {
       erased = false
     }
     pathChoice = PranatmaFactory.restoreProgress(null)
+    plus.forget()
     journey.reset()
     $('tones').textContent = ''
     showColours()
@@ -2326,6 +2349,7 @@ function rescueSession() {
     }))
     found.advanced = pathChoice.lessons.length > prior
     addRecord(found.record)
+    if (found.planned) plus.finished()
     writeCopy()
   }
   // Only once it is in History may the note about it go.

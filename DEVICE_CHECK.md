@@ -35,8 +35,10 @@
 - Open 21 days → Choose a path. Start Sleep, leave it, return to the first path and check that both places are kept. Day 4 must show the price for your country from Google Play.
 - Put the phone on silent. Begin a lesson: a message above the controls must say so. Tap the speaker and check the guide plays, also with the screen off. Turn that off, connect headphones and check it plays in them alone.
 - Finish a lesson, leave its sheet open and press Home. Tap Begin today on the widget: it must start.
-- With a slow test card, close the app before the payment clears. The paths must open at the next visit.
-- Follow "The one purchase" in LAUNCH.md with a licence tester account.
+- With a slow test card, close the app before the payment clears. Plus must open at the next visit.
+- Follow "Prāṇātma Plus" in LAUNCH.md with a licence tester account.
+- Play a flow of three techniques with the screen off. Each change must be heard, and the lock screen must show the right time.
+- Make a plan, finish a session, then update the app. The plan, flows and Plus must still be there.
 - Listen to day 4 of Agni: "Catch the light. Ride it home."
 
 ### Release 2.1 checks
