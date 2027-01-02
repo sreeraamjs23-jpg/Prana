@@ -101,6 +101,7 @@ const initialSettings = {
   theme: 'auto',
   light: isDay(),
   sound: 'Singing bowls',
+  breathSound: true,
   volume: 55,
   bed: 'auto',
   blend: '',
@@ -130,12 +131,14 @@ const initialSettings = {
   suited: true,
 }
 // Everything about how a practice sounds, looks and feels. Comfort choices, such as no holds, are never touched.
-const advised = ['sound', 'volume', 'bed', 'blend', 'depth', 'voice', 'tradition', 'om', 'muted', 'eyes', 'haptic', 'strength', 'pan', 'sanskrit', 'hideCount', 'view', 'bell', 'settle', 'closing']
+const advised = ['sound', 'breathSound', 'volume', 'bed', 'blend', 'depth', 'voice', 'tradition', 'om', 'muted', 'eyes', 'haptic', 'strength', 'pan', 'sanskrit', 'hideCount', 'view', 'bell', 'settle', 'closing']
 const isAdvised = () => advised.every((key) => settings[key] === initialSettings[key])
 const settings = { ...initialSettings }
 const playable = (c) => (settings.holdFree ? holdFree(c) : c)
 const rhythmPlan = (c) => buildPlan(playable(c))
-for (const key of ['eyes', 'muted', 'aloud', 'haptic', 'pan', 'sanskrit', 'reduce', 'bell', 'om', 'holdFree', 'gentle', 'hideCount', 'backup']) {
+// Someone who chose silence for each breath keeps it.
+if (stored.sound === 'Silent') settings.breathSound = false
+for (const key of ['breathSound', 'eyes', 'muted', 'aloud', 'haptic', 'pan', 'sanskrit', 'reduce', 'bell', 'om', 'holdFree', 'gentle', 'hideCount', 'backup']) {
   if (typeof stored[key] === 'boolean') settings[key] = stored[key]
 }
 for (const [key, known] of Object.entries({ bed: PranatmaFactory.sounds.beds, blend: PranatmaFactory.sounds.beds, voice: PranatmaFactory.sounds.voices, tradition: PranatmaFactory.sounds.traditions }))
@@ -299,13 +302,16 @@ function still() {
   if (feeling) PranatmaFactory.pulse(window, 'stop')
   feeling = false
 }
+const lean = (step) => settings.pan && step.nostril ? (step.nostril === 'left' ? -0.85 : 0.85) : 0
 // One description of each sound, played here or by the phone while the app is out of sight.
 function tone(step, d) {
   // Tuned to the character's own note, so every cue rests on the tanpura beneath it.
   const freq = sounds.pitches(sounds.tonic(session?.trial?.id || session?.entry?.character || pathChoice.character))[step.kind]
   const ocean = settings.sound === 'Ocean'
   const stereo = settings.sound === 'Binaural'
-  const side = settings.pan && step.nostril ? (step.nostril === 'left' ? -0.85 : 0.85) : 0
+  const side = lean(step)
+  // With the breath to be heard, the bowl only marks the turn.
+  const soft = settings.breathSound && sounds.airOf(step) ? 0.5 : 1
   const timbres = {
     'Wind chimes': [
       [1.5, 0.105],
@@ -337,7 +343,7 @@ function tone(step, d) {
       [1, 0.04],
     ],
   }
-  const parts =
+  const parts = (
     timbres[settings.sound]?.map(([pitch, level]) => [pitch, level, side]) ??
     (settings.sound === 'Singing bowls'
       ? [
@@ -353,13 +359,18 @@ function tone(step, d) {
             [1 + 6 / freq, 0.12, 1],
           ]
         : [[1, 0.16, side]])
+  ).map(([pitch, level, where]) => [pitch, level * soft, where])
   return { freq, ocean, attack: Math.min(ocean ? 1.4 : settings.sound === 'Flute' ? 0.4 : settings.sound === 'Soft drone' ? 0.7 : 0.04, d * 0.35), parts }
 }
-// Bowls ring past the end of a short breath. Swells end with it.
-const ring = (seconds) => Math.min(['Ocean', 'Flute', 'Soft drone'].includes(settings.sound) ? seconds : seconds + 1.5, 6)
+const held = (step) => step.kind === 1 || step.kind === 3
+const stillAfter = (step) => !!step.end && held(plan.phases[position(plan, step.end)] || {})
+// Bowls ring past the end of a short breath, but never into a hold. Swells end with it.
+const ring = (step, seconds) => Math.min(['Ocean', 'Flute', 'Soft drone'].includes(settings.sound) || stillAfter(step) ? seconds : seconds + 1.5, 6)
 function cue(step, seconds, preview = false) {
   if (session?.entry && plan.silent) return
   if (!preview) feel(['inhale', 'hold', 'exhale', 'pause'][step.kind])
+  // A hold is felt and seen, not heard.
+  if (held(step)) return silence(0.05)
   if (!audible() || seconds < 0.1 || settings.sound === 'Silent') return
   try {
     context ??= new AudioContext()
@@ -372,7 +383,7 @@ function cue(step, seconds, preview = false) {
     const hallway = hall()
     if (hallway) master.connect(hallway)
     const t = context.currentTime,
-      d = ring(seconds)
+      d = ring(step, seconds)
     const { freq, ocean, attack, parts } = tone(step, d)
     for (const [multiple, volume, pan] of parts) {
       const voice = ocean ? context.createBufferSource() : context.createOscillator()
@@ -414,7 +425,7 @@ function refreshSettings() {
   matchBars()
   tellWidget()
   root.classList.toggle('reduce', reduced())
-  for (const id of ['eyes', 'pan', 'haptic', 'sanskrit', 'reduce', 'holdFree']) $(id).checked = settings[id]
+  for (const id of ['breathSound', 'eyes', 'pan', 'haptic', 'sanskrit', 'reduce', 'holdFree']) $(id).checked = settings[id]
   $('theme').value = settings.theme
   $('reduce').disabled = reducedQuery.matches
   $('reduce').checked = reduced()
@@ -438,7 +449,7 @@ function refreshSettings() {
   $('paced').checked = pathChoice.paced
   $('paced').disabled = $('holdFree').disabled = !!session
   $('quiet').checked = pathChoice.quiet
-  for (const id of ['volume', 'audio', 'sound', 'pan', 'bed', 'blend', 'depth', 'voice', 'tradition', 'om', 'hearSound']) $(id).disabled = pathChoice.quiet
+  for (const id of ['volume', 'audio', 'sound', 'breathSound', 'pan', 'bed', 'blend', 'depth', 'voice', 'tradition', 'om', 'hearSound']) $(id).disabled = pathChoice.quiet
   showSound()
   syncView()
   save('preferences', settings)
@@ -512,7 +523,7 @@ $('soundCredits').onclick = () => {
   sheet.close()
   modal('details', 'Audio credits')
 }
-for (const id of ['eyes', 'theme', 'pan', 'haptic', 'sanskrit', 'reduce', 'sound', 'volume', 'bed', 'blend', 'depth', 'voice', 'tradition', 'om']) {
+for (const id of ['breathSound', 'eyes', 'theme', 'pan', 'haptic', 'sanskrit', 'reduce', 'sound', 'volume', 'bed', 'blend', 'depth', 'voice', 'tradition', 'om']) {
   $(id).oninput = (e) => {
     const el = e.target
     settings[id] = el.type === 'checkbox' ? el.checked : id === 'volume' || id === 'depth' ? Number(el.value) : el.value
@@ -520,6 +531,7 @@ for (const id of ['eyes', 'theme', 'pan', 'haptic', 'sanskrit', 'reduce', 'sound
       if (settings.volume === 0) hush()
       settings.muted = false
       if (master) master.gain.setTargetAtTime(settings.volume / 100, context.currentTime, 0.03)
+      air.volume(settings.volume / 100)
     }
     if (id === 'bed' && settings.blend === settings.bed) settings.blend = ''
     if (id === 'theme') settings.light = lit()
@@ -529,7 +541,7 @@ for (const id of ['eyes', 'theme', 'pan', 'haptic', 'sanskrit', 'reduce', 'sound
       cue({ kind: 0 }, 1.5, true)
     }
     refreshSettings()
-    if (id === 'bed' || id === 'blend') bed.preview()
+    if (id === 'bed' || id === 'blend' || id === 'breathSound') bed.preview()
   }
 }
 function showColours() {
@@ -1227,6 +1239,7 @@ function end() {
   if (session) plan = rhythmPlan(config)
   session = null
   silence()
+  air.stop()
   bed.sync(1.5)
   $('dim').hidden = true
   matchBars()
@@ -1374,6 +1387,7 @@ function pause() {
   session.index = position(plan, session.timer.elapsed / 1000)
   cancelAnimationFrame(frameId)
   silence()
+  air.stop()
   $('dim').hidden = true
   matchBars()
   updateControls()
@@ -1432,6 +1446,7 @@ function tick(now) {
   const current = plan.phases[index]
   const turning = index !== session.index
   if (turning) session.index = index
+  air.follow(elapsed)
   if (turning && !away) {
     const step = plan.phases[index]
     bed.breathe(session.own || plan.mode === 'natural' ? 4 : step.kind, step.end - elapsed)
@@ -1461,7 +1476,8 @@ function tick(now) {
   frameId = requestAnimationFrame(tick)
 }
 const guideNow = () => ({ voice: settings.voice, tradition: settings.tradition })
-const spokenLine = (step, index) => sounds.line(step, guideNow(), session.entry && index === plan.phases.length - 1 ? plan.duration : 0, session.own ? 0 : plan.cycles, historyLog.length)
+// Every line ends inside its own phase, so words never run into the next cue or a hold.
+const spokenLine = (step, index) => sounds.fitting(sounds.line(step, guideNow(), session.entry && index === plan.phases.length - 1 ? plan.duration : 0, session.own ? 0 : plan.cycles, historyLog.length), step.end - step.start)
 // One short thought before the first breath. It is read on screen until a voice has been recorded.
 const firstThought = () => {
   const { entry } = session
@@ -1469,13 +1485,18 @@ const firstThought = () => {
   return entry.day && sounds.daily(entry.path || entry.character, entry.day, entry.prompt, guideNow())
     || sounds.thought(guideNow(), Math.floor(Date.now() / 86400000) + entry.id.length)
 }
+// The bowl speaks first. A thought that would reach into the first breath is read instead of heard.
+const GREETING = 0.5
+function greeting(words) {
+  const first = session.own || plan.mode === 'natural' ? null : plan.phases.find((step) => step.kind !== 4)
+  return sounds.clips.includes(words?.clip) && (!first || GREETING + sounds.ends(words.clip) <= first.start)
+}
 function greet() {
   const words = firstThought()
   if (!words) return
-  const mine = session
-  // The bowl speaks first, and the longest line still ends before the first breath.
-  if (sounds.clips.includes(words.clip)) setTimeout(() => { if (session === mine && !mine.timer.paused && !away) say(words.clip) }, 500)
-  if (words.shown || !sounds.clips.includes(words.clip)) session.words = words.text
+  const mine = session, aloud = greeting(words)
+  if (aloud) setTimeout(() => { if (session === mine && !mine.timer.paused && !away) say(words.clip) }, GREETING * 1000)
+  if (words.shown || !aloud) session.words = words.text
 }
 function spoken(step) {
   let label = (settings.sanskrit ? sanskrit : phaseNames)[step.kind] || step.cue
@@ -1501,6 +1522,8 @@ function script() {
     at(0, 'd', [Number((settings.depth / 100).toFixed(2)), ...loops].join('/'))
     at(0, 'b', sounds.opening(4, depth).toFixed(3) + ',1')
   }
+  const breathing = loud && settings.breathSound && !free && !plan.silent
+  if (breathing) at(0, 'w', sounds.airs())
   if (session.free || session.own) return [...lines, [0, 's', 'Breathe']].map((line) => line.join('|')).join('\n')
   const words = firstThought()
   const breathe = (step) => loops.length && !free && at(step.start, 'b', sounds.opening(step.kind, depth).toFixed(3) + ',' + Math.min(60, step.end - step.start).toFixed(2))
@@ -1511,7 +1534,7 @@ function script() {
     if (name === 'bell' && speak(seconds, recording(files))) return
     if (loud) at(seconds, 't', (name === 'bell' ? tones : CHIMES[name]).map(([hz, delay, attack, length, volume]) => part(hz, delay, attack, length, volume, 0)).join(';'))
   }
-  if (words) speak(.5, words.clip)
+  if (greeting(words)) speak(GREETING, words.clip)
   for (const [i, step] of plan.phases.entries()) {
     const resting = step.kind === 4
     at(step.start, 's', free && !resting ? 'Breathe' : spoken(step))
@@ -1526,9 +1549,13 @@ function script() {
       else if (settings.eyes && step.cycle) chime(step.start, 'turn')
       continue
     }
+    if (breathing && sounds.airOf(step)) {
+      const spokenOver = spokenLine(step, i)
+      at(step.start, 'a', part(step.kind, seconds, lean(step), spokenOver ? sounds.ends(spokenOver) : 0))
+    }
     buzz(step.start, ['inhale' + (who ? ':' + who : ''), 'hold', 'exhale' + (who ? ':' + who : ''), 'pause'][step.kind])
-    if (loud && seconds >= 0.1 && settings.sound !== 'Silent') {
-      const d = ring(seconds)
+    if (loud && !held(step) && seconds >= 0.1 && settings.sound !== 'Silent') {
+      const d = ring(step, seconds)
       const { freq, ocean, attack, parts } = tone(step, d)
       at(step.start, ocean ? 'n' : 't', parts.map(([multiple, volume, side]) => part(freq * multiple, 0, attack, d, volume, side)).join(';'))
     }
@@ -1575,6 +1602,7 @@ window.syncSession = (shown) => {
       hush()
       still()
       silence()
+      air.stop()
     }
     updateControls()
     render()
@@ -1744,6 +1772,7 @@ if (window.ResizeObserver) new ResizeObserver(resizeGuide).observe($('visual'))
 function background(left) {
   if (left === true) away = true
   bed.sync()
+  air.stop()
   journey.interrupt()
   cancelAnimationFrame(idleFrame)
   cancelGesture()
@@ -1895,6 +1924,7 @@ document.addEventListener('pointerup', (e) => {
   ) {
     settings.volume = Math.round(Math.max(0, Math.min(100, settings.volume - dy / 2)))
     settings.muted = settings.volume === 0
+    air.volume(settings.volume / 100)
     if (master) master.gain.setTargetAtTime(settings.volume / 100, context.currentTime, 0.03)
     refreshSettings()
     announce('Volume ' + settings.volume + '%')

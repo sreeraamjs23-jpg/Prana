@@ -8,7 +8,8 @@ final class Script {
     static final int RATE = 44100;
     private static final int LINES = 20000, PARTS = 8;
 
-    /** One cue. Kind is s (say), f (feel), t (tone), n (noise), b (background opens to, seconds) or v (recording, level). */
+    /** One cue. Kind is s (say), f (feel), t (tone), n (noise), b (background opens to, seconds), v (recording, level)
+     * or a (a breath: 0 in or 2 out, seconds, side, seconds of speech over it). */
     static final class Cue {
         final long at;
         final char kind;
@@ -26,6 +27,8 @@ final class Script {
     /** Recipes for at most two background loops, and how loud they are. */
     String[] bed = {};
     float bedLevel;
+    /** The shapes of a breath in and a breath out. Null when breaths are not to be heard. */
+    Air[] airs;
 
     /** Lines read "milliseconds|kind|value" in time order. Returns null if any part is unknown or out of range. */
     static Script parse(String text) {
@@ -52,7 +55,15 @@ final class Script {
                     for (String loop : script.bed) if (Bed.parse(loop) == null) return null;
                     continue;
                 }
-                if (kind == 'b' || kind == 'v') {
+                if (kind == 'w') {
+                    if (script.airs != null || (script.airs = Air.parse(value)) == null) return null;
+                    continue;
+                }
+                if (kind == 'a') {
+                    String[] four = value.split(",", 5);
+                    if (script.airs == null || four.length != 4 || !four[0].equals("0") && !four[0].equals("2")) return null;
+                    parts = new float[][] {{within(four[0], 0, 2), within(four[1], .1f, 60), within(four[2], -1, 1), within(four[3], 0, 60)}};
+                } else if (kind == 'b' || kind == 'v') {
                     String[] pair = value.split(",", 3);
                     if (pair.length != 2 || kind == 'v' && !CLIP.matcher(pair[0]).matches()) return null;
                     parts = new float[][] {kind == 'b' ? new float[] {within(pair[0], 0, 1), within(pair[1], 0, 60)}
@@ -107,6 +118,26 @@ final class Script {
             if (parts[i][2] >= parts[i][3]) return null;
         }
         return parts;
+    }
+
+    /** True when this session has anything to hear. Vibration and words alone never quiet another app. */
+    boolean sounds() {
+        if (bed.length > 0) return true;
+        for (Cue cue : cues) if ("atnv".indexOf(cue.kind) >= 0) return true;
+        return false;
+    }
+    /** The breath that is under way at this moment, or null in a hold or a rest. */
+    Cue breath(long elapsed) {
+        Cue found = null;
+        for (Cue cue : cues) {
+            if (cue.at >= elapsed) break;
+            if (cue.kind == 'a') found = cue;
+        }
+        return found != null && elapsed < found.at + found.parts[0][1] * 1000 ? found : null;
+    }
+    short[] air(Cue cue) {
+        float[] p = cue.parts[0];
+        return airs[p[0] > 0 ? 1 : 0].draw(p[1], p[2], p[3]);
     }
 
     /** The first cue that has not happened yet. */

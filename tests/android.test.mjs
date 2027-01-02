@@ -1,3 +1,4 @@
+import { airs } from '../app/sounds.mts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
@@ -262,7 +263,7 @@ public class Print { public static void main(String[] texts) {
     if (s == null) { System.out.println("null"); continue; }
     StringBuilder tones = new StringBuilder();
     for (Script.Cue cue : s.cues) if (cue.parts != null) {
-      short[] pcm = Script.draw(cue);
+      short[] pcm = cue.kind == 'a' ? s.air(cue) : Script.draw(cue);
       int peak = 0; long left = 0, right = 0;
       for (int i = 0; i < pcm.length; i++) { peak = Math.max(peak, Math.abs(pcm[i])); if (i % 2 == 0) left += Math.abs(pcm[i]); else right += Math.abs(pcm[i]); }
       tones.append(tones.length() == 0 ? "" : ",").append("[" + pcm.length / 2 + "," + peak + "," + left + "," + right + "," + Math.abs(pcm[0]) + "," + Math.abs(pcm[pcm.length - 1]) + "]");
@@ -270,7 +271,7 @@ public class Print { public static void main(String[] texts) {
     System.out.println("{\\"cues\\":" + s.cues.size() + ",\\"next\\":" + s.next(4500) + ",\\"words\\":\\"" + s.words(4500) + "\\",\\"tones\\":[" + tones + "]}");
   } } }`)
     const java = 'app/src/main/java/com/pranatma/app/'
-    execFileSync('javac', ['-d', dir, resolve(java + 'Touch.java'), resolve(java + 'Script.java'), resolve(java + 'Bed.java'), join(dir, 'Print.java')])
+    execFileSync('javac', ['-d', dir, resolve(java + 'Touch.java'), resolve(java + 'Script.java'), resolve(java + 'Bed.java'), resolve(java + 'Air.java'), join(dir, 'Print.java')])
     return execFileSync('java', ['-cp', dir, 'com.pranatma.app.Print', ...texts], { encoding: 'utf8' }).trim().split('\n').map((x) => JSON.parse(x))
   } finally {
     rmSync(dir, { recursive: true, force: true })
@@ -281,6 +282,7 @@ test('the phone reads session cues, draws gentle tones, and refuses anything out
     '0|s|Inhale\n0|f|inhale:spark-soft\n0|t|392,0,0.04,3.2,0.22,0;1081.92,0,0.04,3.2,0.047,0\n4000|s|Exhale left\n4000|n|588,0,0.55,3.2,0.16,-0.85\n8000|f|complete',
     '',
     '0|d|0.5', '0|d|2/p110,1,0,0,0,0,0', '0|d|0.5/p1', '0|b|2,4', '0|b|1', '0|v|../secret.opus,1', '0|v|voice/x.mp3,1', '0|v|voice/inhale_1.opus,5',
+    '0|a|0,4,0,0', `0|w|${airs()}\n0|a|1,4,0,0`, `0|w|${airs()}\n0|a|0,90,0,0`, `0|w|${airs()}\n0|w|${airs()}`, '0|w|1,1;0,1,0;300,1,1',
     '0|s|', '0|x|hi', '0|f|earthquake', '5|s|A\n4|s|B', '0|t|392,0,0.04,3.2,9,0', '0|t|392,0,0.04,99,0.2,0', '0|t|NaN,0,0.04,3,0.2,0', '0|t|392', 'hello', '-1|s|A', '0|s|' + 'x'.repeat(41),
   ])
   assert.deepEqual([good.cues, good.next, good.words], [6, 5, 'Exhale left'])
@@ -294,6 +296,53 @@ test('the phone reads session cues, draws gentle tones, and refuses anything out
   assert.ok(Math.abs(bowl[2] / bowl[3] - 1) < 0.01, 'centred')
   assert.ok(ocean[2] > ocean[3] * 3, 'leans to the left nostril')
   assert.ok(bad.every((x) => x === null), JSON.stringify(bad))
+})
+test('the phone draws each breath to its count, brighter in than out, low under a word and still at the end', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'air-'))
+  try {
+    writeFileSync(join(dir, 'Print.java'), `package com.pranatma.app;
+public class Print { public static void main(String[] a) {
+  Script s = Script.parse(a[0]);
+  for (Script.Cue cue : s.cues) {
+    short[] pcm = s.air(cue); int tenth = Air.RATE / 10;
+    StringBuilder line = new StringBuilder().append(pcm.length / 2);
+    for (int from = 0; from + tenth <= pcm.length / 2; from += tenth) {
+      double left = 0, right = 0; int turns = 0;
+      for (int i = from; i < from + tenth; i++) { left += pcm[i * 2] * pcm[i * 2]; right += pcm[i * 2 + 1] * pcm[i * 2 + 1]; if (i > from && pcm[i * 2] * pcm[i * 2 - 2] < 0) turns++; }
+      line.append(' ').append(Math.sqrt(left / tenth)).append(',').append(Math.sqrt(right / tenth)).append(',').append(turns);
+    }
+    System.out.println(line);
+  }
+  for (long t : new long[] {500, 3999, 4500, 9000, 14500}) System.out.println(s.breath(t) == null ? "none" : "" + s.breath(t).at);
+  System.out.println(s.sounds() + " " + Script.parse("0|s|Inhale\\n0|f|hold").sounds());
+} }`)
+    const java = 'app/src/main/java/com/pranatma/app/'
+    execFileSync('javac', ['-d', dir, ...['Touch', 'Script', 'Bed', 'Air'].map((f) => resolve(java + f + '.java')), join(dir, 'Print.java')])
+    const cues = `0|w|${airs()}\n0|a|0,4,0,0\n8000|a|2,6,0,0\n14000|a|2,1.5,-0.85,0\n20000|a|0,4,0,2`
+    const out = execFileSync('java', ['-cp', dir, 'com.pranatma.app.Print', cues], { encoding: 'utf8' }).trim().split('\n')
+    const [inward, outward, left, hushed] = out.slice(0, 4).map((line) => line.split(' ').map((x, i) => i ? x.split(',').map(Number) : Number(x)))
+    assert.deepEqual([inward[0], outward[0], left[0]], [88200, 132300, 33075])
+    const loud = (x, from, to, k = 0) => { const part = x.slice(1 + from * 10, 1 + to * 10); return part.reduce((n, v) => n + v[k], 0) / part.length }
+    assert.ok(loud(inward, 1, 3) > 1000 && loud(inward, 1, 3) < 6000, 'level ' + loud(inward, 1, 3))
+    for (const x of [inward, outward]) assert.ok(x.at(-1)[0] < 30, 'still at the end: ' + x.at(-1)[0])
+    assert.ok(loud(outward, 4, 5) > loud(outward, 0.5, 1.5) / 6, 'a long breath out is still heard near its end')
+    assert.ok(loud(inward, 1, 3, 2) > loud(outward, 1, 3, 2) * 1.6, 'in is brighter than out')
+    assert.ok(loud(left, 0, 1) > loud(left, 0, 1, 1) * 2, 'leans to the left nostril')
+    assert.ok(loud(hushed, 1, 1.9) < loud(inward, 1, 1.9) * 0.4, 'low under a spoken word')
+    assert.ok(loud(hushed, 2.8, 3.5) > loud(inward, 2.8, 3.5) * 0.85, 'and back once the word has ended')
+    assert.deepEqual(out.slice(4, 9), ['0', '0', 'none', '8000', '14000'])
+    assert.equal(out[9], 'true false')
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+test('the guide asks other apps to stop playing, and gives way out of sight', () => {
+  const src = read('app/src/main/java/com/pranatma/app/SessionService.java')
+  assert.match(src, /new AudioFocusRequest\.Builder\(AudioManager\.AUDIOFOCUS_GAIN\)/)
+  // Before the page is answered, or its own bowl would be cut off by this request.
+  assert.match(src.slice(src.indexOf('static boolean carry')), /^[\s\S]{0,500}claim\(context\);\s+if \(live != null\)/)
+  assert.match(src, /!script\.sounds\(\) \|\| !heard\(audio, aloud\)/)
+  assert.match(src, /if \(away && running && live != null\) live\.toggle\(\)/)
+  assert.match(src.slice(src.indexOf('private void close()')), /^[\s\S]{0,160}release\(this\)/)
+  assert.match(src.slice(src.indexOf('public void onDestroy()')), /^[\s\S]{0,160}release\(this\)/)
 })
 test('a session runs in a media service with player controls and survives a dark screen', () => {
   const src = read('app/src/main/java/com/pranatma/app/SessionService.java')

@@ -2,7 +2,7 @@
  * Everything the app can sound like, as plain numbers. The page and the phone's own player
  * (Bed.java) read the same recipe, so a session keeps its sound when the screen goes dark.
  */
-declare const __CLIPS__: string[] | undefined
+declare const __CLIPS__: Record<string, number> | undefined
 
 // Sa, the note a character rests on. Bowls and chimes are tuned to it as well.
 const tonics: Record<string, number> = { spark: 146.83, giant: 164.81, alchemist: 155.56, sentinel: 110, architect: 130.81, vessel: 123.47 }
@@ -73,8 +73,8 @@ export function recipe(id: string, sa: number): string | null {
   const fit = (n: number) => Math.round(n * LOOP) / LOOP
   return [...tones.map(([hz, ...rest]) => 'p' + [fit(hz), ...rest].map(number).join()), ...airs.map((a) => 'a' + a.map(number).join())].join(';')
 }
-/** How far the breath has opened the sound, from the resting floor to 1. */
-export const opening = (kind: number, depth: number) => kind === 0 || kind === 1 ? 1 : kind === 4 ? 1 - depth * 0.45 : 1 - depth
+/** How far the breath has opened the sound, from the resting floor to 1. A hold is the quietest place. */
+export const opening = (kind: number, depth: number) => kind === 0 ? 1 : kind === 4 ? 1 - depth * 0.45 : 1 - depth
 /** The deepest movement among the chosen sounds. */
 export const depthOf = (ids: string[]) => Math.max(0, ...ids.map((id) => beds[id]?.depth ?? 0))
 
@@ -154,10 +154,64 @@ export function* drawing(text: string, rate = LOOP_RATE): Generator<undefined, [
   return [left, right]
 }
 
+// ——— The breath itself ———
+
+/*
+ * Air moving, shaped from noise by a few bands. Nothing is stretched or looped: a breath is drawn for
+ * exactly the seconds it has. The bands and their balance were measured on reference breaths.
+ */
+/** pitch, level, and how much faster than the airflow this band fades. Hiss leaves before warmth does. */
+type Band = [number, number, number]
+type Breath = { glide: [number, number]; flow: number[]; bands: Band[] }
+export const breaths: { in: Breath; out: Breath } = {
+  // Through the nose: bright, cool and rising.
+  in: { glide: [0.9, 1.1], flow: [0, 0.4, 0.72, 0.88, 0.97, 1, 1, 0.95, 0.84, 0.56, 0],
+    bands: [[300, 0.19, 0.8], [560, 0.105, 0.9], [1600, 0.046, 1.2], [2700, 0.058, 1.4], [4300, 0.106, 1.4], [6600, 0.014, 1.5]] },
+  // Through soft lips: warm, falling, and darker as it empties.
+  out: { glide: [1.1, 0.85], flow: [0, 0.85, 1, 0.94, 0.84, 0.72, 0.6, 0.47, 0.34, 0.19, 0],
+    bands: [[560, 0.26, 0.9], [950, 0.17, 1], [1600, 0.044, 1.2], [4300, 0.014, 1.7]] },
+}
+/** Width of every band, as the Q of a band-pass filter. */
+export const AIR_Q = 1.5
+/** The last moment of each breath is still, so that one never leans on the next. */
+export const AIR_SPAN = 0.97
+/** What is left of the breath while a word is spoken over it. */
+export const HUSHED = 0.3
+/** Airflow from 0 to 1 at a point of the breath, also from 0 to 1. */
+export function airflow({ flow }: Breath, at: number) {
+  const x = Math.min(1, Math.max(0, at / AIR_SPAN)) * (flow.length - 1), i = Math.min(flow.length - 2, Math.floor(x))
+  return flow[i]! + (flow[i + 1]! - flow[i]!) * (x - i)
+}
+/** Both breaths as one line of text for the phone's own player (Air.java). */
+export const airs = () => [breaths.in, breaths.out].map(({ glide, flow, bands }) => [glide, flow, ...bands].map((part) => part.join()).join(';')).join('/')
+type Step = { kind: number; cycle?: number; cue?: string; nostril?: string; hum?: boolean; sound?: string }
+/** Which breath a phase carries. A hold is silent, and a hum or a chant is the person's own sound. */
+export const airOf = (step: Step) => step.kind === 0 ? 'in' : step.kind === 2 && !step.hum && !step.sound ? 'out' : null
+
 // ——— Words and recordings ———
 
+/** Seconds of sound in an Ogg Opus file: the last position it names, less the samples a player skips. */
+export function opusSeconds(bytes: Uint8Array) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const is = (at: number, word: string) => [...word].every((c, i) => bytes[at + i] === c.charCodeAt(0))
+  let head = 0, last = bytes.length - 14
+  while (head < last && !is(head, 'OpusHead')) head++
+  while (last > 0 && !is(last, 'OggS')) last--
+  if (last <= 0 || head >= last) throw new Error('Not an Ogg Opus recording')
+  return Number(((Number(view.getBigUint64(last + 6, true)) - view.getUint16(head + 10, true)) / 48000).toFixed(2))
+}
+
 /** Recordings that were in the assets folder when the app was built. */
-export const clips: readonly string[] = typeof __CLIPS__ === 'undefined' ? [] : __CLIPS__
+export const lengths: Readonly<Record<string, number>> = typeof __CLIPS__ === 'undefined' ? {} : __CLIPS__
+export const clips: readonly string[] = Object.keys(lengths)
+/** When the last word ends. Each recording falls silent a fifth of a second before its file does. */
+export const ends = (file: string, all = lengths) => Math.max(0, (all[file] ?? 0) - 0.2)
+/** The line itself if its words end inside these seconds, else a shorter one of the same kind, else nothing. */
+export function fitting(file: string | null, seconds: number, all = lengths) {
+  if (!file || ends(file, all) <= seconds) return file
+  const family = /^voice\/(inhale|exhale|hum)_/.exec(file)?.[0]
+  return family ? Object.keys(all).filter((f) => f.startsWith(family) && ends(f, all) <= seconds).sort()[0] ?? null : null
+}
 export const chants = { bowl: 'sounds/bowl.opus', om: 'sounds/chants/om_single.opus', three: 'sounds/chants/om_triple.opus', peace: 'sounds/chants/shanti_close.opus' }
 export const voices = { off: 'Off', edges: 'Start and end', fade: 'Two rounds', every: 'Every breath' }
 export const traditions = { calm: 'Calm', yogic: 'Patañjali', self: 'Gītā', pure: 'No words' }
@@ -180,7 +234,6 @@ export function daily(name: string, day: number, prompt: string, { voice, tradit
   const clip = [`voice/${name}_${day}.opus`, ...(day === 1 ? [`voice/open_${name}.opus`] : [])].find((file) => clips.includes(file))
   return { text: prompt, clip: clip ?? `voice/settle_${(day % 4) + 1}.opus`, shown: true }
 }
-type Step = { kind: number; cycle?: number; cue?: string; nostril?: string; hum?: boolean; sound?: string }
 /** The spoken line for one phase, or null when the voice has stepped back. */
 export function line(step: Step, { voice, tradition }: Guide, closing = 0, rounds = 0, turn = 0): string | null {
   if (voice === 'off' || tradition === 'pure') return null
@@ -189,18 +242,20 @@ export function line(step: Step, { voice, tradition }: Guide, closing = 0, round
     if (closing) return closing >= 300 ? 'voice/palm_close.opus' : `voice/close_${[2, 1, 3][Math.abs(Math.trunc(turn)) % 3]}.opus`
     return step.cue === 'Rest' ? 'voice/rest_1.opus' : null
   }
+  // A hold is silent. The screen and a touch name it.
+  if (step.kind === 1 || step.kind === 3) return null
   const round = step.cycle ?? 1
-  // The voice says when it steps back, and returns once for the last round.
+  // The voice says when it steps back. It returns once, on the long breath before the last round.
   if (voice !== 'edges' && step.kind === 0 && !step.nostril) {
     if (voice === 'fade' && round === 3 && rounds >= 6) return 'voice/fade_1.opus'
-    if (round === rounds && rounds >= 6) return 'voice/last_1.opus'
   }
+  if (voice !== 'edges' && step.kind === 2 && !step.nostril && rounds >= 6 && round === rounds - 1) return 'voice/last_1.opus'
   if (voice === 'edges' || (voice === 'fade' && round > 2)) return null
   const pick = (name: string, n: number) => `voice/${name}_${((round - 1) % n) + 1}.opus`
   if (step.nostril && (step.kind === 0 || step.kind === 2)) return `voice/${step.nostril}_${step.kind === 0 ? 'in' : 'out'}.opus`
   if (step.sound && step.kind === 2) return 'voice/sound_1.opus'
   if (step.hum && step.kind === 2) return pick('hum', 2)
-  return [pick('inhale', 4), pick('hold_in', 2), pick('exhale', 4), pick('hold_out', 2)][step.kind] ?? null
+  return step.kind === 0 ? pick('inhale', 4) : pick('exhale', 4)
 }
 /** Every bundled recording that somebody else made. Mirrored in sounds/LICENSES.md. */
 export const credits = [
