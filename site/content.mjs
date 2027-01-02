@@ -141,7 +141,7 @@ export const practices = [
 export const faq = [
   [
     'Is Prāṇātma free?',
-    'Every exercise, your first 21-day journey and the custom breathing timer are free. The Android app also has extra 21-day paths for sleep, focus and pressure. Their first three days are free, and one payment opens them all for life. There are no ads, subscriptions or accounts.',
+    'Every exercise, your first 21-day journey and the custom breathing timer are free. The Android app also has Prāṇātma Plus: a personal plan, longer flows, patterns in your own history and extra 21-day paths for sleep, focus and pressure. You can try part of each free, then choose a yearly plan or one payment for life. There are no ads or accounts.',
   ],
   [
     'Which breathing exercise should I start with?',

@@ -95,7 +95,7 @@ export async function writeReadingCopies(tab, pages, save, link) {
     pages,
   )
   const intro =
-    '# Prāṇātma\n\n> Free guided breathing exercises and pranayama for adults. No account or subscription.\n'
+    '# Prāṇātma\n\n> Free guided breathing exercises and pranayama for adults. No account needed.\n'
   save(
     'llms.txt',
     intro +

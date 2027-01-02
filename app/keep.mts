@@ -18,8 +18,8 @@ const object = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v)
 /** Can the player use what is stored under this key? Single records are checked later, one by one. */
 function sound(key: Key, text: string | null | undefined) {
   const value = parse(text)
-  if (key === 'sessions' || key === 'savedRhythms') return Array.isArray(value)
-  if (key === 'path' || key === 'preferences' || key === 'rhythm') return object(value)
+  if (key === 'sessions' || key === 'savedRhythms' || key === 'flows') return Array.isArray(value)
+  if (key === 'path' || key === 'preferences' || key === 'rhythm' || key === 'programme') return object(value)
   return value !== null
 }
 export const readAll = (store: Store): Data =>
@@ -138,14 +138,18 @@ export function prepare(store: Store, shelf: Shelf | null, build: number, now: n
 
 /** How a practice closed. Records from before 2.3.0 have none. */
 export type Ending = 'completed' | 'stopped' | 'interrupted'
-export type Phase = { kind: number; start: number; end: number; cycle?: number }
+export type Phase = { kind: number; start: number; end: number; cycle?: number; next?: string }
 /** When each counted in-breath and each whole cycle ends, leaving out any before someone joined. */
 export function marks(phases: Phase[], late = 0) {
-  const spans = new Map<number, [number, number]>()
+  const spans = new Map<string, [number, number]>()
+  let part = 0
   for (const p of phases) {
+    // A flow counts its rounds afresh after each change of technique.
+    if (p.next) part++
     if (!p.cycle || p.kind === 4) continue
-    const [from, to] = spans.get(p.cycle) ?? [p.start, p.end]
-    spans.set(p.cycle, [Math.min(from, p.start), Math.max(to, p.end)])
+    const id = part + '-' + p.cycle
+    const [from, to] = spans.get(id) ?? [p.start, p.end]
+    spans.set(id, [Math.min(from, p.start), Math.max(to, p.end)])
   }
   const tidy = (n: number) => Math.round(n * 1000) / 1000
   return {
@@ -160,7 +164,7 @@ export const WORTH = 15, ENOUGH = 0.8
 export const worthKeeping = (seconds: number, cycles: number) => seconds >= 1 && (cycles > 0 || seconds >= WORTH)
 
 export type Draft = {
-  key: string; start: number; late: number; total: number; lesson: boolean
+  key: string; start: number; late: number; total: number; lesson: boolean; planned?: boolean
   at: number; when: number; breaths: number[]; cycles: number[]; record: Record<string, unknown>
 }
 const times = (v: unknown): number[] => (Array.isArray(v) ? v.filter((n) => Number.isFinite(n) && n >= 0).slice(0, 5000) : [])
@@ -190,7 +194,7 @@ export function salvage(text: unknown, clock: unknown, now: number) {
   delete record.cycles
   if (breaths) record.breaths = breaths
   if (cycles) record.cycles = cycles
-  return { record, key: d.key as string, when, seconds, lesson: d.lesson === true && total > 0 && seconds >= total * ENOUGH }
+  return { record, key: d.key as string, when, seconds, lesson: d.lesson === true && total > 0 && seconds >= total * ENOUGH, planned: d.planned === true && total > 0 && seconds >= total * ENOUGH }
 }
 /** One practice, one record. Older records carry no key, so only exact copies of those are dropped. */
 export function once<T extends Record<string, unknown>>(rows: T[]): T[] {

@@ -17,6 +17,9 @@ export * as sounds from './sounds.mts'
 export { paint } from './postcard.mts'
 export { paths, pathOf, open as openTo, FREE_DAYS } from './paths.mts'
 export { lesson, pathLesson, quick, standalone, compilePractice, modes, timing, usualPace, videoFor, handVideos } from './library.mts'
+export * as flows from './flow.mts'
+export * as programme from './programme.mts'
+export * as patterns from './patterns.mts'
 
 // Point this at the Google Play listing once it is public. See HANDOFF.md.
 export const APP_SHARE_URL = 'https://pranatma.com/'

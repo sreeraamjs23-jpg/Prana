@@ -3013,3 +3013,9 @@ nav button {min-width:0;line-height:1.05}
   .week-days small {margin:0}
   #mapLinks {grid-column:1/-1;margin:0}
 }
+
+/* The plan, flows and the offer */
+.menu:has(small) button {padding-block:10px}
+#flowSteps .panel {padding-bottom:10px}
+#flowSteps .link, #dropFlow {display:block;margin-inline:auto}
+#dropFlow {margin-top:12px}
