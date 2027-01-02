@@ -4014,3 +4014,115 @@ test('the shelf and a new shield fit the smallest phone, and a finger turns the 
   const at = await p.evaluate(() => document.getElementById('shareAward').getBoundingClientRect().bottom)
   assert.ok(at <= 568, 'Share is in reach: ' + at)
 })
+// The parts of 2.3.0 were built apart. These tests look at the places where they meet.
+test('in every practice each breath sound fills its own count, holds are silent and no word runs over', async (t) => {
+  const p = await returning(t, { version: 3, character: 'giant', lessons: week, active: week, advanced: week, paced: true }, handset)
+  const { bad, made, kinds } = await p.evaluate(() => {
+    const { characters, lesson, pathLesson, paths, standalone, flows, programme } = PranatmaFactory
+    const bad = [], kinds = {}
+    let made = 0
+    Object.assign(settings, { voice: 'every', holdFree: false, sound: 'Singing bowls' })
+    const check = (name) => {
+      const lines = window.phone.calls.at(-1).cues.split('\n').map((l) => l.split('|')), phases = plan.phases
+      if (!session) return bad.push(name + ': did not start')
+      made++
+      const ms = (n) => Math.round(n * 1000)
+      const at = new Map()
+      for (const l of lines) if ('atnv'.includes(l[1])) at.set(Number(l[0]), [...(at.get(Number(l[0])) || []), l])
+      const natural = plan.mode === 'natural' || session.own
+      let breaths = 0
+      for (const [i, s] of phases.entries()) {
+        const here = at.get(ms(s.start)) || [], air = here.filter((l) => l[1] === 'a').map((l) => l[2].split(',').map(Number))
+        const wants = !natural && !plan.silent && (s.kind === 0 || s.kind === 2 && !s.hum && !s.sound)
+        if (air.length !== (wants ? 1 : 0)) bad.push(name + ': ' + air.length + ' breaths at ' + s.start)
+        for (const a of air) { breaths++; if (a[0] !== s.kind || Math.abs(a[1] - (s.end - s.start)) > .001) bad.push(name + ': breath length at ' + s.start) }
+        if (s.kind % 2 && here.length) bad.push(name + ': sound in a hold at ' + s.start)
+        if (i && Math.abs(phases[i - 1].end - s.start) > 1e-6) bad.push(name + ': a gap at ' + s.start)
+        for (const [, k, v] of here) {
+          const room = s.end - s.start
+          if (k === 'v' && v.startsWith('voice/') && sounds.ends(v.split(',')[0]) > room + .001) bad.push(name + ': words run over at ' + s.start)
+          if (s.kind < 4 && (k === 't' || k === 'n') && phases[i + 1]?.kind % 2 && v.split(';').some((x) => Number(x.split(',')[1]) + Number(x.split(',')[3]) > room + .001)) bad.push(name + ': a bowl rings into a hold at ' + s.start)
+        }
+      }
+      if (lines.filter((l) => l[1] === 'a').length !== breaths) bad.push(name + ': a breath outside its phase')
+      kinds[name.split(' ')[0]] = (kinds[name.split(' ')[0]] || 0) + 1
+      end()
+    }
+    const play = (name, item, options = {}) => {
+      if (item.character) pathChoice.character = item.character
+      trail.begin(item, { ...trail.preferencesFor(item), paced: true, ...options })
+      check(name)
+    }
+    for (const c of characters) for (let day = 1; day <= 21; day++) {
+      const item = trail.describe(lesson(c.id, day))
+      play('first ' + c.id + day, item)
+      if (item.deeper) play('deeper ' + c.id + day, item, { deeper: true })
+    }
+    for (const way of paths) for (let day = 1; day <= 21; day++) play('path ' + way.id + day, trail.describe(pathLesson(way.id, 'giant', day)))
+    for (const s of standalone) for (const minutes of [1, 7, 30]) (s.paces || [0]).forEach((_, pace) => play('explore ' + s.id + minutes, trail.describe(s), { minutes, pace }))
+    for (const f of flows.made) play('flow ' + f.key, { id: 'flow', title: f.name, steps: f.steps, minutes: flows.minutesOf(f.steps), symbol: 'vessel', mode: 'natural', prompt: '.' })
+    for (const goal of Object.values(programme.goals)) for (const [a, b] of goal.ladder) play('plan ' + goal.main + a, { ...trail.describe(standalone.find((s) => s.id === goal.main)), paces: [[a, 0, b, 0]], minutes: 30, weekly: true, programme: true }, { minutes: 30, pace: 0 })
+    for (const pattern of [[4, 4, 4, 4], [4, 7, 8, 0], [1, 0, 1, 0], [2.5, .5, 3.5, 1.5], [12,12,16,10], [5.5, 0, 5.5, 0]]) {
+      config = { id: -1, pattern, target: 5, mode: 'minutes' }
+      plan = rhythmPlan(config)
+      start()
+      check('rhythm ' + pattern)
+    }
+    return { bad, made, kinds }
+  })
+  assert.deepEqual(bad.slice(0, 20), [])
+  assert.ok(made > 350 && kinds.rhythm === 6, JSON.stringify(kinds))
+})
+test('everything the app saves is either in the copies or is left out on purpose', async (t) => {
+  const p = await returning(t, { version: 3, character: 'giant', lessons: week, active: week, advanced: week, paced: true }, handset)
+  await p.evaluate(() => {
+    localStorage.flows = JSON.stringify([{ key: 'a', name: 'Mine', steps: [{ practice: 'bhramari', minutes: 2 }] }])
+    localStorage.programme = JSON.stringify({ version: 1, goal: 'rest', minutes: 5, days: 3, weeks: 2, base: 0, made: '2026-12-30', done: [{ on: '2026-12-30', at: 5 }] })
+  })
+  await p.reload()
+  const r = await p.evaluate(() => {
+    for (const el of document.querySelectorAll('input[type=checkbox]')) if (el.onchange) el.click()
+    start(); window.frame(30000); checkpoint(); document.getElementById('adjust').click()
+    shelf.show()
+    const copy = JSON.parse(vault.pack((key) => localStorage.getItem(key), 1)).data
+    return { left: Object.keys(localStorage).filter((key) => !(key in copy)), flows: copy.flows, programme: copy.programme }
+  })
+  const known = ['rev', 'schema', 'build', 'open', 'openAt', 'introduced', 'meeting']
+  assert.deepEqual(r.left.filter((key) => !known.includes(key)), [])
+  assert.match(r.flows, /bhramari/)
+  assert.match(r.programme, /"at":5/)
+})
+test('pausing and easing inside a flow keep the breath sound on the same count as the screen', async (t) => {
+  const p = await returning(t, { version: 3, character: 'giant', lessons: week, active: week, advanced: week, paced: true }, handset)
+  const r = await p.evaluate(() => {
+    const steps = [{ practice: 'long-exhale', minutes: 2 }, { practice: 'sama-vritti', minutes: 2 }]
+    trail.begin({ id: 'flow', title: 'Two', steps, minutes: 4, symbol: 'vessel', mode: 'natural', prompt: '.' }, { ...trail.preferencesFor({ id: 'flow' }), minutes: 4, paced: true })
+    const agree = () => {
+      const call = window.phone.calls.at(-1)
+      const airs = call.cues.split('\n').map((l) => l.split('|')).filter((l) => l[1] === 'a').map(([at, , v]) => [Number(at), ...v.split(',').slice(0, 2).map(Number)])
+      const want = plan.phases.filter((s) => s.kind === 0 || s.kind === 2).map((s) => [Math.round(s.start * 1000), s.kind, Number((s.end - s.start).toFixed(4))])
+      return JSON.stringify(airs) === JSON.stringify(want) && airs.length > 10
+    }
+    const out = [agree()]
+    window.frame(20000); document.getElementById('toggle').click(); window.frame(9000); document.getElementById('toggle').click()
+    out.push(agree(), Math.round(session.timer.elapsed) === 20000)
+    window.frame(1000); document.getElementById('stepDown').click()
+    out.push(agree())
+    window.frame(125000); window.frame(1000)
+    const length = plan.duration
+    window.frame(length * 1000)
+    out.push(historyLog[0].length === length, historyLog[0].ended)
+    return out
+  })
+  assert.deepEqual(r, [true, true, true, true, true, 'completed'])
+})
+test('My Path still fits one screen with a pinned rhythm and a welcome back', async (t) => {
+  const p = await updated(t, savedBy.find(([name]) => name === '2.2.1.json')[1])
+  await p.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); changeTab('practice'); document.getElementById('showToday').click() })
+  assert.deepEqual(await p.evaluate(() => [!!document.querySelector('#today .host'), !!document.getElementById('favourites')]), [true, true])
+  for (const [width, height] of [[320, 568], [360, 592], [360, 640], [360, 740], [412, 915], [740, 360], [780, 360], [915, 412]]) {
+    await p.setViewportSize({ width, height })
+    assert.equal(await p.evaluate(() => { const v = document.getElementById('practice'); return v.scrollHeight - v.clientHeight }), 0, width + 'x' + height)
+    assert.equal(await p.locator('#planDay').isVisible(), true)
+  }
+})

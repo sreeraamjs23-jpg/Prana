@@ -3006,8 +3006,13 @@ nav button {min-width:0;line-height:1.05}
   .week-days small {margin-top:0}
   #mapLinks {margin-top:8px}
 }
+/* A pinned rhythm needs a row of its own. On a short screen it takes the place of the length and the greeting. */
+@media (max-height:700px) and (orientation:portrait) {
+  .path-lower:has(.strip) .facts {display:none}
+}
 @media (max-height:625px) and (orientation:portrait) {
   .path-lower > p {display:none}
+  .path-lower:has(.strip) .host {display:none}
   .path-lower {gap:4px}
   #calendar h1, #calendar h1 + p {position:absolute;float:none;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
@@ -3027,6 +3032,7 @@ nav button {min-width:0;line-height:1.05}
 }
 @media (max-height:370px) and (orientation:landscape) {
   .path-lower > p {display:none}
+  .path-lower:has(.strip) .host {display:none}
 }
 @media (max-height:540px) and (orientation:landscape) {
   #calendar.content {max-width:900px;padding:0 12px 4px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px}
