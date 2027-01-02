@@ -1,4 +1,4 @@
-# Prāṇātma · 2.2.1 · Android
+# Prāṇātma · 2.3.0 · Android
 
 - First Play ID `com.pranatma.app`, code 19, API 26–36 target 36. Debug suffix `.preview`. Keep using the owner's separate upload key. Never commit keys, signing passwords, signed outputs or local data.
 - First use: one sheet with two choices, direct character selection, or Skip to a guided minute. Match my breath (`matched`, `grown` in discovery.mts) stores rounded starting counts that reach the character's own by day 8. Begin on Today starts at once. The button beside it opens options. Reminders wait for a first practice. Holds appear only where a person selects them. Only a reminder button that says Begin may auto-start. Own pace exits counts. The 21-day path is hold-free unless a person turns on Deeper version for one session. That adds up to four rounds with holds and is never remembered. Settings → Hold-free mode removes holds everywhere.
@@ -17,7 +17,7 @@
 - `keepCopy` in app.js mirrors progress to `files/backup/progress.json` (`Kept.java`), the only file Android's encrypted backup may carry. Reset writes an empty one. `app/vault.mts` locks copies with a password. No sign-in, by the founder's choice. Add new storage keys to `KEYS`.
 - See SECURITY_AUDIT, RELEASE_REVIEW and DEVICE_CHECK.
 - Founder uses a personal account. Verify eligibility, practice review and health declarations before public rollout. The published privacy page (Sites version 7) predates the new cards, export and backup: republish it before release. No Play submission performed.
-- My Path → 21 days → My shelf derives 21 shields and the final cup from the existing course ledger.
+- My shelf derives 21 shields and the cup from the course ledger and saves nothing: `app/medals.mts`.
 - Journey totals, the Sunday letter and card wording live in `app/stats.mts`, painting in `app/postcard.mts`. Cards take only counts and built-in names. JSON export goes through `saveHistory`.
 - `app/sounds.mts` holds the sound recipes. `audio.js` and `Bed.java` draw the same loops. Files in `assets/voice` (see docs/VOICE_SCRIPT.md) join at build. Other recordings need `sounds/LICENSES.md` and `credits`. Audio limit 4 MB.
 - After renderer loss the app discards the interrupted session, reopens in simple mode once, then offers manual retry on repeat failure.

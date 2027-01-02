@@ -3528,3 +3528,66 @@ test('ending early keeps the minutes, and most of a lesson is the lesson', async
   const most = await end(245)
   assert.deepEqual([most[0], most[1], most[4]], [[245], 2, true])
 })
+
+test('shields earned in older versions keep their place, their crowns and their cup', async (t) => {
+  const days = (n, month) => Array.from({ length: n }, (_, i) => `2025-${month}-${String(i + 1).padStart(2, '0')}`)
+  const done = (path) => ({ cycle: 1, character: 'spark', on: '2025-03-21', path })
+  const cases = [
+    // What was saved, then how many shields and which crowns the shelf must show on the first path.
+    [{ version: 1, character: 'spark', paced: true, spark: '2025-01-01' }, 1, {}, false],
+    [{ version: 2, character: 'spark', lessons: days(9, '01') }, 9, {}, false],
+    [{ version: 2, character: 'spark', lessons: days(2, '03'), advanced: [...days(21, '01'), ...days(2, '03')] }, 21, { 1: 1, 2: 1 }, true],
+    [{ version: 3, character: 'spark', path: 'first', lessons: days(8, '04'), advanced: [...days(21, '01'), ...days(21, '02'), ...days(21, '03'), ...days(8, '04')],
+      completed: [done('first'), done('first'), done('first')] }, 21, { 1: 3, 8: 3, 9: 2, 21: 2 }, true],
+    [{ version: 3, character: 'spark', path: 'sleep', lessons: days(4, '02'), kept: { first: days(15, '01') }, advanced: [...days(15, '01'), ...days(4, '02')] }, 15, {}, false],
+  ]
+  for (const [saved, count, crowns, cup] of cases) {
+    const p = await returning(t, saved)
+    const r = await p.evaluate(() => {
+      shelf.show(null, 'first')
+      const level = (src) => ['laurel', 'jewels', 'halo'].filter((part) => decodeURIComponent(src).includes(`class="${part}"`)).length
+      const own = [...document.querySelectorAll('[data-shield]:enabled')]
+      return [own.length, Object.fromEntries(own.map((b) => [b.dataset.shield, level(b.querySelector('img').src)]).filter((x) => x[1])), !!document.getElementById('trophy')]
+    })
+    assert.equal(r[0], count)
+    for (const [day, level] of Object.entries(crowns)) assert.equal(r[1][day], level, 'day ' + day)
+    if (!Object.keys(crowns).length) assert.deepEqual(r[1], {})
+    assert.equal(r[2], cup)
+  }
+})
+test('each tier lands with its own touch, and quiet practice or a closed sheet stays still', async (t) => {
+  const p = await returning(t, { version: 3, character: 'spark', lessons: Array.from({ length: 21 }, (_, i) => '2025-01-' + String(i + 1).padStart(2, '0')) }, () => { window.Android = { pulse: (value) => window.pulses.push(value) } })
+  const felt = (day, setup = '') => p.evaluate(async ([day, setup]) => {
+    window.pulses = []
+    pathChoice.quiet = setup === 'quiet'
+    shelf.reveal(day, true)
+    if (setup === 'closed') sheet.close()
+    await new Promise((done) => setTimeout(done, 950))
+    return window.pulses.filter((x) => x !== 'stop').join()
+  }, [day, setup])
+  assert.deepEqual([await felt(3), await felt(10), await felt(20), await felt(0)], ['bronze', 'silver', 'gold', 'gold'])
+  assert.deepEqual([await felt(3, 'quiet'), await felt(3, 'closed')], ['', ''])
+})
+test('the shelf and a new shield fit the smallest phone, and a finger turns the metal', async (t) => {
+  const p = await returning(t, { version: 3, character: 'spark', lessons: Array.from({ length: 17 }, (_, i) => '2025-01-' + String(i + 1).padStart(2, '0')) })
+  await p.setViewportSize({ width: 320, height: 568 })
+  await p.evaluate(() => shelf.show())
+  const loaded = await p.evaluate(async () => {
+    const all = [...document.querySelectorAll('#details img')]
+    for (const img of all) img.loading = 'eager'
+    await Promise.all(all.map((img) => img.decode()))
+    return [all.every((img) => img.naturalWidth > 0), sheet.scrollWidth <= sheet.clientWidth]
+  })
+  assert.deepEqual(loaded, [true, true])
+  await p.evaluate(() => shelf.reveal(16))
+  const box = await p.locator('.relic').boundingBox()
+  await p.mouse.move(box.x + box.width * .5, box.y + box.height * .5)
+  await p.mouse.down()
+  await p.mouse.move(box.x + box.width * .9, box.y + box.height * .2)
+  const lean = () => p.evaluate(() => Number(document.querySelector('.relic').style.getPropertyValue('--x')))
+  assert.ok(await lean() > .5)
+  await p.mouse.up()
+  assert.equal(await lean(), 0)
+  const at = await p.evaluate(() => document.getElementById('shareAward').getBoundingClientRect().bottom)
+  assert.ok(at <= 568, 'Share is in reach: ' + at)
+})

@@ -221,6 +221,16 @@ test('vibration patterns are bounded, swell on the inhale, fade on the exhale an
       assert.equal(new Set(ids.map((id) => JSON.stringify(get(phase + ':' + id)[kind]))).size, ids.length)
   assert.notDeepEqual(get('turn').motor, get('complete').motor)
 })
+test('a new shield is felt as light steps and one firm landing, one step more for each tier', () => {
+  const [bronze, silver, gold] = touch(['bronze', 'silver', 'gold']).map((x) => x.fine)
+  for (const [i, [timings, levels]] of [bronze, silver, gold].entries()) {
+    const beats = levels.filter(Boolean)
+    assert.equal(beats.length, i + 2)
+    assert.ok(beats.every((n, k) => !k || n > beats[k - 1]))
+    assert.ok(timings.reduce((a, b) => a + b, 0) <= 650)
+  }
+  assert.ok(Math.max(...bronze[1]) < Math.max(...silver[1]) && Math.max(...silver[1]) < Math.max(...gold[1]))
+})
 test('unknown vibration names, characters and timings are refused', () => {
   const bad = ['single', 'inhale:', 'inhale:robot', 'hold:spark', 'inhale-loud', 'inhale-soft-strong', '[9999]', 'INHALE', 'inhale\n', 'stop']
   for (const { name, motor, fine } of touch(bad)) assert.deepEqual([motor, fine], [null, null], name)

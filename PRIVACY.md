@@ -1,6 +1,6 @@
 # Prāṇātma · privacy and safety
 
-This notice covers the 2.2.1 Android test build, local HTML build and public website.
+This notice covers the 2.3.0 Android test build, local HTML build and public website.
 
 ## What stays on the device
 
