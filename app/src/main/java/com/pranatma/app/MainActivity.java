@@ -605,8 +605,13 @@ public class MainActivity extends Activity {
         ShortcutManager manager = getSystemService(ShortcutManager.class);
         if (manager == null || isFinishing() || isDestroyed()) return;
         try {
-            if (manager.getDynamicShortcuts().size() == SECTIONS.length || manager.isRateLimitingActive()) return;
             int[] labels = {R.string.my_path, R.string.studio, R.string.explore};
+            // Shortcuts outlive an update, so a renamed section has to be written again.
+            List<String> shown = new ArrayList<>();
+            for (ShortcutInfo item : manager.getDynamicShortcuts()) shown.add(String.valueOf(item.getShortLabel()));
+            boolean current = shown.size() == SECTIONS.length;
+            for (int label : labels) current &= shown.contains(getString(label));
+            if (current || manager.isRateLimitingActive()) return;
             List<ShortcutInfo> items = new ArrayList<>();
             for (int i = 0; i < Math.min(SECTIONS.length, manager.getMaxShortcutCountPerActivity()); i++) {
                 Intent intent = new Intent(this, MainActivity.class)

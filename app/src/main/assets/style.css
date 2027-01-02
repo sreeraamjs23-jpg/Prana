@@ -1747,10 +1747,7 @@ input[type='range'],
 
 /* My Path */
 body.inside:has(#practice:not([hidden])) #landscape:after {
-  background:
-    linear-gradient(transparent 56%, var(--veil)),
-    linear-gradient(transparent 38%, var(--veil) 92%),
-    linear-gradient(170deg, transparent 0%, var(--veil) 80%);
+  background: linear-gradient(transparent 42%, color-mix(in srgb, var(--veil) 62%, transparent) 78%);
 }
 /* The veil belongs to the full-screen landscape, so it has no edge above the menu or beside a cutout. */
 body.inside:has(#practice:not([hidden]) #today[hidden]) #landscape:after {
@@ -1758,48 +1755,12 @@ body.inside:has(#practice:not([hidden]) #today[hidden]) #landscape:after {
     linear-gradient(var(--veil), var(--veil)),
     linear-gradient(170deg, transparent 0%, var(--veil) 80%);
 }
-#today {
-  padding: 0 18px;
-  display: grid;
-  align-items: center;
-  min-height: min(660px, 100%);
-}
-.path-front {
-  width: 100%;
-  max-width: 960px;
-  margin: auto;
-  display: grid;
-  align-items: center;
-  text-align: center;
-  grid-template-columns: 1fr 1fr;
-  gap: 5%;
-}
-.path-intro {
-  max-width: 410px;
-  margin: auto;
-  width: 100%;
-}
-.eyebrow,
 .strand {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.16em;
   color: var(--ac);
   text-transform: uppercase;
-}
-.jewel {
-  display: block;
-  border-radius: 50%;
-  padding: 0;
-  width: min(44vw, 48vh, 420px);
-  margin: 10px auto 0;
-  position: relative;
-  aspect-ratio: 1;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--stone) 18%, transparent),
-    transparent
-  );
 }
 .jewel img {
   position: absolute;
@@ -1834,29 +1795,8 @@ body.inside:has(#practice:not([hidden]) #today[hidden]) #landscape:after {
 .light .jewel .ray {
   fill: var(--ac);
 }
-.path-front button,
-.path-links button,
-.chapter button {
+.path-links button {
   min-height: 48px;
-}
-.change {
-  font:
-    500 20px Lora,
-    serif;
-}
-.change svg {
-  color: var(--ac);
-  width: 16px;
-}
-.path-front h1 {
-  margin-top: 12px;
-  font-size: clamp(28px, 4.4vw, 46px);
-  text-wrap: balance;
-}
-.path-intro p {
-  margin: 14px auto 4px;
-  max-width: 345px;
-  text-wrap: pretty;
 }
 .path-links {
   display: flex;
@@ -1876,27 +1816,11 @@ body.inside:has(#practice:not([hidden]) #today[hidden]) #landscape:after {
 .path-links button:first-child {
   order: -1;
 }
-.chapter summary {
-  cursor: pointer;
-  color: var(--text);
-  line-height: 1.6;
-}
-.chapter button {
-  display: flex;
-  width: 100%;
-  justify-content: space-between;
-  font-size: 15px;
-  text-align: left;
-  color: var(--muted);
-}
-.chapter button svg,
 .library-item svg {
   width: 16px;
   color: var(--ac);
 }
-.chapter button:hover,
-.path-links button:hover,
-.library-item:hover {
+.path-links button:hover, .library-item:hover {
   color: var(--ac);
   background: var(--tint);
 }
@@ -2035,26 +1959,6 @@ body.inside:has(#practice:not([hidden]) #today[hidden]) #landscape:after {
 .scheduled #picker svg {
   display: none;
 }
-@media (max-width: 800px) and (orientation: portrait) {
-  .path-front {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-  .jewel {
-    width: min(66vw, 32vh);
-  }
-  #today {
-    padding: 12px 16px 0;
-    min-height: min(100%, 720px);
-  }
-  .path-intro h1 {
-    font-size: clamp(26px, 7.6vw, 36px);
-    margin-top: 8px;
-  }
-  .path-intro p {
-    margin-top: 8px;
-  }
-}
 @media (max-width: 700px) {
   .library-item {
     gap: 6px;
@@ -2068,7 +1972,6 @@ body.inside:has(#practice:not([hidden]) #today[hidden]) #landscape:after {
   #minuteCard img {
     right: -3%;
   }
-  .eyebrow,
   .strand {
     letter-spacing: 0.1em;
     font-size: 11px;
@@ -2079,31 +1982,8 @@ body.inside:has(#practice:not([hidden]) #today[hidden]) #landscape:after {
   }
 }
 @media (max-height: 700px) and (orientation: portrait) {
-  .jewel {
-    width: min(50vw, 24vh);
-    margin-top: 2px;
-  }
-  .change {
-    font-size: 17px;
-  }
-  .path-front {
-    gap: 2px;
-  }
-  .path-intro p {
-    line-height: 1.32;
-    font-size: 14px;
-    margin: 5px auto 0;
-  }
-  .path-intro .primary {
-    margin-top: 10px;
-    height: 48px;
-  }
   .path-links {
     margin-top: 0;
-  }
-  .path-intro h1 {
-    margin-top: 4px;
-    font-size: 24px;
   }
   .scheduled #visual {
     height: min(34vh, 80vw);
@@ -2113,30 +1993,6 @@ body.inside:has(#practice:not([hidden]) #today[hidden]) #landscape:after {
   }
 }
 @media (max-height: 540px) and (orientation: landscape) {
-  .path-front {
-    gap: 2%;
-    grid-template-columns: 42% 56%;
-  }
-  .path-intro h1 {
-    font-size: 24px;
-    margin-top: 4px;
-  }
-  .path-intro p {
-    font-size: 14px;
-    line-height: 1.3;
-    margin: 6px auto 0;
-  }
-  .path-intro .primary {
-    margin-top: 8px;
-    height: 48px;
-  }
-  .jewel {
-    width: 50vh;
-    margin: 0 auto;
-  }
-  #today {
-    padding-top: 6px;
-  }
   .scheduled #sanctuary {
     grid-template-rows: 24% 20% 56%;
   }
@@ -2206,13 +2062,6 @@ body.inside:has(#practice:not([hidden]) #today[hidden]) #landscape:after {
   background: var(--ac);
   border-radius: 4px;
 }
-#pathPages {
-  width: 90%;
-  margin-bottom: 0;
-}
-#today {
-  min-height: min(640px, calc(100% - 49px));
-}
 .back-link {
   color: var(--ac);
   margin-bottom: 12px;
@@ -2256,45 +2105,8 @@ body.inside:has(#practice:not([hidden]) #today[hidden]) #landscape:after {
 #guidePage summary {
   font-size: 16px;
 }
-#calendar .chapter summary {
-  color: var(--ac);
-}
-#calendar .chapter button {
-  padding: 4px 8px;
-}
 #studio details {
   margin-top: 12px;
-}
-@media (max-height: 700px) and (orientation: portrait) {
-  #today {
-    padding-top: 6px;
-  }
-  #today .jewel {
-    width: clamp(86px, 18vh, 135px);
-  }
-  #pathPages button {
-    font-size: 14px;
-  }
-}
-@media (max-height: 540px) and (orientation: landscape) {
-  #today .jewel {
-    width: 36vh;
-  }
-  #today {
-    padding-top: 0;
-  }
-  #today .change {
-    font-size: 16px;
-  }
-  .path-intro .path-links {
-    margin-top: 0;
-  }
-  #today .path-front {
-    align-items: start;
-  }
-  #today .path-intro p {
-    margin-top: 2px;
-  }
 }
 #practice,
 #explore,
@@ -2364,14 +2176,6 @@ nav,
     animation: enter var(--ease);
   }
 }
-.begin-row {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-}
-.begin-row .primary {
-  min-width: 0;
-}
 #details .tweaks {
   border-block: 1px solid var(--edge);
 }
@@ -2384,13 +2188,6 @@ nav,
 #beginPlan + details {
   font-size: 14px;
   color: var(--muted);
-}
-@media (max-height: 700px) and (orientation: portrait) {
-  }
-@media (max-height: 540px) and (orientation: landscape) {
-    #today {
-    padding-top: 10px;
-  }
 }
 #details .tweaks:not([open]) .row {
   display: none;
@@ -2736,19 +2533,6 @@ body.immersive {--nav:0px}
   #sheet:has(#details:not([hidden]) .feedback) {max-height:98dvh;padding:10px 14px}
   #details:has(.feedback) .wide {margin-top:6px}
 }
-@media (orientation:portrait) {
-  #today .jewel {width:clamp(92px,calc(100dvh - 590px),min(31dvh,68vw,320px))}
-  #today .path-front {row-gap:4px}
-  #today .path-intro .primary {margin-top:10px}
-  #today .path-links {margin-top:2px}
-}
-@media (max-height:625px) and (orientation:portrait), (max-height:370px) and (orientation:landscape) {
-  #today .path-intro p {display:none}
-  #today }
-@media (max-height:370px) and (orientation:landscape) {
-  #today .path-intro .primary {margin-top:3px}
-  #today {padding-top:0}
-}
 @media (orientation:landscape) and (max-height:360px) {
   #discovery .scene.reveal {position:relative}
   #discovery .reveal .portrait-block {padding-bottom:44px}
@@ -2877,7 +2661,6 @@ html.recovery, html.recovery * {
 #favourites {padding:0}
 #favourites .chip:first-child {margin-left:auto}
 #favourites .chip:last-child {margin-right:auto}
-#today .path-intro {min-width:0}
 @media (max-height:540px) and (orientation:landscape) {
   .immersive #sanctuary {grid-template-rows:24% 20% 56%}
   .immersive .lower {gap:1px;margin-top:0}
@@ -2935,11 +2718,10 @@ nav.glide > [aria-current] {background:none;border-color:transparent}
 .tray button {flex:1;min-width:0;min-height:48px;padding:6px 8px;border-radius:15px;font-size:15px;color:var(--muted);transition:color .22s}
 .tray [aria-pressed='true'], .strip .chip[aria-pressed='true'] {color:var(--ac);font-weight:600}
 .tray .blob, .strip .blob {border:0;border-radius:15px;background:var(--thumb);box-shadow:var(--thumb-raise)}
-.change .ratio {margin-left:4px;font:600 13px DM,sans-serif}
 .strip .chip {min-width:48px;min-height:48px}
 .feedback .tray.two {grid-template-columns:1fr 1fr;margin:6px 0}
 .strip .chip:not([data-launch]) {border:0;background:none;box-shadow:none}
-.menu, #allPractices {border-radius:20px;background:var(--lift);box-shadow:var(--raise)}
+.menu {border-radius:20px;background:var(--lift);box-shadow:var(--raise)}
 .menu {overflow:hidden}
 .menu button {display:flex;justify-content:space-between;width:100%;min-height:56px;padding:0 18px;text-align:left}
 .menu button + button {border-top:1px solid var(--edge)}
@@ -2954,9 +2736,6 @@ select {border:0;border-radius:16px;background-color:var(--well)}
 @keyframes shine {0% {transform:translateX(-110%)} 34%, 100% {transform:translateX(240%)}}
 .light .begin {box-shadow:inset 0 1px 0 #fff6d9,inset 0 -1px 0 #b8742966,0 6px 20px #c47a2440}
 /* Today: one picture, one line, one button */
-#allPractices {display:flex;justify-content:space-between;width:100%;min-height:58px;margin-top:10px;padding:8px 18px;text-align:left;font-size:17px}
-#allPractices small {display:block;margin-top:1px;font-size:13px;color:var(--muted)}
-#allPractices svg {width:20px;color:var(--ac)}
 .path-links button:only-child {order:0}
 .path-links:has(button:only-child)::before {display:none}
 .intent {display:flex;align-items:flex-start;gap:12px}
@@ -2994,7 +2773,7 @@ button.tile {align-items:flex-start;background:var(--lift);box-shadow:var(--rais
 .letter p {margin:14px 0;font:400 18px/1.6 Lora,serif;color:var(--text)}
 .letter .strand {font:500 14px DM,sans-serif;color:var(--ac)}
 #shareStatus input {width:100%;min-height:48px;font:inherit;color:inherit}
-#letterLink, #shareToday {padding-left:14px;background:linear-gradient(var(--edge),var(--edge)) 0 50%/1px 16px no-repeat}
+#letterLink, #shareToday, #remind {padding-left:14px;background:linear-gradient(var(--edge),var(--edge)) 0 50%/1px 16px no-repeat}
 /* The first minute */
 #discovery .questions .answer-list {grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 #discovery .questions .answer-list button {min-height:52px;padding:8px 12px;gap:10px;font-size:15px;line-height:1.2}
@@ -3045,9 +2824,6 @@ button.tile {align-items:flex-start;background:var(--lift);box-shadow:var(--rais
 #discovery .match .fine {white-space:normal}
 #discovery .invitation .routes {border:0;margin:0;padding:0}
 .uncounted #number, .uncounted #summary {visibility:hidden}
-#today .begin-row {align-items:center;margin-top:10px}
-#today .begin-row .primary {margin:0}
-.begin-row .round {flex:none;width:52px;height:52px}
 #views #hideCount {padding:0 18px}
 #discovery #ember {justify-self:center}
 /* While the breath runs there is only the guide. Pausing brings the choices back. */
@@ -3055,7 +2831,6 @@ button.tile {align-items:flex-start;background:var(--lift);box-shadow:var(--rais
 .running #views {justify-content:center}
 .running #identity, .running #settings {visibility:hidden}
 @media (orientation:landscape) and (max-height:540px) {
-  #today .begin-row {margin-top:4px}
   #discovery .scene.questions {gap:4px 3vw;align-content:center}
   #discovery .questions > div:first-child {grid-column:1/-1}
   #discovery .questions > div:first-child p {display:none}
@@ -3103,7 +2878,6 @@ button.tile {align-items:flex-start;background:var(--lift);box-shadow:var(--rais
 @media (max-height:700px) and (orientation:portrait), (max-height:540px) and (orientation:landscape) {
   #today .host img {width:34px;height:34px}
   #today .host p {font-size:13px;line-height:1.25}
-  #today .host + h1 {position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
 }
 /* The first breath: everything steps back except the light in your hand. */
 .greet .ring, .greet h1, .greet p, .greet .journey-actions {transition:opacity .6s,scale 3.6s cubic-bezier(.3,.1,.3,1)}
@@ -3130,3 +2904,112 @@ button.tile {align-items:flex-start;background:var(--lift);box-shadow:var(--rais
 #details .primary:disabled {opacity:.55;filter:saturate(.5)}
 @media (max-height:600px) and (orientation:portrait) {.greet.drawn .ring {scale:1.06}}
 @media (max-height:500px) and (orientation:landscape) {#discovery .greet.held #who {display:block;font-size:17px}}
+/* My Path, set out like My Rhythm: title, guide, facts, one gold button. The guide gives up height first, so a
+   usual phone never scrolls. Very large text grows past the page and scrolls instead of being cut. */
+#practice:not([hidden]) {display:flex;flex-direction:column}
+#practice > * {width:100%}
+#pathPages, #libraryPages, #settingsPages {flex:none;border:0;gap:4px}
+#pathPages {margin:0 auto;padding:0 12px}
+.segments .blob {border:0;background:radial-gradient(120% 90% at 50% -10%,#ffe6bd3d,transparent 62%),linear-gradient(180deg,#f0bb7726,#f0bb770f);box-shadow:none;clip-path:inset(6px 0 round 30px)}
+.light .segments .blob {background:radial-gradient(120% 90% at 50% -10%,#fffffff2,transparent 66%),linear-gradient(180deg,#e2a86055,#d28d4630)}
+
+.light #pathPages .blob {background:linear-gradient(180deg,#fffdf6d9,#fbe6c8b3)}
+.segments .blob:before {display:none}
+#today {flex:1 0 auto;display:flex;flex-direction:column}
+#today[hidden] {display:none}
+.path-front {flex:1 0 auto;width:100%;max-width:560px;margin:0 auto;padding:clamp(4px,1.4vh,16px) 16px 8px;display:flex;flex-direction:column;align-items:center;gap:clamp(4px,1.2vh,14px);text-align:center}
+.path-front > * {flex:none}
+.path-front button {min-height:48px}
+.path-front h1 {font-size:min(9vw,clamp(28px,4.7vh,48px));text-wrap:balance}
+.change {flex-wrap:wrap;gap:0 7px;font-size:15px;color:var(--muted)}
+.change svg {width:16px;color:var(--ac)}
+.path-image {flex:1 1 0;min-height:80px;width:100%;container-type:size;display:grid;place-items:center}
+.jewel {display:block;position:relative;width:min(34vh,80vw);width:min(100cqh,86cqw,430px);aspect-ratio:1;padding:0;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--stone) 18%,transparent),transparent)}
+#weekShields {width:100%;max-width:400px;gap:0;justify-content:space-between;border-radius:18px}
+#weekShields img {width:13%;max-width:46px;aspect-ratio:1}
+.next {border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--ac) 42%,transparent),transparent)}
+.light .next {background:radial-gradient(closest-side,#fffdf5,transparent)}
+nav button {min-width:0;line-height:1.05}
+@media (max-width:800px) and (orientation:portrait) {
+  nav button, nav button:first-child {flex:1 1 auto;padding-inline:6px}
+}
+@media (orientation:landscape) {nav button {white-space:nowrap}}
+.path-front .primary {height:auto;min-height:54px;padding:6px 18px}
+.path-lower {width:100%;display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.4vh,16px)}
+.path-lower p {margin:0;max-width:36ch;font-size:15px;line-height:1.4;color:var(--text);text-wrap:balance}
+.path-lower .host {margin:0}
+.facts {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 14px;font-size:14px;font-variant-numeric:tabular-nums}
+.facts span {display:flex;align-items:center;gap:7px}
+.facts svg {width:18px;height:18px;color:var(--ac)}
+.facts i {width:1px;height:15px;background:currentColor;opacity:.28}
+.facts .ratio {font-weight:inherit;color:inherit}
+.path-front .path-links {margin:0;max-width:100%;font-size:14px}
+.path-front .strip {width:100%}
+/* All 21 days on one page */
+#calendar {padding-block:clamp(6px,1.6vh,18px) 12px}
+#calendar p {margin:2px 0 0}
+.week {margin-top:clamp(8px,1.8vh,20px);padding:12px 6px 6px;border-radius:22px;background:var(--lift);box-shadow:var(--raise)}
+.week h2 {display:flex;justify-content:space-between;gap:12px;margin:0 8px 6px}
+.week h2 span {font-weight:500;font-size:14px;letter-spacing:0;text-transform:none;text-align:right;color:var(--muted)}
+.week-days {display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.week-days button {flex-direction:column;gap:0;min-height:56px;border-radius:14px}
+.week-days img {width:min(100%,48px);aspect-ratio:1}
+.week-days small {margin-top:2px;font-size:12px;font-variant-numeric:tabular-nums}
+#calendar.content {margin-block:0}
+.week-days [aria-current] {background:var(--select)}
+.week-days [aria-current] small {color:var(--ac);font-weight:600}
+#mapLinks {display:flex;gap:10px;margin-top:clamp(10px,1.8vh,20px)}
+#mapLinks .chip {flex:1;margin:0}
+@media (max-width:370px) {
+  #calendar {padding-inline:10px}
+  .week {padding-inline:2px}
+}
+@media (max-height:700px) and (orientation:portrait) {
+  .path-front h1 {font-size:26px}
+  .path-front {padding-block:2px 4px;gap:4px}
+  .path-lower p {font-size:14px;line-height:1.3}
+  .path-front .controls .round {width:48px;height:48px}
+  .path-front .primary {min-height:48px}
+  #calendar h1 {float:left;font-size:22px}
+  #calendar h1 + p {padding-top:6px;text-align:right;font-size:13px}
+  .week {clear:both;margin-top:6px;padding:8px 4px 2px}
+  .week h2 {margin-bottom:0}
+  .week-days button {min-height:52px}
+  .week-days img {width:min(100%,36px)}
+  .week-days small {margin-top:0}
+  #mapLinks {margin-top:8px}
+}
+@media (max-height:625px) and (orientation:portrait) {
+  .path-lower > p {display:none}
+  .path-lower {gap:4px}
+  #calendar h1, #calendar h1 + p {position:absolute;float:none;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media (max-height:540px) and (orientation:landscape) {
+  .path-front {max-width:900px;display:grid;grid-template-columns:42% 1fr;grid-template-rows:auto 1fr auto;gap:0 3%;padding-block:0 4px}
+  .path-image {grid-area:1/1/3/2;height:100%}
+  #weekShields {grid-area:3/1}
+  .path-front .heading {grid-area:1/2}
+  .path-front h1 {font-size:24px}
+  .path-lower:has(.strip) .facts {display:none}
+  .path-lower {grid-area:2/2/4/3;align-self:center;gap:4px}
+}
+@media (max-height:340px) and (orientation:landscape) {
+  .path-front {padding:0 12px}
+  .facts, .path-lower .host {display:none}
+  .path-front .primary {min-height:48px}
+}
+@media (max-height:370px) and (orientation:landscape) {
+  .path-lower > p {display:none}
+}
+@media (max-height:540px) and (orientation:landscape) {
+  #calendar.content {max-width:900px;padding:0 12px 4px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px}
+  #calendar h1, #calendar h1 + p {position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+  .week {margin:0;padding:6px 4px 2px}
+  .week h2 {margin:0 6px;font-size:11px}
+  .week h2 span {font-size:12px}
+  .week-days {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .week-days button {min-height:50px}
+  .week-days img {width:32px}
+  .week-days small {margin:0}
+  #mapLinks {grid-column:1/-1;margin:0}
+}

@@ -31,15 +31,15 @@ The ember records only the time between touch and release or two taps. Cancellin
 
 ## Finding your way
 
-Tap the brand or the main portrait for your profile, settings, history or a short guide. Studio is for your own rhythm. Explore offers quick breaks and techniques. Both record completed practice without advancing the daily programme. All three areas share My Path → History. Optional post-session feelings stay local. Earlier sessions with unknown origin are labelled Earlier.
+Tap the brand or the main portrait for your profile, settings, history or a short guide. My Rhythm is for your own rhythm. Explore offers quick breaks and techniques. Both record completed practice without advancing the daily programme. All three areas share My Path → History. Optional post-session feelings stay local. Earlier sessions with unknown origin are labelled Earlier.
 
-Tap the colour swatch in Studio or use Settings → Display to choose five initial Bloom colours and the extra palettes earned at 3, 7 and 14 practice days. Opening these settings pauses your session. Settings → Sound has a background that swells with each breath, a blend of two, ten breath cues, voice and tradition choices, and vibration with three strengths plus Off. Actual amplitude varies by device. The Android validation card is in DEVICE_CHECK.md.
+Tap the colour swatch in My Rhythm or use Settings → Display to choose five initial Bloom colours and the extra palettes earned at 3, 7 and 14 practice days. Opening these settings pauses your session. Settings → Sound has a background that swells with each breath, a blend of two, ten breath cues, voice and tradition choices, and vibration with three strengths plus Off. Actual amplitude varies by device. The Android validation card is in DEVICE_CHECK.md.
 
 The Sanskrit words paired with each portrait are creative associations. They have no diagnostic meaning.
 
 After your practice, tap Add a private reflection and save up to 400 characters in Journey. After day 21, Today rotates through seven short guides. Use Settings → Widget & daily reminders to add Quick Breath or choose local reminders around 8 am, 1 pm and 8 pm. Android controls widget placement and delivery.
 
-My Path opens on Today. Choose **21 days** to see a week at a time, or **Journey** for your totals, a 28-day calendar, your quiet pattern, a short Sunday letter and every past session. Near an hour you often practise, Today offers your usual technique in one tap. **Begin** starts at once with your usual length. The button beside it changes length and options. **Time & ritual** sets your daily moment. During a session, **Hide count** leaves only the guide. Pause to change the view or settings. Explore separates Quick breaks and Techniques. Swipe sideways between these views or tap their names. Swipe on the bottom bar to switch main tabs while idle. Drag down on a sheet heading to dismiss it, or use Close. Sound, vibration and display settings have their own groups.
+My Path opens on Today. Choose **21 days** to see every day as a shield, or **Journey** for your totals, a 28-day calendar, your quiet pattern, a short Sunday letter and every past session. Near an hour you often practise, Today offers your usual technique in one tap. **Begin** starts at once with your usual length. The button beside it changes length and options. **Time & ritual** sets your daily moment. During a session, **Hide count** leaves only the guide. Pause to change the view or settings. Explore separates Quick breaks and Techniques. Swipe sideways between these views or tap their names. Swipe on the bottom bar to switch main tabs while idle. Drag down on a sheet heading to dismiss it, or use Close. Sound, vibration and display settings have their own groups.
 
 For a private release check, read [Release review](RELEASE_REVIEW.md) and [Pilot guide](PILOT.md). The blank observation template contains no participant data.
 
@@ -47,7 +47,7 @@ For a private release check, read [Release review](RELEASE_REVIEW.md) and [Pilot
 
 A saved character opens My Path. Choose one, five, twelve or twenty minutes. Review today’s plan, shorten it, skip settling or opt into a variation before you start. Longer sessions can include short sets with rest. Use **Use my own pace** during counted lessons to let go of the count. A stop before completion earns no credit.
 
-The first finished trial or daily session earns day one. Completing a daily practice advances the path at most once per local date. Missed days cost nothing. Changing characters preserves progress. After 21 sessions you can start again and keep your practice history. One minute in Explore or Studio counts toward practice days without advancing a lesson.
+The first finished trial or daily session earns day one. Completing a daily practice advances the path at most once per local date. Missed days cost nothing. Changing characters preserves progress. After 21 sessions you can start again and keep your practice history. One minute in Explore or My Rhythm counts toward practice days without advancing a lesson.
 
 Open `#path`, `#studio` or `#explore` directly in the web build. A link such as `#practice=quiet-noise` opens a preview that waits for Begin. Explore offers one quiet minute, five short practices and five techniques. You can try counts once without changing your default. All eleven are available before discovery.
 
@@ -57,14 +57,14 @@ After practice, one tap shares a 1080 × 1920 card through Android’s chooser. 
 
 The original invitations and practice compiler are in `app/library.mts`. Local date and migration logic lives in `app/progress.mts`. Totals, the Sunday letter and the only words a card may carry are in `app/stats.mts`. `app/postcard.mts` paints the cards. The interface is in `app/src/main/assets/path.js`.
 
-## First Studio practice
+## First My Rhythm practice
 
-1. Sit somewhere comfortable. Choose Settings → Practice → Follow easy counts to try **Sama Vṛtti** for ten gentle cycles, four seconds in and four seconds out. Stop if the timing feels uncomfortable. You can shorten the counts in **Studio**.
-2. Tap the practice title to choose a technique. Tap its description for instructions. Switch between Bloom, Orb and Wave during a counted practice. The moon dims the screen. The right opens Studio before you begin and stops an active session.
+1. Sit somewhere comfortable. Choose Settings → Practice → Follow easy counts to try **Sama Vṛtti** for ten gentle cycles, four seconds in and four seconds out. Stop if the timing feels uncomfortable. You can shorten the counts in **My Rhythm**.
+2. Tap the practice title to choose a technique. Tap its description for instructions. Switch between Bloom, Orb and Wave during a counted practice. The moon dims the screen. The right opens My Rhythm before you begin and stops an active session.
 3. Tap the centre to pause or resume. Swipe sideways on a counted guide to change views without pausing. Swipe up or down for volume. Tap the moon to dim, tap the dimmed screen to wake and tap the square to end. A second Back while paused asks before ending.
 4. Open **My Path → Journey** for recent sessions or **Explore → Practice guide** for background and safety guidance. Settings includes sound, appearance, haptics, Sanskrit labels and a reduced-motion option. Quiet practice disables sound and humming. The system's reduced-motion preference takes priority.
 
-A minute target includes the last full cycle. For example, a one-minute target in Anulom Vilom takes 64 seconds. On Android the session keeps guiding you with sound and vibration while the screen is off or another app is open. Pause, resume or end it from the notification or lock screen. Paused sessions stay there for an hour. In a browser, leaving the page pauses the timer. Studio has four sliders in half-second steps: inhale 1 to 12 seconds, hold in 0 to 12, exhale 1 to 16 and hold out 0 to 10. Moving one starts a custom rhythm without technique-specific cues. Save up to 50 on this device, then begin them from Studio, Explore or Today.
+A minute target includes the last full cycle. For example, a one-minute target in Anulom Vilom takes 64 seconds. On Android the session keeps guiding you with sound and vibration while the screen is off or another app is open. Pause, resume or end it from the notification or lock screen. Paused sessions stay there for an hour. In a browser, leaving the page pauses the timer. My Rhythm has four sliders in half-second steps: inhale 1 to 12 seconds, hold in 0 to 12, exhale 1 to 16 and hold out 0 to 10. Moving one starts a custom rhythm without technique-specific cues. Save up to 50 on this device, then begin them from My Rhythm, Explore or Today.
 
 Holds are always your choice. Rhythms with holds start at four cycles and stop at 60 cycles or 30 minutes. **Step Down** moves a running session to an easier count. **Use my own pace** stops counts. Settings → Sound includes optional eyes-closed guidance.
 
@@ -94,4 +94,4 @@ The debug package at `app/build/outputs/apk/debug/app-debug.apk` is labelled Pr�
 
 ## The shield shelf
 
-Open My Path → 21 days → My shelf. A new course day earns one of 21 shields, including the introductory trial if it counts as Day 1. The final lesson adds the Constellation Cup. Explore, Studio and replays never advance the collection. Sharing a selected award is optional and shows only the award, course progress and a public link. Notes and feelings remain on the device.
+Open My Path → 21 days → My shelf. A new course day earns one of 21 shields, including the introductory trial if it counts as Day 1. The final lesson adds the Constellation Cup. Explore, My Rhythm and replays never advance the collection. Sharing a selected award is optional and shows only the award, course progress and a public link. Notes and feelings remain on the device.

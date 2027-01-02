@@ -4,16 +4,16 @@
 
 ## Vivo Y31 5G · 2.2.1 upgrade check
 
-- Keep the original installation and data. Use the same distribution channel and signing identity. A Play installation should receive code 19 through the Play test track.
-- Launch offline after a full stop. Check that the title opens into labelled controls or character discovery. In Studio, open Settings, return, begin, pause and resume. Check a previous reflection and the shelf. Repeat after locking and unlocking the phone.
+- Keep the original installation and data. Use the same distribution channel and signing identity. A Play installation should receive code 20 through the Play test track.
+- Launch offline after a full stop. Check that the title opens into labelled controls or character discovery. In My Rhythm, open Settings, return, begin, pause and resume. Check a previous reflection and the shelf. Repeat after locking and unlocking the phone.
 - A shell showing just the dial and icons is a failure. If the Android recovery panel appears after eight seconds, test the quiet minute, background the phone to stop it, then try simple mode. Expect system text, no moving canvas and a manual start. The fallback minute does not write to History.
 - Record which screen appeared and whether Settings responded. Include version code, Android and WebView versions. Avoid collecting personal history in screenshots.
 
 ## 1 · Start fresh
 
-1. Use a new test profile. Verify com.pranatma.app and the lotus icon. Start offline, complete a trial and a Studio practice. Choose Wave and an evening anchor.
-2. Close the app and reopen it. Confirm the character, anchor, Wave and history. Long press the launcher icon after first launch. Try My Path, Studio and Explore. During practice, each must leave your current practice paused and intact.
-3. Open Journey and tap Revisit. Studio opens a draft. A replay of a prior lesson must not advance the next day. Add the widget at 2x1, 4x2 and 4x3, in light and dark. Tap the character: it must take one breath without opening the app, then rest, and must not replay after a rotation a minute later. Equal, Long out and Box must wait for Begin. The gold button and Calm 1m begin at once.
+1. Use a new test profile. Verify com.pranatma.app and the lotus icon. Start offline, complete a trial and a My Rhythm practice. Choose Wave and an evening anchor.
+2. Close the app and reopen it. Confirm the character, anchor, Wave and history. Long press the launcher icon after first launch. Try My Path, My Rhythm and Explore. During practice, each must leave your current practice paused and intact.
+3. Open Journey and tap Revisit. My Rhythm opens a draft. A replay of a prior lesson must not advance the next day. Add the widget at 2x1, 4x2 and 4x3, in light and dark. Tap the character: it must take one breath without opening the app, then rest, and must not replay after a rotation a minute later. Equal, Long out and Box must wait for Begin. The gold button and Calm 1m begin at once.
 
 4. Open Safety info on the welcome page and under Settings → Practice. Check the Privacy policy link opens only the public policy in a separate browser. Verify Back restores Prāṇātma. Offline, check that Privacy & safety remains readable.
 
@@ -24,7 +24,8 @@
 
 - On the welcome page, hold the light while you breathe in and let go as you breathe out. Check the voice, the tanpura and the mute button, and that holding never selects text or opens a menu.
 - Finish day 1 and check that See tomorrow asks for a time and then offers the reminder. The reminder must play one soft bowl, also after updating from a version with silent reminders, and stay silent in Do Not Disturb.
-- Open 21 days → Choose a path. Start Sleep, leave it, return to the first path and check that both places are kept. Day 4 must show the price for your country from Google Play.
+- Update from an older version. The launcher shortcut must read My Rhythm, with saved rhythms and history intact. Today and 21 days must not scroll at normal text size.
+- Open 21 days → All paths. Start Sleep, leave it, return to the first path and check that both places are kept. Day 4 must show the price for your country from Google Play.
 - Put the phone on silent. Begin a lesson: a message above the controls must say so. Tap the speaker and check the guide plays, also with the screen off. Turn that off, connect headphones and check it plays in them alone.
 - Finish a lesson, leave its sheet open and press Home. Tap Begin today on the widget: it must start.
 - With a slow test card, close the app before the payment clears. The paths must open at the next visit.
@@ -37,7 +38,7 @@
 
 - Check the entry chime in normal, silent, vibrate-only and muted modes. Watch a cold start: the system lotus must melt into the opening without a flash, a jump or a cut, then flow into the page after about 3.5 seconds. Tap the opening and check the app appears at once. Check Find my rhythm, a guide on the ring, Choose a character and Just breathe, Back, large text, a cutout and rotation.
 - Pin and resize Quick Breath. Check morning, midday and evening images and all four shortcuts. Set a time, expand a notification, use its practice action, then defer another once. Delivery is approximate. Toggle reminders off and confirm no repeat after restart.
-- From Explore check the five-second countdown, Start now, Box and 4-7-8. Verify holds visually without attempting them. Tap Own pace during a hold and ensure all count and haptic cues stop. Tap Step Down during a hold and confirm the count softens, then restarts with an inhale. Save, favourite, edit and delete a Studio rhythm with the keyboard open. Check reduced motion and the eyes-closed option separately.
+- From Explore check the five-second countdown, Start now, Box and 4-7-8. Verify holds visually without attempting them. Tap Own pace during a hold and ensure all count and haptic cues stop. Tap Step Down during a hold and confirm the count softens, then restarts with an inhale. Save, favourite, edit and delete a rhythm of your own with the keyboard open. Check reduced motion and the eyes-closed option separately.
 - On the reveal, use Match my breath with a thumb, then again by tapping. Check the counts feel close to your own breath and nothing selects or opens a menu while you hold.
 - Finish a first practice. Add a reminder should appear on Today only then, and disappear after a choice.
 - Tap Share after a session, on a shield, in Journey and in the Sunday letter. The chooser should open in about a second each time. Verify only the words on the card and your character appear. Cancel the chooser, try Dusk and Dawn, save the PNG via Files and test the image, caption and URL in a compatible app with a test profile. Never send real history.
@@ -50,9 +51,9 @@
 ## 2 · Follow a real day
 
 - Choose the one-minute option for today. Complete it and choose Calmer. The path advances once if this is the first lesson today.
-- In Studio, choose a comfortable rhythm, finish and choose Same. A second entry should appear without advancing the path. Repeat in Explore with One quiet minute and skip feedback.
+- In My Rhythm, choose a comfortable rhythm, finish and choose Same. A second entry should appear without advancing the path. Repeat in Explore with One quiet minute and skip feedback.
 - Open Journey through the portrait. Filter each source, reload, then check that the entries, time, duration and chosen feelings match. Confirm that no card contains a feeling.
-- Open Anulom Vilom in Studio and Explore. Before any cue, confirm left-in, right-out, right-in, left-out and the blocked-nose precaution. Review the humming precaution. No one needs to perform a technique to test this screen.
+- Open Anulom Vilom in My Rhythm and Explore. Before any cue, confirm left-in, right-out, right-in, left-out and the blocked-nose precaution. Review the humming precaution. No one needs to perform a technique to test this screen.
 
 ## 3 · Senses and interruptions
 
@@ -67,7 +68,7 @@
 
 ## 4 · Measure and decide
 
-Warm up a counted Studio practice on a 60 Hz mid-range phone. Record 60 seconds of Android System Tracing with graphics and frame timing enabled. Inspect the app and WebView frames in Perfetto. Repeat with Wave. Record p95 frame interval, longest app-caused pause and any missed turns. Targets are under 20 ms at p95 and no app-caused pauses above 50 ms. Never infer device performance from desktop emulation.
+Warm up a counted My Rhythm practice on a 60 Hz mid-range phone. Record 60 seconds of Android System Tracing with graphics and frame timing enabled. Inspect the app and WebView frames in Perfetto. Repeat with Wave. Record p95 frame interval, longest app-caused pause and any missed turns. Targets are under 20 ms at p95 and no app-caused pauses above 50 ms. Never infer device performance from desktop emulation.
 
 Record pass, fail or untested per section. For a defect include steps, expected result, observed result and reproduction rate. On the disposable profile only, verify Settings → Reset local data removes history and preferences. Any data loss, inaccessible stop control, unsafe cues or unintended restart blocks release.
 
@@ -80,7 +81,7 @@ Prāṇātma 2.1.0 (15)
 Phone model / Android / System WebView
 Refresh rate / renderer / text size
 Clean offline launch / shortcuts / replay
-Daily lesson / Studio / Explore / feedback
+Daily lesson / My Rhythm / Explore / feedback
 History on reload / local reset
 Technique guidance
 Sound / vibration / colour
